@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen,
-  Radio, X, Coins, Tag, Gamepad2, Bell, UserRound, TrendingUp, LineChart,
+  X, Coins, Tag, Gamepad2, Bell, UserRound, LineChart,
   Database, Key, MessageSquare, Share2, Trophy, BarChart3, Activity, DollarSign,
   Award, Wallet, CreditCard, ShieldAlert,
 } from 'lucide-react';
@@ -22,7 +22,6 @@ const adminMenus = [
   { name: 'FunCoin', path: '/admin/funcoin', icon: Coins },
   { name: 'Coupons', path: '/admin/coupons', icon: Tag },
   { header: 'Engagement' },
-  { name: 'Signals', path: '/admin/signals', icon: TrendingUp },
   { name: 'Live Chart', path: '/admin/live-chart', icon: LineChart },
   { name: 'Gamification', path: '/admin/gamification', icon: Gamepad2 },
   { name: 'Notifications', path: '/admin/notifications', icon: Bell },
@@ -44,9 +43,7 @@ const adminMenus = [
 
 const mentorMenus = [
   { header: 'Mentor Panel' },
-  { name: 'Dashboard', path: '/mentor/dashboard', icon: LayoutDashboard },
   { name: 'Courses', path: '/mentor/courses', icon: BookOpen },
-  { name: 'Signals', path: '/mentor/signals', icon: Radio },
 ];
 
 const Sidebar = ({ isOpen, setIsOpen, role = 'admin' }) => {

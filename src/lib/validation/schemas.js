@@ -17,10 +17,24 @@ const emailRule = yup
   .email('Enter a valid email address')
   .required('Email is required');
 
-const passwordRule = yup
-  .string()
-  .required('Password is required')
-  .min(6, 'Password must be at least 6 characters');
+// Staff passwords match the backend's rule (app/schemas/admin.py,
+// validate_staff_password; compliance report S2): staff accounts reach every
+// student's data, refunds and payouts.
+const staffPasswordString = () =>
+  yup
+    .string()
+    .min(12, 'Password must be at least 12 characters')
+    .matches(/[A-Z]/, 'Password needs an uppercase letter')
+    .matches(/[a-z]/, 'Password needs a lowercase letter')
+    .matches(/\d/, 'Password needs a digit')
+    .matches(/[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/, 'Password needs a symbol');
+
+const passwordRule = staffPasswordString().required('Password is required');
+
+// Optional on edit forms: checked only when something is typed.
+const optionalStaffPassword = staffPasswordString()
+  .transform((v) => (v === '' ? undefined : v))
+  .optional();
 
 const requiredString = (label) =>
   yup.string().trim().required(`${label} is required`);
@@ -58,12 +72,7 @@ export const adminUpdateSchema = yup.object({
     .lowercase()
     .email('Enter a valid email')
     .optional(),
-  // Password on the edit form is optional; enforce min length only if typed.
-  password: yup
-    .string()
-    .transform((v) => (v === '' ? undefined : v))
-    .min(6, 'Password must be at least 6 characters')
-    .optional(),
+  password: optionalStaffPassword,
   role: yup
     .string()
     .oneOf(['admin', 'editor', 'superadmin'], 'Invalid role')
@@ -93,11 +102,7 @@ export const mentorCreateSchema = yup.object({
 export const mentorUpdateSchema = yup.object({
   fullName: yup.string().trim().min(2, 'Full name is too short').optional(),
   email: yup.string().trim().lowercase().email('Enter a valid email').optional(),
-  password: yup
-    .string()
-    .transform((v) => (v === '' ? undefined : v))
-    .min(6, 'Password must be at least 6 characters')
-    .optional(),
+  password: optionalStaffPassword,
   isActive: yup.boolean().optional(),
 });
 
