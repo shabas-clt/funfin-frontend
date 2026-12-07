@@ -22,7 +22,7 @@ const ProtectedRoute = ({ allowedRoles = [] }) => {
     const role = String(admin?.role || '').toLowerCase();
     const isAllowed = allowedRoles.includes(role);
     if (!isAllowed) {
-      const fallback = role === 'mentor' ? '/mentor/dashboard' : '/admin/dashboard';
+      const fallback = role === 'mentor' ? '/mentor/courses' : '/admin/dashboard';
       return <Navigate to={fallback} replace />;
     }
   }

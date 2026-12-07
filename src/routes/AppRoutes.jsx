@@ -26,8 +26,6 @@ const NotificationBroadcast = lazyPage(() => import('../pages/admin/notification
 const LiveChart = lazyPage(() => import('../pages/admin/live-chart/LiveChart'));
 const LiveEngineDashboard = lazyPage(() => import('../pages/admin/live-engine/Dashboard'));
 const TokenManagement = lazyPage(() => import('../pages/admin/live-engine/TokenManagement'));
-const MentorDashboard = lazyPage(() => import('../pages/mentor/dashboard/MentorDashboard'));
-const MentorSignals = lazyPage(() => import('../pages/mentor/signals/MentorSignals'));
 
 // New admin panel features
 const MemesList = lazyPage(() => import('../pages/admin/memes/MemesList'));
@@ -70,7 +68,6 @@ const AppRoutes = () => {
             <Route path="coupons" element={<PageTransition><CouponManagement /></PageTransition>} />
             <Route path="gamification" element={<PageTransition><GamificationManagement /></PageTransition>} />
             <Route path="notifications" element={<PageTransition><NotificationBroadcast /></PageTransition>} />
-            <Route path="signals" element={<PageTransition><MentorSignals /></PageTransition>} />
             <Route path="live-chart" element={<PageTransition><LiveChart /></PageTransition>} />
             <Route path="live-engine/dashboard" element={<PageTransition><LiveEngineDashboard /></PageTransition>} />
             <Route path="live-engine/tokens" element={<PageTransition><TokenManagement /></PageTransition>} />
@@ -96,12 +93,15 @@ const AppRoutes = () => {
         {/* Mentor routes */}
         <Route element={<ProtectedRoute allowedRoles={['mentor']} />}>
           <Route path="/mentor" element={<MentorLayout />}>
-            <Route path="dashboard" element={<PageTransition><MentorDashboard /></PageTransition>} />
+            {/* The mentor dashboard and Signals were built on paid trade
+                signals, which v1 does not offer (compliance report A2/U2/U3).
+                Old links land on Courses. */}
+            <Route path="dashboard" element={<Navigate to="/mentor/courses" replace />} />
+            <Route path="signals" element={<Navigate to="/mentor/courses" replace />} />
             <Route path="courses" element={<PageTransition><CourseList /></PageTransition>} />
             <Route path="courses/new" element={<PageTransition><CourseEditor /></PageTransition>} />
             <Route path="courses/:id/edit" element={<PageTransition><CourseEditor /></PageTransition>} />
             <Route path="courses/:id/progress" element={<PageTransition><CourseProgress /></PageTransition>} />
-            <Route path="signals" element={<PageTransition><MentorSignals /></PageTransition>} />
           </Route>
         </Route>
 

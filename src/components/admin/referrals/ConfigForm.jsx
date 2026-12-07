@@ -91,7 +91,7 @@ export default function ConfigForm({ config, onSave }) {
           <SummaryItem label="Tier 2 Commission" value={`${config.tier2Percent}%`} />
           <SummaryItem label="Min Payout" value={formatUsd(config.minPayoutUsd)} />
           <SummaryItem label="Caps (T1 / T2 / Network)" value={`${config.tier1Cap} / ${config.tier2Cap} / ${config.networkCap}`} />
-          <SummaryItem label="Welcome Bonus (legacy)" value={`${config.rewardAmount} coins`} />
+          <SummaryItem label="Referral reward" value={`${config.rewardAmount} FUN Coins`} />
           <div className="col-span-2 sm:col-span-3">
             <p className="text-slate-500 dark:text-slate-400">Last Updated</p>
             <p className="font-medium text-slate-900 dark:text-white mt-1">{formatShortDateTime(config.updatedAt)}</p>
@@ -120,9 +120,32 @@ export default function ConfigForm({ config, onSave }) {
             )}
           </div>
 
-          {/* Commission */}
+          {/* v1 reward (compliance report U7/G8/I5) */}
           <div>
-            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Commission (one-time, % of first purchase)</h3>
+            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Referral reward</h3>
+            <NumberField
+              label="FUN Coins per referral"
+              name="rewardAmount"
+              register={register}
+              error={errors.rewardAmount}
+              hint="Paid once to the referrer when an invited friend makes a first purchase. One tier; nothing on sign-up; no cash."
+              step="1"
+              min="0"
+              max="10000"
+            />
+          </div>
+
+          <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
+            <p className="text-sm text-amber-800 dark:text-amber-200">
+              Cash commissions, tier 2 and payouts are <strong>off in v1</strong> (no identity checks, tax
+              handling or clawback yet). The settings below are kept for later but nothing is paid from them.
+              Existing cash balances can still be settled under Referral Payouts.
+            </p>
+          </div>
+
+          {/* Commission (not paid in v1) */}
+          <div>
+            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Commission (not paid in v1)</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <NumberField
                 label="Tier 1 — direct"
@@ -159,7 +182,7 @@ export default function ConfigForm({ config, onSave }) {
 
           {/* Payout + legacy bonus */}
           <div>
-            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Payout &amp; welcome bonus</h3>
+            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Payout (not used in v1)</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <NumberField
                 label="Minimum payout"
@@ -171,16 +194,6 @@ export default function ConfigForm({ config, onSave }) {
                 min="0"
                 max="1000000"
                 suffix="USD"
-              />
-              <NumberField
-                label="Welcome bonus (legacy coins)"
-                name="rewardAmount"
-                register={register}
-                error={errors.rewardAmount}
-                hint="Gamification FunCoin bonus — not money (0–10,000 coins)"
-                step="1"
-                min="0"
-                max="10000"
               />
             </div>
           </div>
