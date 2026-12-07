@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const ProtectedRoute = ({ allowedRoles = [] }) => {
-  const { isAuthenticated, admin } = useAuth();
+  const { isAuthenticated, admin, twoFactorSetupRequired } = useAuth();
   const location = useLocation();
 
   // null means the context is still hydrating from cookie
@@ -16,6 +16,10 @@ const ProtectedRoute = ({ allowedRoles = [] }) => {
 
   if (!isAuthenticated) {
     return <Navigate to="/auth/login" state={{ from: location }} replace />;
+  }
+
+  if (twoFactorSetupRequired) {
+    return <Navigate to="/auth/2fa-setup" replace />;
   }
 
   if (allowedRoles.length > 0) {

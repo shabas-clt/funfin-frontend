@@ -4,6 +4,7 @@ import ProtectedRoute from './ProtectedRoute';
 import AdminLayout from '../layouts/AdminLayout';
 import MentorLayout from '../layouts/MentorLayout';
 import SignIn from '../pages/auth/SignIn';
+import TwoFactorSetup from '../pages/auth/TwoFactorSetup';
 import PageTransition from '../components/shared/PageTransition';
 import { lazyPage } from '../lib/lazyPage';
 
@@ -50,6 +51,7 @@ const AppRoutes = () => {
       <Routes location={location}>
         {/* Public auth routes */}
         <Route path="/auth/login" element={<SignIn />} />
+        <Route path="/auth/2fa-setup" element={<TwoFactorSetup />} />
 
         {/* Admin routes */}
         <Route element={<ProtectedRoute allowedRoles={['admin', 'superadmin']} />}>

@@ -8,6 +8,7 @@ const AUTH_COOKIE_KEY = 'ff_admin_token';
 const AUTH_PROFILE_KEY = 'ff_admin_profile';
 const AUTH_EXPIRED_EVENT = 'ff-auth-expired';
 const AUTH_FORBIDDEN_EVENT = 'ff-auth-forbidden';
+const TWO_FACTOR_SETUP_EVENT = 'ff-2fa-setup-required';
 
 // Admin API client (for admin operations)
 export const api = axios.create({
@@ -43,6 +44,11 @@ const errorInterceptor = (error) => {
     Cookies.remove(AUTH_COOKIE_KEY);
     sessionStorage.removeItem(AUTH_PROFILE_KEY);
     window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT, { detail }));
+  }
+
+  // Staff who must use 2FA but haven't set it up: send them to the setup page.
+  if (status === 403 && detail === 'TWO_FACTOR_SETUP_REQUIRED') {
+    window.dispatchEvent(new CustomEvent(TWO_FACTOR_SETUP_EVENT));
   }
 
   // Mentor endpoints can return 403 when role is no longer mentor in DB.

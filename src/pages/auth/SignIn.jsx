@@ -16,6 +16,9 @@ export default function SignIn() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState('');
+  // Second step: the password was right and the account uses 2FA.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState('');
 
   const from = location.state?.from?.pathname || '/admin/dashboard';
 
@@ -36,7 +39,17 @@ export default function SignIn() {
     setServerError('');
     clearErrors('root');
     try {
-      const res = await api.post('/admin-auth/login', values);
+      const body = needsCode ? { ...values, code: code.trim() } : values;
+      const res = await api.post('/admin-auth/login', body);
+      if (res.twoFactorRequired) {
+        setNeedsCode(true);
+        return;
+      }
+      if (res.twoFactorSetupRequired) {
+        login(res.token, res.admin, { setupRequired: true });
+        navigate('/auth/2fa-setup', { replace: true });
+        return;
+      }
       login(res.token, res.admin);
       navigate(from, { replace: true });
     } catch (err) {
@@ -141,10 +154,31 @@ export default function SignIn() {
               )}
             </div>
 
+            {needsCode && (
+              <div>
+                <label htmlFor="code" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  Authentication code
+                </label>
+                <input
+                  id="code"
+                  autoFocus
+                  autoComplete="one-time-code"
+                  maxLength={32}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="6-digit code or recovery code"
+                  className="w-full bg-slate-50 dark:bg-neutral-800 text-slate-900 dark:text-white text-sm px-4 py-3 rounded-xl border border-slate-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <p className="mt-1.5 text-xs text-slate-500">
+                  Open your authenticator app. Lost your phone? Use a recovery code.
+                </p>
+              </div>
+            )}
+
             <button
               id="signin-submit"
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || (needsCode && code.trim().length < 6)}
               className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm py-3 rounded-xl transition-all duration-150 mt-1"
             >
               {isSubmitting ? (
