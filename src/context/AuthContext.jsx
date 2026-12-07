@@ -10,6 +10,8 @@ const COOKIE_KEY = 'ff_admin_token';
 const PROFILE_KEY = 'ff_admin_profile';
 const AUTH_EXPIRED_EVENT = 'ff-auth-expired';
 const AUTH_FORBIDDEN_EVENT = 'ff-auth-forbidden';
+const TWO_FACTOR_SETUP_EVENT = 'ff-2fa-setup-required';
+const SETUP_KEY = 'ff_admin_2fa_setup';
 
 // Profile saved by the last check in this tab. With a token cookie present it
 // lets the panel render at once on reload; the server check below still runs
@@ -29,11 +31,28 @@ export const AuthProvider = ({ children }) => {
   // null = still checking, false = unauthenticated, true = authenticated
   const [isAuthenticated, setIsAuthenticated] = useState(cachedProfile ? true : null);
   const [admin, setAdmin] = useState(cachedProfile);
+  // True while a staff member who must use 2FA hasn't set it up: their token
+  // only reaches the setup page, so every protected route sends them there.
+  const [twoFactorSetupRequired, setTwoFactorSetupRequired] = useState(
+    () => sessionStorage.getItem(SETUP_KEY) === '1',
+  );
+
+  const setSetupRequired = useCallback((value) => {
+    setTwoFactorSetupRequired(value);
+    try {
+      if (value) sessionStorage.setItem(SETUP_KEY, '1');
+      else sessionStorage.removeItem(SETUP_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const logout = useCallback(() => {
     clearPageCache();
     Cookies.remove(COOKIE_KEY);
     sessionStorage.removeItem(PROFILE_KEY);
+    sessionStorage.removeItem(SETUP_KEY);
+    setTwoFactorSetupRequired(false);
     setIsAuthenticated(false);
     setAdmin(null);
   }, []);
@@ -61,6 +80,7 @@ export const AuthProvider = ({ children }) => {
         }
 
         setAdmin(profile);
+        setSetupRequired(Boolean(res?.twoFactorSetupRequired));
         setIsAuthenticated(true);
         try {
           sessionStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
@@ -73,7 +93,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     hydrateSession();
-  }, [logout]);
+  }, [logout, setSetupRequired]);
 
   useEffect(() => {
     const handleAuthExpired = () => {
@@ -84,17 +104,24 @@ export const AuthProvider = ({ children }) => {
       logout();
     };
 
+    const handleSetupRequired = () => {
+      setSetupRequired(true);
+    };
+
     window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
     window.addEventListener(AUTH_FORBIDDEN_EVENT, handleRoleForbidden);
+    window.addEventListener(TWO_FACTOR_SETUP_EVENT, handleSetupRequired);
 
     return () => {
       window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
       window.removeEventListener(AUTH_FORBIDDEN_EVENT, handleRoleForbidden);
+      window.removeEventListener(TWO_FACTOR_SETUP_EVENT, handleSetupRequired);
     };
-  }, [logout]);
+  }, [logout, setSetupRequired]);
 
-  const login = (token, adminProfile) => {
+  const login = (token, adminProfile, { setupRequired = false } = {}) => {
     clearPageCache();
+    setSetupRequired(setupRequired);
     // SameSite=Strict blocks CSRF; Secure ensures HTTPS-only in prod.
     // Not HttpOnly because JS must read it for Bearer auth headers — backend should
     // ideally set the cookie directly to get true HttpOnly protection.
@@ -117,7 +144,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, admin, login, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, admin, login, logout, twoFactorSetupRequired }}>
       {children}
     </AuthContext.Provider>
   );
