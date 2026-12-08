@@ -15,6 +15,22 @@ import { deleteObject } from '@/api/media';
 // We render topics sorted by `order` ascending; reorder buttons swap
 // order values between adjacent rows and PATCH both in a single batch.
 
+// Adaptive (HLS) streaming state of a topic video, encoded by the backend's
+// media worker after upload. The plain MP4 plays meanwhile, so this is
+// informational only.
+const STREAM_STATUS = {
+  pending: { label: 'Preparing adaptive streaming…', className: 'text-amber-600 dark:text-amber-400' },
+  processing: { label: 'Preparing adaptive streaming…', className: 'text-amber-600 dark:text-amber-400' },
+  ready: { label: 'Adaptive streaming ready', className: 'text-emerald-600 dark:text-emerald-400' },
+  failed: { label: 'Adaptive streaming failed (MP4 still plays)', className: 'text-red-600 dark:text-red-400' },
+};
+
+function StreamStatus({ status }) {
+  const s = STREAM_STATUS[status];
+  if (!s) return null;
+  return <p className={`text-[11px] mt-0.5 ${s.className}`}>{s.label}</p>;
+}
+
 function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
   // Using `key={topic.id}` on the parent list would remount and reset these
   // on identity change; we opt for local state here because the parent does
@@ -111,6 +127,7 @@ function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
                   Duration: {Math.floor(topic.durationSec / 60)}m {topic.durationSec % 60}s
                 </p>
               ) : null}
+              <StreamStatus status={topic.hlsStatus} />
             </>
           )}
         </div>
