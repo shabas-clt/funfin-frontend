@@ -154,7 +154,14 @@ export default function PacksTab() {
   const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [created, setCreated] = useState(null);
+  // Deactivated packs are never deleted (their ids live on in store product
+  // ids and past purchases), so they would pile up here. Hidden by default.
+  const [showInactive, setShowInactive] = useCachedState('funcoin-packs:show-inactive', false);
   const showSkeleton = loading && !hasCached('funcoin-packs:rows');
+  const inactiveCount = rows.filter((row) => !row.isActive).length;
+  const visibleRows = showInactive
+    ? rows
+    : rows.filter((row) => row.isActive || row.id === editingId);
   const isRefreshing = loading && !showSkeleton;
 
   const load = useCallback(async () => {
@@ -214,7 +221,7 @@ export default function PacksTab() {
     if (!result.isConfirmed) return;
     try {
       await api.delete(`/funcoin/packs/${pack.id}`);
-      toast.success('Coin pack deactivated');
+      toast.success(showInactive ? 'Coin pack deactivated' : 'Coin pack deactivated and hidden');
       load();
     } catch (err) {
       toast.error(typeof err === 'string' ? err : 'Failed to deactivate pack');
@@ -243,6 +250,17 @@ export default function PacksTab() {
 
       <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
         <CardContent className="p-0 overflow-x-auto">
+          <div className="flex items-center justify-between gap-3 px-3 py-2.5 border-b border-slate-100 dark:border-neutral-800">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Coin packs</h3>
+            <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={showInactive}
+                onChange={(e) => setShowInactive(e.target.checked)}
+              />
+              Show inactive{inactiveCount > 0 ? ` (${inactiveCount})` : ''}
+            </label>
+          </div>
           <table className="min-w-full text-sm">
             <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
               <tr>
@@ -263,7 +281,10 @@ export default function PacksTab() {
               {!showSkeleton && rows.length === 0 && (
                 <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-500 text-sm">No coin packs yet.</td></tr>
               )}
-              {!showSkeleton && rows.map((row) => (
+              {!showSkeleton && rows.length > 0 && visibleRows.length === 0 && (
+                <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-500 text-sm">Every pack is inactive. Tick Show inactive to see them.</td></tr>
+              )}
+              {!showSkeleton && visibleRows.map((row) => (
                 editingId === row.id ? (
                   <tr key={row.id} className="bg-indigo-50/40 dark:bg-indigo-950/20">
                     <td colSpan={8} className="px-3 py-3">
