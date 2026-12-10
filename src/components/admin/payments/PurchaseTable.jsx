@@ -178,7 +178,7 @@ export default function PurchaseTable({ rows, loading, onReload, onOpenUser, sho
                     </div>
                   </td>
                   <td className="px-4 py-2.5">
-                    <ChannelBadge channel={row.channel} />
+                    <ChannelBadge channel={row.channel} test={row.testPurchase} />
                   </td>
                   <td className="px-4 py-2.5 text-right font-semibold text-slate-900 dark:text-white whitespace-nowrap">
                     <Amount row={row} />
