@@ -67,11 +67,19 @@ const CHANNEL_CLASSES = {
   funcoin: 'bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
 };
 
-export function ChannelBadge({ channel }) {
+// `test`: a Play license-tester or App Store sandbox purchase (the backend's
+// `testPurchase`). No money moved, so it reads "Google Play · Test".
+export function ChannelBadge({ channel, test = false }) {
   const cls = CHANNEL_CLASSES[channel] || 'bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-slate-300';
+  const label = CHANNEL_LABELS[channel] || channel;
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap ${cls}`}>
-      {CHANNEL_LABELS[channel] || channel}
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap ${cls} ${
+        test ? 'border border-dashed border-amber-400 dark:border-amber-500' : ''
+      }`}
+      title={test ? 'Test purchase: no money was charged' : undefined}
+    >
+      {test ? `${label} · Test` : label}
     </span>
   );
 }

@@ -80,7 +80,7 @@ function gatewayFor(method, channel) {
 /**
  * Compact single-line summary of an instrument. Used inside dense table cells.
  */
-export function PaymentInstrument({ instrument, channel }) {
+export function PaymentInstrument({ instrument, channel, test = false }) {
   // `channel` is the high-level source: "free" | "funcoin" for courses paid
   // without money, else the gateway ("stripe", "google", "apple", "admin",
   // or a course's raw "google_play"). For free/funcoin we override the
@@ -104,7 +104,7 @@ export function PaymentInstrument({ instrument, channel }) {
   const methodKey = String(instrument?.method || '').toLowerCase();
   if (!METHOD_STYLES[methodKey]) {
     const gateway = gatewayFor(methodKey, channel);
-    if (gateway) return <ChannelBadge channel={gateway} />;
+    if (gateway) return <ChannelBadge channel={gateway} test={test} />;
   }
 
   const { Icon, label, badgeClass } = styleFor(instrument?.method);

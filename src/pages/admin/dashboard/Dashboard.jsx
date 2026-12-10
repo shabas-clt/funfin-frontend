@@ -453,7 +453,7 @@ export default function Dashboard() {
                         <span className="block text-[11px] font-normal text-slate-400">{formatInr(tx.amountInr)}</span>
                       </td>
                       <td className="px-5 py-3.5">
-                        <PaymentInstrument instrument={tx.paymentInstrument} channel={tx.channel} />
+                        <PaymentInstrument instrument={tx.paymentInstrument} channel={tx.channel} test={tx.testPurchase} />
                       </td>
                       <td className="px-5 py-3.5 text-slate-500 dark:text-slate-400 text-[12px]">
                         {formatShortDateTime(tx.createdAt)}

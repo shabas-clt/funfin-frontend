@@ -215,7 +215,7 @@ export default function PurchasesTab() {
                         </td>
                         <td className="px-4 py-2.5">
                           {row.status === 'paid' && instrument ? (
-                            <PaymentInstrument instrument={instrument} channel="razorpay" />
+                            <PaymentInstrument instrument={instrument} channel="razorpay" test={row.testPurchase} />
                           ) : (
                             <span className="text-xs text-slate-400">—</span>
                           )}

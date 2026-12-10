@@ -144,7 +144,7 @@ export default function IssuesTab({ onOpenUser }) {
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="text-slate-900 dark:text-white">{row.item}</div>
-                      <ChannelBadge channel={row.channel} />
+                      <ChannelBadge channel={row.channel} test={row.testPurchase} />
                     </td>
                     <td className="px-4 py-2.5 text-right">{formatNumber(row.coinsClawedBack)}</td>
                     <td className="px-4 py-2.5 text-right font-semibold text-amber-600 dark:text-amber-400">
