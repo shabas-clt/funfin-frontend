@@ -1,4 +1,5 @@
 import { CreditCard, Smartphone, Landmark, Wallet, HelpCircle } from 'lucide-react';
+import { ChannelBadge } from '@/components/admin/payments/badges';
 
 // Shared presentational component for a single Razorpay payment instrument.
 //
@@ -54,12 +55,35 @@ function styleFor(method) {
   return METHOD_STYLES[key] || FALLBACK_STYLE;
 }
 
+// Gateways that capture no Razorpay-style instrument, keyed by every value
+// the backend sends for them: the dashboard's derived `channel` ("google"),
+// a course's raw payment enum ("google_play"), or a purchase's
+// `paymentMethod` ("google_play", "apple_iap", "admin_grant"). Without this a
+// Google Play or App Store purchase rendered as "Unknown".
+const GATEWAY_ALIASES = {
+  google: 'google',
+  google_play: 'google',
+  apple: 'apple',
+  apple_iap: 'apple',
+  admin: 'admin',
+  admin_grant: 'admin',
+  stripe: 'stripe',
+  razorpay: 'razorpay',
+  dev: 'dev',
+};
+
+function gatewayFor(method, channel) {
+  const byMethod = GATEWAY_ALIASES[String(method || '').toLowerCase()];
+  return byMethod || GATEWAY_ALIASES[String(channel || '').toLowerCase()] || null;
+}
+
 /**
  * Compact single-line summary of an instrument. Used inside dense table cells.
  */
 export function PaymentInstrument({ instrument, channel }) {
-  // `channel` is the high-level source for course purchases
-  // ("free" | "funcoin" | "razorpay"). For free/funcoin we override the
+  // `channel` is the high-level source: "free" | "funcoin" for courses paid
+  // without money, else the gateway ("stripe", "google", "apple", "admin",
+  // or a course's raw "google_play"). For free/funcoin we override the
   // Razorpay-level rendering since there is no Razorpay instrument.
   if (channel === 'free') {
     return (
@@ -74,6 +98,13 @@ export function PaymentInstrument({ instrument, channel }) {
         FunCoins
       </span>
     );
+  }
+
+  // No card/UPI/bank-level method captured: name the gateway instead.
+  const methodKey = String(instrument?.method || '').toLowerCase();
+  if (!METHOD_STYLES[methodKey]) {
+    const gateway = gatewayFor(methodKey, channel);
+    if (gateway) return <ChannelBadge channel={gateway} />;
   }
 
   const { Icon, label, badgeClass } = styleFor(instrument?.method);
