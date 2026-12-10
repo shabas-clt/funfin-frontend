@@ -17,6 +17,7 @@ import { courseCreateSchema, courseUpdateSchema } from '@/lib/validation/schemas
 import { applyServerErrors } from '@/lib/validation/serverErrors';
 import { formatInr, formatUsd } from '@/lib/format';
 import { deleteObject } from '@/api/media';
+import { panelBasePath } from '@/lib/panel';
 
 const LEVELS = [
   { value: 'beginner', label: 'Beginner' },
@@ -91,7 +92,7 @@ function AddOnForPicker({ courseId, courses, value, onChange }) {
 export default function CourseEditor() {
   const navigate = useNavigate();
   const location = useLocation();
-  const basePath = location.pathname.startsWith('/mentor') ? '/mentor' : '/admin';
+  const basePath = panelBasePath(location.pathname);
   const { id } = useParams();
   const isEdit = Boolean(id);
 

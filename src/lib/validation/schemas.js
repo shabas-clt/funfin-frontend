@@ -55,7 +55,7 @@ export const adminCreateSchema = yup.object({
   password: passwordRule,
   role: yup
     .string()
-    .oneOf(['admin', 'editor', 'superadmin'], 'Invalid role')
+    .oneOf(['admin', 'editor', 'superadmin', 'marketing'], 'Invalid role')
     .required('Role is required'),
   isActive: yup.boolean().default(true),
 });
@@ -75,7 +75,7 @@ export const adminUpdateSchema = yup.object({
   password: optionalStaffPassword,
   role: yup
     .string()
-    .oneOf(['admin', 'editor', 'superadmin'], 'Invalid role')
+    .oneOf(['admin', 'editor', 'superadmin', 'marketing'], 'Invalid role')
     .optional(),
   isActive: yup.boolean().optional(),
 });

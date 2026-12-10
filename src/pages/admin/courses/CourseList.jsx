@@ -11,6 +11,7 @@ import Swal from 'sweetalert2';
 import { formatShortDate, formatInr, formatUsd } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { panelBasePath } from '@/lib/panel';
 
 const FILTER_OPTIONS = ['All', 'published', 'draft'];
 const PAGE_SIZE = 12;
@@ -29,11 +30,14 @@ const normalizeState = (course) => {
 export default function CourseList() {
   const navigate = useNavigate();
   const location = useLocation();
-  const basePath = location.pathname.startsWith('/mentor') ? '/mentor' : '/admin';
+  const basePath = panelBasePath(location.pathname);
   // List, filters and page are cached, so coming back to this page shows the
   // last list at once and refreshes it in the background. The admin and
   // mentor panels share this page, so each keeps its own cache.
   const cacheKey = `courses:${basePath.slice(1)}`;
+  // Marketing uploads, edits and publishes courses but doesn't see learner
+  // progress or delete courses; the backend refuses both for that role.
+  const isMarketing = basePath === '/marketing';
   const [courses, setCourses] = useCachedState(`${cacheKey}:rows`, []);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useCachedState(`${cacheKey}:search`, '');
@@ -186,12 +190,16 @@ export default function CourseList() {
                         <button onClick={() => navigate(`${basePath}/courses/${course.id}/edit`)} className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 flex items-center justify-center" aria-label="Edit">
                           <Edit className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
                         </button>
-                        <button onClick={() => navigate(`${basePath}/courses/${course.id}/progress`)} className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-900/40 flex items-center justify-center" aria-label="Progress">
-                          <BarChart3 className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
-                        </button>
-                        <button onClick={() => handleDelete(course)} className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/40 flex items-center justify-center" aria-label="Delete">
-                          <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
-                        </button>
+                        {!isMarketing && (
+                          <button onClick={() => navigate(`${basePath}/courses/${course.id}/progress`)} className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-900/40 flex items-center justify-center" aria-label="Progress">
+                            <BarChart3 className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
+                          </button>
+                        )}
+                        {!isMarketing && (
+                          <button onClick={() => handleDelete(course)} className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/40 flex items-center justify-center" aria-label="Delete">
+                            <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -252,9 +260,11 @@ export default function CourseList() {
                           <button onClick={() => navigate(`${basePath}/courses/${course.id}/edit`)} className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors flex items-center justify-center" aria-label="View/Edit">
                             <Eye className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                           </button>
-                          <button onClick={() => navigate(`${basePath}/courses/${course.id}/progress`)} className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-900/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors flex items-center justify-center" aria-label="Progress">
-                            <BarChart3 className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
-                          </button>
+                          {!isMarketing && (
+                            <button onClick={() => navigate(`${basePath}/courses/${course.id}/progress`)} className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-900/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors flex items-center justify-center" aria-label="Progress">
+                              <BarChart3 className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
+                            </button>
+                          )}
                           <button
                             onClick={() => handlePublishToggle(course)}
                             className={`w-7 h-7 rounded-lg transition-colors flex items-center justify-center ${
@@ -268,9 +278,11 @@ export default function CourseList() {
                               ? <Archive className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
                               : <Send className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />}
                           </button>
-                          <button onClick={() => handleDelete(course)} className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-900/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors flex items-center justify-center" aria-label="Delete">
-                            <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
-                          </button>
+                          {!isMarketing && (
+                            <button onClick={() => handleDelete(course)} className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-900/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors flex items-center justify-center" aria-label="Delete">
+                              <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

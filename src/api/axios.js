@@ -53,7 +53,10 @@ const errorInterceptor = (error) => {
 
   // Mentor endpoints can return 403 when role is no longer mentor in DB.
   // Emit an auth event so the app can reset state and redirect deterministically.
-  if (status === 403 && typeof detail === 'string' && (
+  // Best-effort calls (silentForbidden) are allowed to be refused: deleting
+  // an unused upload is admin-only, and a mentor or marketing user replacing
+  // a course photo must not be signed out for it.
+  if (status === 403 && !error.config?.silentForbidden && typeof detail === 'string' && (
     detail.includes('Mentor role required') || detail.includes('insufficient role')
   )) {
     window.dispatchEvent(new CustomEvent(AUTH_FORBIDDEN_EVENT, { detail }));

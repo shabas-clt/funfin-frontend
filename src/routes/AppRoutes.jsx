@@ -12,6 +12,7 @@ import { lazyPage } from '../lib/lazyPage';
 // page being opened.
 const Dashboard = lazyPage(() => import('../pages/admin/dashboard/Dashboard'));
 const CourseList = lazyPage(() => import('../pages/admin/courses/CourseList'));
+const MarketingDashboard = lazyPage(() => import('../pages/marketing/MarketingDashboard'));
 const CourseEditor = lazyPage(() => import('../pages/admin/courses/CourseEditor'));
 const StudentManagement = lazyPage(() => import('../pages/admin/students/StudentManagement'));
 const AdminManagement = lazyPage(() => import('../pages/admin/admins/AdminManagement'));
@@ -104,6 +105,18 @@ const AppRoutes = () => {
             <Route path="courses/new" element={<PageTransition><CourseEditor /></PageTransition>} />
             <Route path="courses/:id/edit" element={<PageTransition><CourseEditor /></PageTransition>} />
             <Route path="courses/:id/progress" element={<PageTransition><CourseProgress /></PageTransition>} />
+          </Route>
+        </Route>
+
+        {/* Marketing routes: upload, edit and publish courses. No learner
+            progress and no course deletion. */}
+        <Route element={<ProtectedRoute allowedRoles={['marketing']} />}>
+          <Route path="/marketing" element={<MentorLayout role="marketing" />}>
+            <Route index element={<Navigate to="/marketing/dashboard" replace />} />
+            <Route path="dashboard" element={<PageTransition><MarketingDashboard /></PageTransition>} />
+            <Route path="courses" element={<PageTransition><CourseList /></PageTransition>} />
+            <Route path="courses/new" element={<PageTransition><CourseEditor /></PageTransition>} />
+            <Route path="courses/:id/edit" element={<PageTransition><CourseEditor /></PageTransition>} />
           </Route>
         </Route>
 

@@ -19,7 +19,7 @@ import FieldError from '@/components/shared/FieldError';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
-const ROLE_FILTER_OPTIONS = ['All', 'admin', 'superadmin'];
+const ROLE_FILTER_OPTIONS = ['All', 'admin', 'superadmin', 'marketing'];
 
 const ADD_DEFAULTS = {
   fullName: '',
@@ -523,6 +523,7 @@ export default function AdminManagement() {
             >
               <option value="admin">Admin</option>
               <option value="superadmin">Superadmin</option>
+              <option value="marketing">Marketing (courses only)</option>
             </select>
             <FieldError error={addForm.formState.errors.role} />
           </div>
@@ -576,6 +577,7 @@ export default function AdminManagement() {
               >
                 <option value="admin">Admin</option>
                 <option value="superadmin">Superadmin</option>
+                <option value="marketing">Marketing (courses only)</option>
               </select>
               <FieldError error={editForm.formState.errors.role} />
             </div>

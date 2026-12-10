@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { homePathForRole } from '../lib/panel';
 
 const ProtectedRoute = ({ allowedRoles = [] }) => {
   const { isAuthenticated, admin, twoFactorSetupRequired } = useAuth();
@@ -26,8 +27,7 @@ const ProtectedRoute = ({ allowedRoles = [] }) => {
     const role = String(admin?.role || '').toLowerCase();
     const isAllowed = allowedRoles.includes(role);
     if (!isAllowed) {
-      const fallback = role === 'mentor' ? '/mentor/courses' : '/admin/dashboard';
-      return <Navigate to={fallback} replace />;
+      return <Navigate to={homePathForRole(role)} replace />;
     }
   }
 
