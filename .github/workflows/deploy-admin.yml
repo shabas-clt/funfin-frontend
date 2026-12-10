@@ -7,9 +7,15 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# PR checks and deploys are kept apart. They shared one group with
+# cancel-in-progress, so opening or updating a PR while main was deploying
+# cancelled the deploy part-way (and a deploy cancelled the PR's check).
+# - PR checks: one group per PR; a new push cancels that PR's older check.
+# - Deploys: one group for main and never cancelled mid-run; a newer deploy
+#   waits for the running one, replacing any older one still waiting.
 concurrency:
-  group: deploy-admin-frontend
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'pull_request' && format('ci-admin-frontend-{0}', github.event.pull_request.number) || 'deploy-admin-frontend' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ci:
