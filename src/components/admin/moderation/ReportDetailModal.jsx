@@ -27,7 +27,7 @@ const ACTIONS = {
     confirmLabel: 'Remove content',
     danger: true,
     description:
-      'Reels are hidden (you can restore them later). Comments and memes are deleted. Other open reports on the same content are closed too.',
+      'Reels are hidden (you can restore them later). Comments, memes and course reviews are deleted. For a reported user, their name is reset to "FunFin User" and their profile photo removed. Other open reports on the same content are closed too.',
     done: 'Content removed',
   },
   suspend_author: {
@@ -80,6 +80,14 @@ function ContentPreview({ report }) {
           controls
           preload="metadata"
           className="w-full max-h-80 rounded-lg bg-black"
+        />
+      )}
+      {!c.mediaUrl && c.thumbnailUrl && (
+        // A reported user's profile photo.
+        <img
+          src={c.thumbnailUrl}
+          alt="Reported profile"
+          className="w-24 h-24 rounded-full object-cover bg-slate-100 dark:bg-neutral-800"
         />
       )}
       {c.text && (

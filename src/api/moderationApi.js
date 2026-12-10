@@ -37,7 +37,13 @@ export const REASON_LABELS = {
   other: 'Other',
 };
 
-export const TARGET_LABELS = { video: 'Reel', comment: 'Comment', meme: 'Meme' };
+export const TARGET_LABELS = {
+  video: 'Reel',
+  comment: 'Comment',
+  meme: 'Meme',
+  review: 'Course review',
+  user: 'User profile',
+};
 
 export const STATUS_LABELS = {
   pending: 'Pending',
