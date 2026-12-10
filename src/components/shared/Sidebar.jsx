@@ -46,9 +46,17 @@ const mentorMenus = [
   { name: 'Courses', path: '/mentor/courses', icon: BookOpen },
 ];
 
+const marketingMenus = [
+  { header: 'Marketing Panel' },
+  { name: 'Dashboard', path: '/marketing/dashboard', icon: LayoutDashboard },
+  { name: 'Courses', path: '/marketing/courses', icon: BookOpen },
+];
+
+const MENUS_BY_ROLE = { mentor: mentorMenus, marketing: marketingMenus };
+
 const Sidebar = ({ isOpen, setIsOpen, role = 'admin' }) => {
   const location = useLocation();
-  const menus = role === 'mentor' ? mentorMenus : adminMenus;
+  const menus = MENUS_BY_ROLE[role] || adminMenus;
 
   useEffect(() => {
     const handleResize = () => {

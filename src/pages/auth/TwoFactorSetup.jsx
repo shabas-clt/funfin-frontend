@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import { Copy, Download, ShieldCheck } from 'lucide-react';
 import { api } from '@/api/axios';
 import { useAuth } from '@/context/AuthContext';
+import { homePathForRole } from '@/lib/panel';
 
 // Staff who must use two-factor sign-in land here after their password. They
 // scan the QR code with an authenticator app, confirm one code, and save their
@@ -83,7 +84,7 @@ export default function TwoFactorSetup() {
   const finish = () => {
     login(done.token, done.admin);
     const role = String(done.admin?.role || '').toLowerCase();
-    navigate(role === 'mentor' ? '/mentor/courses' : '/admin/dashboard', { replace: true });
+    navigate(homePathForRole(role), { replace: true });
   };
 
   const card = 'w-full max-w-md bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-2xl shadow-xl overflow-hidden';

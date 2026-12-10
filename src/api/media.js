@@ -38,7 +38,7 @@ export async function uploadVideo(file, { onProgress } = {}) {
 export async function deleteObject(keyOrUrl) {
   if (!keyOrUrl) return;
   try {
-    await api.delete('/uploads/object', { data: { key: keyOrUrl } });
+    await api.delete('/uploads/object', { data: { key: keyOrUrl }, silentForbidden: true });
   } catch (err) {
     console.warn('uploads/object delete failed', err);
   }

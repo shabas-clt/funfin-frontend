@@ -6,6 +6,7 @@ import { api } from '@/api/axios';
 import { toast } from 'react-toastify';
 import { formatNumber, formatShortDateTime } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
+import { panelBasePath } from '@/lib/panel';
 
 const PAGE_SIZE = 25;
 
@@ -44,7 +45,7 @@ function ProgressBar({ pct }) {
 export default function CourseProgress() {
   const { id } = useParams();
   const location = useLocation();
-  const basePath = location.pathname.startsWith('/mentor') ? '/mentor' : '/admin';
+  const basePath = panelBasePath(location.pathname);
   // Cached per course so reopening this page shows the last numbers and
   // learner page at once while they refresh in the background.
   const [course, setCourse] = useCachedState(`course-progress:${id}:course`, null);
