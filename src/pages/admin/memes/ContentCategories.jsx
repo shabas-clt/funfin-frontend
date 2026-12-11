@@ -9,6 +9,7 @@ import CategoriesTable from '../../../components/admin/memes/CategoriesTable';
 import AddCategoryDialog from '../../../components/admin/memes/AddCategoryDialog';
 import EditCategoryDialog from '../../../components/admin/memes/EditCategoryDialog';
 import { useCachedState, hasCached } from '@/lib/pageCache';
+import PageIcon from '@/components/console/PageIcon';
 
 export default function ContentCategories() {
   const navigate = useNavigate();
@@ -108,9 +109,9 @@ export default function ContentCategories() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {/* Navigation Tabs */}
-      <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] p-1">
+      <div className="ff-card rounded-2xl p-1">
         <div className="flex gap-1">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -121,8 +122,8 @@ export default function ContentCategories() {
                 onClick={() => navigate(tab.path)}
                 className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-neutral-900'
+                    ? 'bg-[var(--ff-primary)] text-white shadow-sm'
+                    : 'text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -135,21 +136,21 @@ export default function ContentCategories() {
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-[#1e1b4b] dark:text-white">Content Categories</h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-sm mt-1">Manage meme content categories (crypto/stock/trading)</p>
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Content Categories</h1>
+          <p className="text-[var(--ff-text-2)] text-sm mt-1">Manage meme content categories (crypto/stock/trading)</p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={() => loadCategories(true)}
             disabled={loading}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-slate-200 dark:bg-neutral-800 text-slate-800 dark:text-slate-200 rounded-lg hover:bg-slate-300 dark:hover:bg-neutral-700 disabled:opacity-50 transition-colors text-sm font-medium"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--ff-border-strong)] text-[var(--ff-text-1)] rounded-lg hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors text-sm font-medium"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
           <button
             onClick={() => setShowAddDialog(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--ff-primary)] text-white rounded-lg hover:bg-[var(--ff-primary-pressed)] transition-colors text-sm font-medium"
           >
             <Plus className="w-4 h-4" />
             Add Category
@@ -158,7 +159,7 @@ export default function ContentCategories() {
       </div>
 
       {showSkeleton ? (
-        <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] p-6">
+        <div className="ff-card rounded-2xl p-6">
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="flex items-center gap-4">

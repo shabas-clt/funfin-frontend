@@ -23,7 +23,7 @@ const errorText = (err, fallback) => {
 function Field({ label, hint, value, placeholder, onChange, disabled }) {
   return (
     <label className="block">
-      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ff-text-2)]">{label}</span>
       <input
         type="text"
         value={value}
@@ -31,9 +31,9 @@ function Field({ label, hint, value, placeholder, onChange, disabled }) {
         placeholder={placeholder}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full h-10 px-3 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 disabled:opacity-60"
+        className="mt-1 w-full h-10 px-3 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm text-[var(--ff-text-1)] placeholder:text-[var(--ff-text-3)] focus:outline-none focus:ring-2 focus:ring-[var(--ff-focus)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
       />
-      {hint && <span className="mt-1 block text-xs text-slate-400 dark:text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-[var(--ff-text-3)]">{hint}</span>}
     </label>
   );
 }
@@ -46,9 +46,9 @@ function SignatureToggle({ label, checked, onChange, disabled }) {
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-neutral-600 dark:bg-neutral-900"
+        className="h-4 w-4 rounded border-[var(--ff-border-control)] text-[var(--ff-link)] focus:ring-[var(--ff-focus)]"
       />
-      <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">{label}</span>
+      <span className="text-sm font-semibold text-[var(--ff-text-1)]">{label}</span>
     </label>
   );
 }
@@ -140,8 +140,8 @@ export default function CertificateSignaturesModal({ isOpen, onClose }) {
   const problem = validationError(values);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Certificate signatures" className="max-w-xl dark:bg-neutral-950">
-      <p className="text-sm text-slate-500 dark:text-slate-400">
+    <Modal isOpen={isOpen} onClose={onClose} title="Certificate signatures" className="max-w-xl">
+      <p className="text-sm text-[var(--ff-text-2)]">
         Tick the signatures to print on newly issued certificates. Certificates already issued keep
         their existing PDF until they are regenerated.
       </p>
@@ -160,7 +160,7 @@ export default function CertificateSignaturesModal({ isOpen, onClose }) {
       </div>
 
       {dirty && problem && (
-        <p className="mt-4 text-sm text-amber-600 dark:text-amber-400">{problem}</p>
+        <p className="mt-4 text-sm text-[var(--ff-on-warning-soft)]">{problem}</p>
       )}
 
       <div className="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -169,7 +169,7 @@ export default function CertificateSignaturesModal({ isOpen, onClose }) {
           onClick={handlePreview}
           disabled={busy || previewing || dirty}
           title={dirty ? 'Save first to preview the new names' : 'Open a sample certificate'}
-          className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-slate-200 dark:border-neutral-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-neutral-900 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-[var(--ff-border)] text-sm font-medium text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
         >
           {previewing ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
           Preview certificate
@@ -178,7 +178,7 @@ export default function CertificateSignaturesModal({ isOpen, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-neutral-900"
+            className="h-10 px-4 rounded-lg text-sm font-medium text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]"
           >
             Close
           </button>
@@ -186,7 +186,7 @@ export default function CertificateSignaturesModal({ isOpen, onClose }) {
             type="button"
             onClick={handleSave}
             disabled={busy || !dirty || Boolean(problem)}
-            className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white text-sm font-medium disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
           >
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}
             Save

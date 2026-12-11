@@ -32,9 +32,9 @@ async function copyText(text) {
 function CopyValue({ label, value }) {
   return (
     <div className="flex items-center gap-2 min-w-0">
-      <span className="text-[11px] text-slate-500 shrink-0">{label}</span>
-      <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-neutral-800 text-xs text-slate-700 dark:text-slate-200 truncate">{value}</code>
-      <button type="button" onClick={() => copyText(value)} title={`Copy ${label}`} className="shrink-0 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400">
+      <span className="text-[11px] text-[var(--ff-text-2)] shrink-0">{label}</span>
+      <code className="px-1.5 py-0.5 rounded bg-[var(--ff-sunken)] text-xs text-[var(--ff-text-1)] truncate">{value}</code>
+      <button type="button" onClick={() => copyText(value)} title={`Copy ${label}`} className="shrink-0 text-[var(--ff-text-3)] hover:text-[var(--ff-link)]">
         <Copy className="w-3.5 h-3.5" />
       </button>
     </div>
@@ -46,7 +46,7 @@ function AppleProductInfo({ pack }) {
     <div className="space-y-1.5">
       <CopyValue label="Apple Product ID" value={pack.appleProductId} />
       <CopyValue label="Pack ID" value={pack.id} />
-      <p className="text-[11px] text-slate-500 dark:text-slate-400">{APPLE_HELP}</p>
+      <p className="text-[11px] text-[var(--ff-text-2)]">{APPLE_HELP}</p>
     </div>
   );
 }
@@ -72,7 +72,7 @@ function validate(form) {
 }
 
 const inputCls =
-  'w-full px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm';
+  'w-full px-2 py-1.5 rounded border border-[var(--ff-border)] bg-[var(--ff-surface)] text-sm';
 
 function PackForm({ initial, pack, submitting, onSubmit, onCancel, mode }) {
   const [form, setForm] = useState(initial);
@@ -90,54 +90,54 @@ function PackForm({ initial, pack, submitting, onSubmit, onCancel, mode }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-7 gap-3 items-end">
       <div className="md:col-span-2">
-        <label className="block text-[11px] text-slate-500 mb-1">Name</label>
+        <label className="block text-[11px] text-[var(--ff-text-2)] mb-1">Name</label>
         <input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Pro" className={inputCls} />
       </div>
       <div>
-        <label className="block text-[11px] text-slate-500 mb-1">Coins</label>
+        <label className="block text-[11px] text-[var(--ff-text-2)] mb-1">Coins</label>
         <input type="number" value={form.coins} onChange={(e) => set('coins', e.target.value)} className={inputCls} />
       </div>
       <div>
-        <label className="block text-[11px] text-slate-500 mb-1">Price USD</label>
+        <label className="block text-[11px] text-[var(--ff-text-2)] mb-1">Price USD</label>
         <input type="number" step="0.01" value={form.priceUsd} onChange={(e) => set('priceUsd', e.target.value)} className={inputCls} />
       </div>
       <div>
-        <label className="block text-[11px] text-slate-500 mb-1">Price INR</label>
+        <label className="block text-[11px] text-[var(--ff-text-2)] mb-1">Price INR</label>
         <input type="number" step="0.01" value={form.priceInr} onChange={(e) => set('priceInr', e.target.value)} className={inputCls} />
       </div>
       <div>
-        <label className="block text-[11px] text-slate-500 mb-1">Order</label>
+        <label className="block text-[11px] text-[var(--ff-text-2)] mb-1">Order</label>
         <input type="number" value={form.sortOrder} onChange={(e) => set('sortOrder', e.target.value)} className={inputCls} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+        <label className="inline-flex items-center gap-1.5 text-xs text-[var(--ff-text-2)]">
           <input type="checkbox" checked={form.isPopular} onChange={(e) => set('isPopular', e.target.checked)} /> Popular
         </label>
-        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+        <label className="inline-flex items-center gap-1.5 text-xs text-[var(--ff-text-2)]">
           <input type="checkbox" checked={form.isActive} onChange={(e) => set('isActive', e.target.checked)} /> Active
         </label>
         {mode === 'edit' && (
-          <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+          <label className="inline-flex items-center gap-1.5 text-xs text-[var(--ff-text-2)]">
             <input type="checkbox" checked={form.iosEnabled} onChange={(e) => set('iosEnabled', e.target.checked)} /> Available on iOS
           </label>
         )}
       </div>
-      <p className="md:col-span-7 text-[11px] text-slate-500 dark:text-slate-400">
+      <p className="md:col-span-7 text-[11px] text-[var(--ff-text-2)]">
         iOS price is set separately in App Store Connect.
         {mode === 'create' && ' New packs are hidden on iOS until its Apple product is approved.'}
       </p>
       {pack && (
-        <div className="md:col-span-7 rounded-lg border border-slate-200 dark:border-neutral-700 p-3">
+        <div className="md:col-span-7 rounded-lg border border-[var(--ff-border)] p-3">
           <AppleProductInfo pack={pack} />
         </div>
       )}
       <div className="md:col-span-7 flex items-center gap-2">
-        <button type="button" onClick={submit} disabled={submitting} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium">
+        <button type="button" onClick={submit} disabled={submitting} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] text-white text-sm font-medium">
           {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : mode === 'edit' ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
           {mode === 'edit' ? 'Save' : 'Add pack'}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-300 text-sm">
+          <button type="button" onClick={onCancel} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--ff-sunken)] text-[var(--ff-text-2)] text-sm">
             <X className="w-4 h-4" /> Cancel
           </button>
         )}
@@ -214,8 +214,8 @@ export default function PacksTab() {
       text: `"${pack.name}" (${pack.coins} coins) will be hidden from sale. It is kept so past and pending App Store purchases still resolve.`,
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#64748b',
+      confirmButtonColor: 'var(--ff-loss-fill)',
+      cancelButtonColor: 'var(--ff-text-2)',
       confirmButtonText: 'Yes, deactivate',
     });
     if (!result.isConfirmed) return;
@@ -229,16 +229,16 @@ export default function PacksTab() {
   };
 
   return (
-    <div className="space-y-4">
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <div className="space-y-3">
+      <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-4">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">New coin pack</h3>
+          <h3 className="text-sm font-semibold text-[var(--ff-text-1)] mb-3">New coin pack</h3>
           <PackForm initial={EMPTY} submitting={submitting} onSubmit={create} mode="create" />
           {created && (
-            <div className="mt-4 rounded-lg border border-indigo-200 dark:border-indigo-900 bg-indigo-50/60 dark:bg-indigo-950/30 p-3">
+            <div className="mt-4 rounded-lg border border-[var(--ff-border)] bg-[var(--ff-primary-soft)] p-3">
               <div className="flex items-start justify-between gap-2 mb-2">
-                <p className="text-xs font-semibold text-slate-900 dark:text-white">"{created.name}" created. Set up its App Store product:</p>
-                <button type="button" onClick={() => setCreated(null)} className="text-slate-400 hover:text-slate-600" title="Dismiss">
+                <p className="text-xs font-semibold text-[var(--ff-text-1)]">"{created.name}" created. Set up its App Store product:</p>
+                <button type="button" onClick={() => setCreated(null)} className="text-[var(--ff-text-3)] hover:text-[var(--ff-text-2)]" title="Dismiss">
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -248,11 +248,11 @@ export default function PacksTab() {
         </CardContent>
       </Card>
 
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-0 overflow-x-auto">
-          <div className="flex items-center justify-between gap-3 px-3 py-2.5 border-b border-slate-100 dark:border-neutral-800">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Coin packs</h3>
-            <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+          <div className="flex items-center justify-between gap-3 px-3 py-2.5 border-b border-[var(--ff-border)]">
+            <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">Coin packs</h3>
+            <label className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-2)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={showInactive}
@@ -262,31 +262,31 @@ export default function PacksTab() {
             </label>
           </div>
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
               <tr>
-                <th className="px-3 py-2.5 font-medium">Name</th>
-                <th className="px-3 py-2.5 font-medium">Coins</th>
-                <th className="px-3 py-2.5 font-medium">Price (USD)</th>
-                <th className="px-3 py-2.5 font-medium">Price (INR)</th>
-                <th className="px-3 py-2.5 font-medium">Order</th>
-                <th className="px-3 py-2.5 font-medium">Apple Product ID</th>
-                <th className="px-3 py-2.5 font-medium">Flags</th>
-                <th className="px-3 py-2.5 font-medium text-right">Actions</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Name</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Coins</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Price (USD)</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Price (INR)</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Order</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Apple Product ID</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Flags</th>
+                <th className="px-3 py-2.5 font-medium text-right text-xs">Actions</th>
               </tr>
             </thead>
-            <tbody className={`divide-y divide-slate-100 dark:divide-neutral-800 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+            <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
               {showSkeleton && (
-                <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-500 text-sm"><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Loading…</td></tr>
+                <tr><td colSpan={8} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm"><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Loading…</td></tr>
               )}
               {!showSkeleton && rows.length === 0 && (
-                <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-500 text-sm">No coin packs yet.</td></tr>
+                <tr><td colSpan={8} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">No coin packs yet.</td></tr>
               )}
               {!showSkeleton && rows.length > 0 && visibleRows.length === 0 && (
-                <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-500 text-sm">Every pack is inactive. Tick Show inactive to see them.</td></tr>
+                <tr><td colSpan={8} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">Every pack is inactive. Tick Show inactive to see them.</td></tr>
               )}
               {!showSkeleton && visibleRows.map((row) => (
                 editingId === row.id ? (
-                  <tr key={row.id} className="bg-indigo-50/40 dark:bg-indigo-950/20">
+                  <tr key={row.id} className="bg-[var(--ff-primary-soft)]">
                     <td colSpan={8} className="px-3 py-3">
                       <PackForm
                         initial={{ name: row.name, coins: row.coins, priceUsd: row.priceUsd, priceInr: row.priceInr, isPopular: row.isPopular, isActive: row.isActive, iosEnabled: row.iosEnabled, sortOrder: row.sortOrder }}
@@ -299,17 +299,17 @@ export default function PacksTab() {
                     </td>
                   </tr>
                 ) : (
-                  <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-neutral-900/60">
-                    <td className="px-3 py-2.5 text-slate-900 dark:text-white font-medium">
+                  <tr key={row.id} className="hover:bg-[var(--ff-hover)]">
+                    <td className="px-3 py-2.5 text-[var(--ff-text-1)] font-medium">
                       <span className="inline-flex items-center gap-1.5">
-                        {row.isPopular && <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />}
+                        {row.isPopular && <Star className="w-3.5 h-3.5 text-[var(--ff-star)] fill-[var(--ff-star)]" />}
                         {row.name}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">{row.coins}</td>
-                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">${row.priceUsd}</td>
-                    <td className="px-3 py-2.5 text-slate-500 dark:text-slate-400">₹{row.priceInr}</td>
-                    <td className="px-3 py-2.5 text-slate-500 dark:text-slate-400">{row.sortOrder}</td>
+                    <td className="px-3 py-2.5 text-[var(--ff-text-2)]">{row.coins}</td>
+                    <td className="px-3 py-2.5 text-[var(--ff-text-2)]">${row.priceUsd}</td>
+                    <td className="px-3 py-2.5 text-[var(--ff-text-2)]">₹{row.priceInr}</td>
+                    <td className="px-3 py-2.5 text-[var(--ff-text-2)]">{row.sortOrder}</td>
                     <td className="px-3 py-2.5 max-w-xs">
                       <div className="space-y-1">
                         <CopyValue label="Product" value={row.appleProductId} />
@@ -318,23 +318,23 @@ export default function PacksTab() {
                     </td>
                     <td className="px-3 py-2.5 space-x-1 whitespace-nowrap">
                       {row.iosEnabled ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-600 dark:bg-sky-900/40 dark:text-sky-400">iOS</span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--ff-primary-soft)] text-[var(--ff-link)]">iOS</span>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">iOS off</span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]">iOS off</span>
                       )}
                       {row.isActive ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">Active</span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]">Active</span>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500 dark:bg-neutral-800 dark:text-slate-400">Inactive</span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--ff-sunken)] text-[var(--ff-text-2)]">Inactive</span>
                       )}
                     </td>
                     <td className="px-3 py-2.5">
                       <div className="flex items-center justify-end gap-2">
-                        <button type="button" onClick={() => setEditingId(row.id)} className="inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline">
+                        <button type="button" onClick={() => setEditingId(row.id)} className="inline-flex items-center gap-1 text-xs text-[var(--ff-link)] hover:underline">
                           <Edit2 className="w-3 h-3" /> Edit
                         </button>
                         {row.isActive && (
-                          <button type="button" onClick={() => deactivate(row)} className="inline-flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 hover:underline">
+                          <button type="button" onClick={() => deactivate(row)} className="inline-flex items-center gap-1 text-xs text-[var(--ff-loss)] hover:underline">
                             <Ban className="w-3 h-3" /> Deactivate
                           </button>
                         )}

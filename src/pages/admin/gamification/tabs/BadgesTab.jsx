@@ -46,34 +46,34 @@ function CreateForm({ onCreated }) {
   };
 
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">New badge</h3>
+        <h3 className="text-sm font-semibold text-[var(--ff-text-1)] mb-3">New badge</h3>
         <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 md:grid-cols-6 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Code *</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Code *</label>
             <input
               {...register('code')}
               placeholder="badge_code"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm font-mono"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm font-mono"
             />
             <FieldError error={errors.code} />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Name *</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Name *</label>
             <input
               {...register('name')}
               placeholder="Display name"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             <FieldError error={errors.name} />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Icon URL</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Icon URL</label>
             <input
               {...register('iconUrl')}
               placeholder="Icon URL (optional)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             <FieldError error={errors.iconUrl} />
           </div>
@@ -81,18 +81,18 @@ function CreateForm({ onCreated }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium"
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] text-white text-sm font-medium"
             >
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               Add
             </button>
           </div>
           <div className="md:col-span-6">
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Description</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Description</label>
             <input
               {...register('description')}
               placeholder="Description (optional)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
         </form>
@@ -132,10 +132,10 @@ function EditCard({ badge, onSaved, onCancel }) {
   };
 
   return (
-    <div className="p-4 border rounded-xl border-slate-200 dark:border-neutral-700 bg-slate-50 dark:bg-neutral-900/70 space-y-2">
+    <div className="p-4 border rounded-xl border-[var(--ff-border)] bg-[var(--ff-sunken)] space-y-2">
       <div className="flex items-center justify-between">
-        <div className="font-mono text-xs text-slate-500">{badge.code}</div>
-        <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <div className="font-mono text-xs text-[var(--ff-text-2)]">{badge.code}</div>
+        <label className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-2)]">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
           Active
         </label>
@@ -144,25 +144,25 @@ function EditCard({ badge, onSaved, onCancel }) {
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="Name"
-        className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+        className="w-full px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
       />
       <input
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         placeholder="Description"
-        className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+        className="w-full px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
       />
       <input
         value={iconUrl}
         onChange={(e) => setIconUrl(e.target.value)}
         placeholder="Icon URL"
-        className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+        className="w-full px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
       />
       <div className="flex justify-end gap-2 pt-1">
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-300 text-xs"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ff-sunken)] text-[var(--ff-text-2)] text-xs"
         >
           <X className="w-3 h-3" /> Cancel
         </button>
@@ -170,7 +170,7 @@ function EditCard({ badge, onSaved, onCancel }) {
           type="button"
           onClick={submit}
           disabled={saving}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-xs"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white text-xs"
         >
           {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
           Save
@@ -217,17 +217,17 @@ export default function BadgesTab() {
   }, [rows, searchQuery]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <CreateForm onCreated={(b) => setRows((prev) => [...prev, b])} />
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-3">
           <div className="relative w-full max-w-sm">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search badges"
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full pl-9 pr-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
         </CardContent>
@@ -235,12 +235,12 @@ export default function BadgesTab() {
 
       <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
         {showSkeleton && (
-          <div className="col-span-full p-8 text-center text-sm text-slate-500">
+          <div className="col-span-full p-8 text-center text-sm text-[var(--ff-text-2)]">
             <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> Loading…
           </div>
         )}
         {!showSkeleton && filteredRows.length === 0 && (
-          <div className="col-span-full p-8 text-center text-sm text-slate-500">
+          <div className="col-span-full p-8 text-center text-sm text-[var(--ff-text-2)]">
             No badges yet.
           </div>
         )}
@@ -257,39 +257,39 @@ export default function BadgesTab() {
                 onCancel={() => setEditingId(null)}
               />
             ) : (
-              <Card key={badge.id} className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+              <Card key={badge.id} className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center overflow-hidden">
+                    <div className="w-10 h-10 rounded-lg bg-[var(--ff-warning-soft)] flex items-center justify-center overflow-hidden">
                       {badge.iconUrl ? (
                         <img src={badge.iconUrl} alt="" className="w-full h-full object-cover" />
                       ) : (
-                        <Award className="w-5 h-5 text-amber-500" />
+                        <Award className="w-5 h-5 text-[var(--ff-star)]" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                      <div className="text-sm font-semibold text-[var(--ff-text-1)] truncate">
                         {badge.name}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-500">{badge.code}</div>
+                      <div className="text-[11px] font-mono text-[var(--ff-text-2)]">{badge.code}</div>
                     </div>
                     {badge.isActive ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]">
                         Active
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-500 dark:bg-neutral-800 dark:text-slate-400">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--ff-sunken)] text-[var(--ff-text-2)]">
                         Inactive
                       </span>
                     )}
                   </div>
                   {badge.description && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{badge.description}</p>
+                    <p className="text-xs text-[var(--ff-text-2)]">{badge.description}</p>
                   )}
                   <button
                     type="button"
                     onClick={() => setEditingId(badge.id)}
-                    className="inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400"
+                    className="inline-flex items-center gap-1 text-xs text-[var(--ff-link)]"
                   >
                     <Edit2 className="w-3 h-3" /> Edit
                   </button>

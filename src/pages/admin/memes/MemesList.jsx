@@ -11,6 +11,7 @@ import MemeDetailsModal from '../../../components/admin/memes/MemeDetailsModal';
 import DeleteMemeDialog from '../../../components/admin/memes/DeleteMemeDialog';
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import PageIcon from '@/components/console/PageIcon';
 
 export default function MemesList() {
   const navigate = useNavigate();
@@ -115,9 +116,9 @@ export default function MemesList() {
   const currentTab = tabs.find(tab => tab.path === location.pathname) || tabs[0];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {/* Navigation Tabs */}
-      <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] p-1">
+      <div className="ff-card rounded-2xl p-1">
         <div className="flex gap-1">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -128,8 +129,8 @@ export default function MemesList() {
                 onClick={() => navigate(tab.path)}
                 className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-neutral-900'
+                    ? 'bg-[var(--ff-primary)] text-white shadow-sm'
+                    : 'text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -142,13 +143,13 @@ export default function MemesList() {
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-[#1e1b4b] dark:text-white">Memes Management</h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-sm mt-1">View and moderate user-posted memes</p>
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Memes Management</h1>
+          <p className="text-[var(--ff-text-2)] text-sm mt-1">View and moderate user-posted memes</p>
         </div>
         <button
           onClick={handleRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors text-sm font-medium"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--ff-primary)] text-white rounded-lg hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors text-sm font-medium"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -158,7 +159,7 @@ export default function MemesList() {
       <MemeFilters filters={filters} setFilters={setFilters} setPage={setPage} />
 
       {showSkeleton ? (
-        <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] p-6">
+        <div className="ff-card rounded-2xl p-6">
           <div className="space-y-4">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="flex items-center gap-4">
@@ -173,8 +174,8 @@ export default function MemesList() {
           </div>
         </div>
       ) : memes.length === 0 ? (
-        <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] p-12 text-center">
-          <p className="text-slate-400 dark:text-slate-500">No memes found</p>
+        <div className="ff-card rounded-2xl p-12 text-center">
+          <p className="text-[var(--ff-text-3)]">No memes found</p>
         </div>
       ) : (
         <div className={`transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
@@ -189,17 +190,17 @@ export default function MemesList() {
               <button
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page === 1 || loading}
-                className="px-4 py-2 bg-slate-100 dark:bg-neutral-900 text-slate-700 dark:text-slate-300 rounded-lg hover:bg-slate-200 dark:hover:bg-neutral-800 disabled:opacity-50 transition-colors text-sm font-medium"
+                className="px-4 py-2 bg-[var(--ff-sunken)] text-[var(--ff-text-1)] rounded-lg hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors text-sm font-medium"
               >
                 Previous
               </button>
-              <span className="text-slate-700 dark:text-slate-300 text-sm">
+              <span className="text-[var(--ff-text-1)] text-sm">
                 Page {page} of {totalPages}
               </span>
               <button
                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages || loading}
-                className="px-4 py-2 bg-slate-100 dark:bg-neutral-900 text-slate-700 dark:text-slate-300 rounded-lg hover:bg-slate-200 dark:hover:bg-neutral-800 disabled:opacity-50 transition-colors text-sm font-medium"
+                className="px-4 py-2 bg-[var(--ff-sunken)] text-[var(--ff-text-1)] rounded-lg hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors text-sm font-medium"
               >
                 Next
               </button>

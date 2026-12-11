@@ -1,0 +1,384 @@
+/* The console's look and motion: the DESIGN.md colour roles, a plain canvas, and the motion
+   of the department tiles and the boot screen. Only transform, opacity and stroke offsets animate,
+   so it all runs on the compositor and never stalls the page. */
+
+:root {
+  /* Colour roles from DESIGN.md ("Sapphire Ledger"). Components read roles, never ramp hex.
+     Ink ~85% of the screen, sapphire ~10%, gold only for rewards, candle/ruby only for data. */
+  --ff-canvas: #f6f8fc;
+  --ff-surface: #ffffff;
+  --ff-raised: #ffffff;
+  --ff-sunken: #ecf0f4;
+  --ff-border: #dbdee3;
+  --ff-border-strong: #c0c4ca;
+  --ff-divider: #ecf0f4;
+  --ff-border-control: #878d94;
+  --ff-text-1: #19222f;
+  --ff-text-2: #505862;
+  --ff-text-3: #666c75;
+  --ff-primary: #005494;
+  --ff-primary-pressed: #024478;
+  --ff-primary-soft: #e3f1ff;
+  --ff-on-primary-soft: #024478;
+  --ff-link: #005494;
+  --ff-focus: #4b90d5;
+  --ff-hover: #f3f9ff;
+  --ff-hero: #005494;
+  --ff-on-hero-muted: #e3f1ff;
+  --ff-reward: #fec400;
+  --ff-reward-ink: #735100;
+  --ff-star: #b38400;
+  --ff-loss-fill: #c92f3c;
+  --ff-disabled-fill: #ecf0f4;
+  --ff-on-disabled: #878d94;
+  --ff-warning-soft: #ffedc6;
+  --ff-on-warning-soft: #5a3d00;
+  --ff-profit: #007967;
+  --ff-profit-soft: #d7f6ed;
+  --ff-on-profit-soft: #004b3f;
+  --ff-loss-soft: #ffeae9;
+  --ff-profit-chart: #079982;
+  --ff-loss: #c92f3c;
+  --ff-loss-chart: #f2575c;
+  --ff-series-1: #005494;
+  --ff-series-2: #b38400;
+  --ff-series-3: #4b90d5;
+  --ff-series-4: #878d94;
+  --ff-card-shadow: 0 8px 16px rgba(0, 84, 148, 0.08);
+  --ff-panel-head: rgba(25, 34, 47, 0.03);
+  --ff-card-shadow-hover: 0 12px 24px rgba(0, 84, 148, 0.12);
+
+  /* Older names the console already uses, mapped onto the roles. */
+  --ff-accent: var(--ff-link);
+  --ff-panel: var(--ff-surface);
+  --ff-line: var(--ff-border);
+  --ff-obsidian: var(--ff-canvas);
+  --ff-midnight: #06101d;
+  --ff-sapphire: #005494;
+  --ff-gold: #fec400;
+  --art-bg: var(--ff-surface);
+}
+.dark {
+  --ff-canvas: #06101d;
+  --ff-surface: #0f1a28;
+  --ff-raised: #141f2d;
+  --ff-sunken: #030a17;
+  --ff-border: #252f3b;
+  --ff-border-strong: #353f4a;
+  --ff-divider: #1d2835;
+  --ff-border-control: #616871;
+  --ff-text-1: #f8fafd;
+  --ff-text-2: #c0c4ca;
+  --ff-text-3: #a2a8ae;
+  --ff-primary: #286fb1;
+  --ff-primary-pressed: #005494;
+  --ff-primary-soft: #1a2f47;
+  --ff-on-primary-soft: #c4e1ff;
+  --ff-link: #97c8fc;
+  --ff-focus: #6eaceb;
+  --ff-hover: #141f2d;
+  --ff-hero: #024478;
+  --ff-reward-ink: #ffd982;
+  --ff-star: #fec400;
+  --ff-disabled-fill: #222c39;
+  --ff-warning-soft: #38280a;
+  --ff-on-warning-soft: #ffd982;
+  --ff-on-hero-muted: #c4e1ff;
+  --ff-profit: #86d2c0;
+  --ff-profit-soft: #0e2e36;
+  --ff-on-profit-soft: #b5e8db;
+  --ff-loss-soft: #332430;
+  --ff-profit-chart: #52b8a2;
+  --ff-loss: #ffafac;
+  --ff-loss-chart: #ff8280;
+  --ff-series-1: #97c8fc;
+  --ff-series-2: #fec400;
+  --ff-series-3: #4b90d5;
+  --ff-series-4: #a2a8ae;
+  /* Elevation is lightness in dark mode; shadows are invisible on navy. */
+  --ff-card-shadow: none;
+  --ff-panel-head: rgba(248, 250, 253, 0.03);
+  --ff-card-shadow-hover: none;
+}
+
+/* ── Canvas: plain, no texture ──────────────────────────────────────────────────────────────── */
+.ff-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--ff-canvas);
+}
+
+/* ── Card: surface, 1 px border, radius 16, a faint sapphire shadow (light only). ──────────── */
+.ff-card {
+  background: var(--ff-surface);
+  border: 1px solid var(--ff-border);
+  box-shadow: var(--ff-card-shadow);
+}
+
+/* Text: Poppins at weight 500 across the console, as CLT Connect's admin side reads. Figures are
+   tabular so they do not jitter as they count. */
+.ff-console { font-weight: 500; }
+.ff-console .tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* Confirm dialogs (sweetalert2) on the console's surfaces and type, in both themes. */
+.swal2-popup { background: var(--ff-raised) !important; color: var(--ff-text-2) !important; border: 1px solid var(--ff-border); border-radius: 16px !important; font-family: inherit; }
+.swal2-title { color: var(--ff-text-1) !important; font-size: 18px !important; font-weight: 600 !important; }
+.swal2-html-container { color: var(--ff-text-2) !important; font-size: 14px !important; }
+.swal2-actions button { border-radius: 12px !important; font-weight: 600 !important; }
+.swal2-input, .swal2-textarea, .swal2-select { background: var(--ff-surface) !important; color: var(--ff-text-1) !important; border: 1px solid var(--ff-border-control, #878d94) !important; border-radius: 12px !important; }
+.swal2-container.swal2-backdrop-show { background: rgba(3, 10, 23, 0.48) !important; }
+.dark .swal2-container.swal2-backdrop-show { background: rgba(0, 0, 0, 0.6) !important; }
+
+/* Focus: 2 px focus ring with a 4 px primary-soft halo. */
+.ff-console :focus-visible {
+  outline: 2px solid var(--ff-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--ff-primary-soft);
+}
+
+/* A team tile: lifts a little and its edge takes the accent on hover. */
+.ff-tile {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease;
+}
+.ff-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--ff-primary);
+  box-shadow: var(--ff-card-shadow-hover);
+}
+.dark .ff-tile:hover { background: var(--ff-raised); }
+.ff-tile .ff-tile-arrow { transform: translateX(-4px); opacity: 0; transition: transform 220ms ease, opacity 220ms ease; }
+.ff-tile:hover .ff-tile-arrow { transform: none; opacity: 1; }
+
+/* Kept as a no-op hook: the light sweep is gone. */
+.ff-sheen { position: relative; }
+
+/* ── Graph motion: lines draw in, fills fade in, rings sweep, a pulse runs. ─────────────────── */
+/* The dash runs past the path's length (200 of a pathLength of 100): with non-scaling strokes Chrome
+   measures the scaled path, and an exact "100 0" leaves a hairline gap at the end of the draw. */
+@keyframes art-draw { from { stroke-dasharray: 0 200; } to { stroke-dasharray: 200 0; } }
+.art-draw { animation: art-draw 2000ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes art-fade { from { opacity: 0; } to { opacity: 1; } }
+.art-fade { animation: art-fade 800ms ease 400ms both; }
+@keyframes art-ring { from { stroke-dasharray: 0 var(--c); } }
+.art-ring { animation: art-ring 1200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes art-grow-x { from { transform: scaleX(0); } to { transform: none; } }
+.art-grow-x { transform-box: fill-box; transform-origin: left center; animation: art-grow-x 1000ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both; }
+@keyframes art-ecg { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+.art-ecg { stroke-dasharray: 24 76; animation: art-ecg 2.8s linear infinite; }
+
+/* ── Boot screen (BootScreen.jsx): midnight, a ghost FUNFIN wordmark, candles rising into the logo,
+   a counter and rotating words, then two curtains part onto the console. ─────────────────────── */
+.ff-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  color: #e2e8f0;
+  pointer-events: auto;
+}
+.ff-boot.gone { pointer-events: none; }
+.ff-boot-cur {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.5%;
+  background:
+    radial-gradient(600px 400px at 50% 40%, rgba(59, 140, 255, 0.12), transparent 70%),
+    var(--ff-midnight);
+  transition: transform 900ms cubic-bezier(0.77, 0, 0.18, 1);
+}
+.ff-boot-cur.l { left: 0; }
+.ff-boot-cur.r { right: 0; }
+.ff-boot.done .ff-boot-cur.l { transform: translateX(-101%); }
+.ff-boot.done .ff-boot-cur.r { transform: translateX(101%); }
+.ff-boot-cur::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(transparent, rgba(253, 204, 3, 0.7), transparent);
+}
+.ff-boot-cur.l::after { right: 0; }
+.ff-boot-cur.r::after { left: 0; }
+.ff-boot-ui {
+  position: absolute;
+  inset: 0;
+  transition: opacity 320ms ease;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.ff-boot.done .ff-boot-ui { opacity: 0; }
+.ff-boot-ghost {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(90px, 18vw, 260px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(148, 163, 184, 0.13);
+  white-space: nowrap;
+  animation: ff-ghost 2.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ff-ghost { from { opacity: 0; letter-spacing: 0.08em; } to { opacity: 1; } }
+.ff-boot-candles {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(520px, 80vw);
+  height: 160px;
+  transform: translate(-50%, -38%);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  opacity: 0.85;
+}
+.ff-boot-candles i {
+  flex: 1;
+  border-radius: 3px;
+  transform-origin: 50% 100%;
+  animation: ff-candle 700ms cubic-bezier(0.22, 1, 0.36, 1) both, ff-candle-fade 600ms ease 1500ms both;
+}
+@keyframes ff-candle { from { transform: scaleY(0); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ff-candle-fade { to { opacity: 0.12; } }
+.ff-boot-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(300px, 62vw);
+  animation: ff-logo 1100ms cubic-bezier(0.22, 1, 0.36, 1) 1100ms both;
+}
+@keyframes ff-logo { from { opacity: 0; filter: blur(14px); transform: translate(-50%, -46%) scale(0.92); } to { opacity: 1; filter: blur(0); transform: translate(-50%, -50%); } }
+.ff-boot-tag {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 70px);
+  transform: translateX(-50%);
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.55);
+  animation: art-fade 900ms ease 1700ms both;
+  white-space: nowrap;
+}
+.ff-boot-count {
+  position: absolute;
+  left: clamp(20px, 4vw, 56px);
+  bottom: clamp(28px, 5vh, 56px);
+  font-size: clamp(56px, 9vw, 120px);
+  font-weight: 800;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(226, 232, 240, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+.ff-boot-count small { font-size: 0.35em; -webkit-text-stroke: 0; color: var(--ff-gold); margin-left: 6px; }
+.ff-boot-words {
+  position: absolute;
+  right: clamp(20px, 4vw, 56px);
+  bottom: clamp(40px, 6vh, 70px);
+  height: 22px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.7);
+}
+.ff-boot-words div { animation: ff-words 2.4s steps(1, end) infinite; }
+.ff-boot-words span { display: block; height: 22px; line-height: 22px; text-align: right; }
+@keyframes ff-words { 0% { transform: translateY(0); } 25% { transform: translateY(-22px); } 50% { transform: translateY(-44px); } 75% { transform: translateY(-66px); } 100% { transform: translateY(0); } }
+.ff-boot-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(148, 163, 184, 0.12); }
+.ff-boot-prog i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+  background: linear-gradient(90deg, var(--ff-sapphire), var(--ff-teal), var(--ff-gold));
+}
+
+/* ── Existing pages inside the console ───────────────────────────────────────────────────────
+   The pages were drawn for a pure-black dark theme. Inside the console their hard-coded dark
+   surfaces map onto FunFin midnight, so every page matches without editing each one. */
+.dark .ff-console .dark\:bg-black,
+.dark .ff-console .dark\:bg-neutral-950 { background-color: var(--ff-surface); }
+.dark .ff-console .dark\:bg-neutral-900 { background-color: var(--ff-raised); }
+.dark .ff-console .dark\:bg-neutral-800 { background-color: #1d2835; }
+.dark .ff-console .dark\:border-neutral-800,
+.dark .ff-console .dark\:border-neutral-900 { border-color: var(--ff-border); }
+
+/* ── Sidebar active pill and the console's page column ─────────────────────────────────────── */
+.ff-scroll::-webkit-scrollbar { width: 8px; }
+.ff-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.25); border-radius: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .art-ecg, .ff-boot-words div {
+    animation-iteration-count: 1;
+  }
+}
+
+/* ── Analytics (pages/admin/analytics) ─────────────────────────────────────────────────────────
+   Graphs draw in once when they scroll into view (InView), then stay gently alive: bars breathe,
+   a light runs round rings and gauges, the gauge needle idles, sparklines carry a sheen. Nothing
+   here carries data, and all of it is transform / opacity / stroke offset. */
+@keyframes an-bar { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes an-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.93); } }
+.an-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: an-bar 750ms cubic-bezier(0.22, 1, 0.36, 1) both, an-breathe 4s ease-in-out 1.2s infinite; }
+.an-bar-h { transform-box: fill-box; transform-origin: 0 50%; animation: art-grow-x 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes an-needle { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+.an-needle { transform-box: view-box; animation: an-needle 3.6s ease-in-out infinite; }
+@keyframes an-eq { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+.an-eq { transform-origin: 50% 100%; animation: an-eq 1.4s ease-in-out infinite; }
+@keyframes an-dot { 0%, 100% { transform: scale(1); opacity: 0.35; } 50% { transform: scale(1.7); opacity: 0.06; } }
+.an-dot { transform-box: fill-box; transform-origin: center; animation: an-dot 2s ease-in-out infinite; }
+@keyframes an-wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.an-wave { animation: an-wave 5s linear infinite; }
+@keyframes an-glow { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 5px rgba(59, 140, 255, 0.55)); } }
+.an-glow { animation: an-glow 3.4s ease-in-out 1.6s infinite; }
+@keyframes an-cell { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+.an-cell { transform-box: fill-box; transform-origin: center; animation: an-cell 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+/* Toasts (react-toastify): DESIGN.md §6 toast/alert, the soft role with its on-soft ink, icon + text. */
+.Toastify__toast { background: var(--ff-raised) !important; color: var(--ff-text-1) !important; border: 1px solid var(--ff-border); border-radius: 12px; font-family: inherit; font-size: 13px; font-weight: 500; box-shadow: var(--ff-card-shadow); }
+.Toastify__toast.Toastify__toast--success { background: var(--ff-profit-soft) !important; color: var(--ff-on-profit-soft) !important; border-color: transparent !important; }
+.Toastify__toast.Toastify__toast--error { background: var(--ff-loss-soft) !important; color: var(--ff-loss) !important; border-color: transparent !important; }
+.Toastify__toast.Toastify__toast--warning { background: var(--ff-warning-soft) !important; color: var(--ff-on-warning-soft) !important; border-color: transparent !important; }
+.Toastify__toast.Toastify__toast--info { background: var(--ff-primary-soft) !important; color: var(--ff-on-primary-soft) !important; border-color: transparent !important; }
+.Toastify__toast-icon svg { fill: currentColor; }
+.Toastify__close-button { color: currentColor; opacity: 0.6; }
+.Toastify__progress-bar { background: currentColor; opacity: 0.25; }
+
+/* ── Sign-in (CLT Connect's motions): card rises in, shakes on a wrong password, ring and tick on success. */
+@keyframes ff-card-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes ff-aside-in { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@keyframes ff-aside-out { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes ff-shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
+@keyframes ff-draw { to { stroke-dashoffset: 0; } }
+.ff-card-in { animation: ff-card-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ff-aside-in { animation: ff-aside-in 800ms 150ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ff-aside-out { animation: ff-aside-out 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.ff-shake { animation: ff-shake 520ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.ff-ring { stroke-dasharray: 277; stroke-dashoffset: 277; animation: ff-draw 800ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ff-tick { stroke-dasharray: 60; stroke-dashoffset: 60; animation: ff-draw 400ms 650ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .ff-card-in, .ff-aside-in, .ff-aside-out, .ff-shake { animation: none; }
+  .ff-ring, .ff-tick { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Browser autofill keeps its own pale fill; paint the field's surface over it so filled fields match. */
+.ff-console input:-webkit-autofill,
+.ff-console input:-webkit-autofill:hover,
+.ff-console input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ff-text-1);
+  -webkit-box-shadow: 0 0 0 1000px var(--ff-surface) inset;
+  caret-color: var(--ff-text-1);
+  transition: background-color 9999s ease-out 0s;
+}

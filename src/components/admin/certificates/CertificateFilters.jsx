@@ -5,13 +5,13 @@ export default function CertificateFilters({ filters, setFilters, setPage }) {
   };
 
   const selectClass =
-    'w-full px-3 py-2 text-sm border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400';
+    'w-full px-3 py-2 text-sm border border-[var(--ff-border)] bg-[var(--ff-surface)] text-[var(--ff-text-1)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--ff-focus)]';
 
   return (
-    <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] p-5">
+    <div className="ff-card rounded-2xl p-5">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+          <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1.5">
             Search
           </label>
           <input
@@ -19,12 +19,12 @@ export default function CertificateFilters({ filters, setFilters, setPage }) {
             value={filters.q}
             onChange={(e) => handleFilterChange('q', e.target.value)}
             placeholder="Certificate ID, student or course"
-            className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-white placeholder:text-slate-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
+            className="w-full px-3 py-2 text-sm border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-[var(--ff-text-1)] placeholder:text-[var(--ff-text-3)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--ff-focus)]"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+          <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1.5">
             Status
           </label>
           <select
@@ -39,7 +39,7 @@ export default function CertificateFilters({ filters, setFilters, setPage }) {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+          <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1.5">
             Sort By
           </label>
           <select
@@ -56,7 +56,7 @@ export default function CertificateFilters({ filters, setFilters, setPage }) {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+          <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1.5">
             Order
           </label>
           <select

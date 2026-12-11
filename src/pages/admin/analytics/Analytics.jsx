@@ -1,0 +1,364 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+  Activity, BookOpen, Coins, CreditCard, GraduationCap, ShieldAlert, Star, TrendingUp, UserPlus, Users, Wallet,
+} from 'lucide-react';
+import { api } from '@/api/axios';
+import { useCachedState } from '@/lib/pageCache';
+import { parseServerDate } from '@/lib/format';
+import { Rise, stagger } from '@/components/console/motion';
+import {
+  C, Empty, Kpi, LivePill, PageHeader, MetricTile, Panel, PillToggle, ShareList, Stat, money, num,
+} from './kit';
+import {
+  ColumnChart, Donut, FillCircle, Gauge, HeatStrip, MiniBars, PairedBars, RankBars, SegmentBar, TrendChart,
+} from './charts';
+
+/**
+ * Analytics: the whole of FunFin on one page, laid out as a mosaic rather than rows. A tall gauge
+ * beside six figures, each with its own kind of graph; then averages, a platform-health circle,
+ * trends, mixes, rankings and the latest activity.
+ *
+ * Every figure comes from an endpoint that already exists (dashboard summary, timeseries, recent
+ * transactions and payment methods, the course dashboard, moderation and simulation stats). It is
+ * fetched as one batch, refreshed quietly every 30 s, and a figure the API does not return shows a
+ * dash. Graphs draw in when they scroll into view; the ambient motion is CSS (console.css).
+ */
+
+const RANGES = [
+  { key: 7, label: '7 days' },
+  { key: 30, label: '30 days' },
+  { key: 90, label: '90 days' },
+];
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const REFRESH_MS = 30000;
+
+const METHOD_LABELS = { apple: 'App Store', google: 'Google Play', stripe: 'Stripe (web)', razorpay: 'Razorpay', admin: 'Admin grant', unknown: 'Other' };
+// Payment channels are categories: brand series only, never green/red or gold (DESIGN.md §7–8).
+const methodColors = () => [C.sapphire, C.teal, C.violet, C.slate];
+
+const dayOf = (iso) => {
+  const p = String(iso || '').split('-');
+  return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null;
+};
+
+// Change against the first half of the same series: a fair "up or down" without a second request.
+const halfChange = (xs) => {
+  const m = Math.floor(xs.length / 2);
+  const before = xs.slice(0, m).reduce((a, b) => a + b, 0);
+  const now = xs.slice(m).reduce((a, b) => a + b, 0);
+  return before ? ((now - before) / before) * 100 : null;
+};
+
+const ago = (value) => {
+  const d = parseServerDate(value);
+  if (!d) return '';
+  const s = Math.max(0, (Date.now() - d.getTime()) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} d ago`;
+};
+
+function useAnalytics(days) {
+  const [data, setData] = useCachedState(`analytics:${days}`, null);
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const get = (path, params) => api.get(path, { params }).catch(() => null);
+    Promise.all([
+      get('/dashboard/summary', { windowDays: days }),
+      get('/dashboard/timeseries', { days }),
+      get('/course-dashboard', { days }),
+      get('/moderation/summary'),
+      get('/admin/simulation/stats'),
+      get('/dashboard/payment-methods', { windowDays: days }),
+      get('/dashboard/recent-transactions', { limit: 8 }),
+    ]).then(([summary, series, courses, moderation, simulation, methods, recent]) => {
+      if (!alive) return;
+      setData({ summary, series, courses, moderation, simulation, methods, recent });
+      setUpdatedAt(Date.now());
+    });
+    return () => { alive = false; };
+  }, [days, tick, setData]);
+  useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), REFRESH_MS);
+    return () => clearInterval(id);
+  }, []);
+  return { data, updatedAt };
+}
+
+export default function Analytics() {
+  const navigate = useNavigate();
+  const [days, setDays] = useCachedState('analytics:days', 30);
+  const [measure, setMeasure] = useState('completion');
+  const { data, updatedAt } = useAnalytics(days);
+
+  const d = useMemo(() => {
+    const s = data?.summary;
+    const points = data?.series?.points || [];
+    const cd = data?.courses;
+    const usd = (s?.revenueUsd?.total ?? 0) > 0;
+    const rev = usd ? s?.revenueUsd : s?.revenueInr;
+    const signups = points.map((p) => p.signups || 0);
+    const revenueSeries = points.map((p) => (usd ? p.totalRevenueUsd : p.totalRevenueInr) || 0);
+    const enrolByDate = Object.fromEntries((cd?.timeseries || []).map((p) => [p.date, p.enrolments]));
+    const daily = points.map((p) => ({ date: p.date, signups: p.signups || 0, enrolments: enrolByDate[p.date] || 0 }));
+    const weekday = WEEKDAYS.map((label) => ({ label, v: 0 }));
+    daily.forEach((p) => { const dt = dayOf(p.date); if (dt) weekday[dt.getDay()].v += p.signups; });
+    const busiest = daily.reduce((best, p) => (p.signups > (best?.signups ?? -1) ? p : best), null);
+    const enrol = cd?.enrolments;
+    const mod = data?.moderation;
+    const modTotal = mod ? (mod.pending || 0) + (mod.reviewing || 0) + (mod.actioned || 0) + (mod.dismissed || 0) : 0;
+    const open = mod ? (mod.pending || 0) + (mod.reviewing || 0) : undefined;
+    const methods = (data?.methods?.breakdown || [])
+      .filter((m) => m.totalInr > 0)
+      .map((m, i) => ({ name: METHOD_LABELS[m.method] || m.method, value: m.totalInr, color: methodColors()[Math.min(i, 3)] }));
+    return {
+      usd,
+      fmtMoney: (v) => money(v, usd),
+      revenue: rev?.total,
+      revenueMix: rev ? [
+        { name: 'Courses', value: rev.course || 0, color: C.sapphire },
+        { name: 'FunCoin packs', value: rev.funcoin || 0, color: C.teal },
+        { name: 'Pro signals', value: rev.signal || 0, color: C.violet },
+      ] : [],
+      revenueSeries,
+      revenueDelta: halfChange(revenueSeries),
+      learners: s?.users?.total,
+      newLearners: s?.users?.newInWindow,
+      signups,
+      signupDelta: halfChange(signups),
+      daily,
+      weekday,
+      busiest,
+      perDay: daily.length ? signups.reduce((a, b) => a + b, 0) / daily.length : undefined,
+      enrol,
+      enrolDelta: enrol?.previousWindow ? ((enrol.inWindow - enrol.previousWindow) / enrol.previousWindow) * 100 : null,
+      completion: enrol?.total ? (enrol.completed / enrol.total) * 100 : null,
+      catalogue: cd?.catalogue,
+      ratings: cd?.ratings,
+      topCourses: cd?.topCourses || [],
+      reviews: cd?.recentReviews || [],
+      attention: cd?.attention?.length,
+      mod,
+      modTotal,
+      open,
+      methods,
+      sim: data?.simulation,
+      recent: data?.recent?.transactions || [],
+    };
+  }, [data]);
+
+  const health = {
+    completion: {
+      percent: d.completion,
+      big: num(d.enrol?.completed),
+      small: 'courses completed',
+      caption: d.enrol?.total ? `${num(d.enrol.completed)} of ${num(d.enrol.total)} enrolments finished` : 'No enrolments yet',
+    },
+    catalogue: {
+      percent: d.catalogue?.total ? (d.catalogue.published / d.catalogue.total) * 100 : null,
+      big: num(d.catalogue?.published),
+      small: 'courses live in the app',
+      caption: d.catalogue ? `${num(d.catalogue.draft)} still in draft · ${num(d.attention)} need attention` : 'No courses yet',
+    },
+    moderation: {
+      percent: d.modTotal ? (((d.mod?.actioned || 0) + (d.mod?.dismissed || 0)) / d.modTotal) * 100 : null,
+      big: num(d.open),
+      small: 'reports waiting',
+      caption: d.mod?.breachingSlaCount ? `${d.mod.breachingSlaCount} past the 24-hour window` : 'Every report inside the 24-hour window',
+    },
+  }[measure];
+
+  const loading = !data;
+
+  return (
+    <div className="mx-auto w-full max-w-[1400px] space-y-3 pb-6 pt-1">
+      <PageHeader title="Analytics" icon={Activity} description={<>Learners, learning, money and community across FunFin, live.</>}>
+        <LivePill updatedAt={updatedAt} />
+          <PillToggle label="Time range" options={RANGES} value={days} onChange={setDays} />
+      </PageHeader>
+
+      {loading ? (
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+          <div className="ff-card h-[330px] animate-pulse rounded-2xl xl:col-span-4" />
+          <div className="ff-card h-[330px] animate-pulse rounded-2xl xl:col-span-8" />
+          <div className="ff-card h-[260px] animate-pulse rounded-2xl xl:col-span-7" />
+          <div className="ff-card h-[260px] animate-pulse rounded-2xl xl:col-span-5" />
+        </div>
+      ) : (
+        <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-3">
+          {/* Mosaic: a tall gauge beside six figures of uneven widths. */}
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+            <Rise className="xl:col-span-4">
+              <Panel className="h-full" title="Course completion" sub="Enrolments that reached the end of their course" bodyClass="flex items-center justify-center">
+                <Gauge value={d.completion} label="Course completion" caption={d.enrol?.total ? `${num(d.enrol.completed)} of ${num(d.enrol.total)} enrolments completed` : 'No enrolments yet'} />
+              </Panel>
+            </Rise>
+            <div className="grid grid-cols-12 gap-3 xl:col-span-8">
+              <Rise className="col-span-12 md:col-span-5">
+                <Kpi id="learners" icon={Users} label="Learners" value={d.learners} sub={`${num(d.newLearners)} joined in ${days} days`} kind="ring" pct={d.learners ? (d.newLearners / d.learners) * 100 : 0} layout="split" artH={92} color={C.sapphire} className="h-full" />
+              </Rise>
+              <Rise className="col-span-6 md:col-span-4">
+                <Kpi id="signups" icon={UserPlus} label="Sign-ups" value={d.newLearners} delta={d.signupDelta} sub={`${d.perDay != null ? d.perDay.toFixed(1) : '—'} a day`} kind="area" series={d.signups} color={C.teal} artH={64} className="h-full" />
+              </Rise>
+              <Rise className="col-span-6 md:col-span-3">
+                <Kpi id="reports" icon={ShieldAlert} label="Open reports" value={d.open} sub={d.open ? 'Waiting for review' : 'All clear'} kind="none" color={d.open ? C.loss : C.profit} tone={d.open ? 'text-[var(--ff-reward-ink)]' : undefined} className="h-full" />
+              </Rise>
+              <Rise className="col-span-6 md:col-span-3">
+                <Kpi id="rating" icon={Star} label="Rating" value={d.ratings?.average} format={(v) => v.toFixed(1)} sub={`${num(d.ratings?.count)} reviews · ${num(d.ratings?.inWindow)} new`} kind="ring" pct={d.ratings?.average ? (d.ratings.average / 5) * 100 : 0} artH={72} color={C.sapphire} className="h-full" />
+              </Rise>
+              <Rise className="col-span-6 md:col-span-4">
+                <Kpi id="enrol" icon={GraduationCap} label="Enrolments" value={d.enrol?.inWindow} delta={d.enrolDelta} sub={`${num(d.enrol?.total)} all time`} kind="bars" series={d.daily.map((p) => p.enrolments)} color={C.sapphire} artH={64} className="h-full" />
+              </Rise>
+              <Rise className="col-span-12 md:col-span-5">
+                <Kpi id="revenue" icon={Wallet} label="Revenue" value={d.revenue} format={d.fmtMoney} delta={d.revenueDelta} sub={`Paid purchases in ${days} days`} kind="step" series={d.revenueSeries} layout="split" artH={92} color={C.sapphire} className="h-full" />
+              </Rise>
+            </div>
+          </div>
+
+          {/* Averages and small tiles beside the platform-health circle. */}
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:col-span-7">
+              <Rise><Stat label="Sign-ups a day" value={d.perDay} format={(v) => v.toFixed(1)} sub="Average over the period" /></Rise>
+              <Rise><Stat label="Busiest day" value={d.busiest?.signups} sub={d.busiest ? dayOf(d.busiest.date)?.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'No sign-ups yet'} /></Rise>
+              <Rise><Stat label="Courses live" value={d.catalogue?.published} sub={`${num(d.catalogue?.lessons)} lessons`} /></Rise>
+              <Rise><Stat label="Lesson hours" value={d.catalogue?.hours} format={(v) => `${v.toFixed(1)} h`} sub="Across all courses" /></Rise>
+              <Rise className="col-span-2">
+                <MetricTile title="Last 7 days" value={d.signups.slice(-7).reduce((a, b) => a + b, 0)} sub="Sign-ups, day by day">
+                  <MiniBars data={d.daily.slice(-7).map((p) => ({ label: WEEKDAYS[dayOf(p.date)?.getDay() ?? 0], v: p.signups }))} color={C.teal} />
+                </MetricTile>
+              </Rise>
+              <Rise className="col-span-2">
+                <MetricTile title="Revenue mix" value={d.revenue} format={d.fmtMoney} sub="Where the money came from">
+                  <SegmentBar rows={d.revenueMix} fmt={d.fmtMoney} />
+                </MetricTile>
+              </Rise>
+            </div>
+            <Rise className="xl:col-span-5">
+              <Panel className="h-full" title="Platform health" sub={health.caption}>
+                <div className="mb-4 flex justify-center">
+                  <PillToggle label="Measure" value={measure} onChange={setMeasure} options={[{ key: 'completion', label: 'Completion' }, { key: 'catalogue', label: 'Catalogue' }, { key: 'moderation', label: 'Moderation' }]} />
+                </div>
+                <FillCircle key={measure} percent={health.percent} big={health.big} small={health.small} color={C.primary} />
+              </Panel>
+            </Rise>
+          </div>
+
+          {/* Trends. */}
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+            <Rise className="xl:col-span-8">
+              <Panel title="Growth" sub="New learners and new enrolments, day by day" minHeight={280}>
+                <TrendChart data={d.daily} series={[{ key: 'signups', name: 'Sign-ups', color: C.sapphire }, { key: 'enrolments', name: 'Enrolments', color: C.teal }]} />
+              </Panel>
+            </Rise>
+            <Rise className="xl:col-span-4">
+              <Panel className="h-full" title="How learners pay" sub={`Paid purchases by channel, ${days} days`}>
+                <Donut rows={d.methods} centre={[money(data?.methods?.totalInr, false), 'paid']} fmt={(v) => money(v, false)} />
+              </Panel>
+            </Rise>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+            <Rise className="xl:col-span-7">
+              <Panel title="Sign-ups against enrolments" sub="Side by side for each day">
+                <PairedBars data={d.daily.map((p) => ({ date: p.date, a: p.signups, b: p.enrolments }))} nameA="Sign-ups" nameB="Enrolments" colorA={C.sapphire} colorB={C.teal} />
+              </Panel>
+            </Rise>
+            <Rise className="xl:col-span-5">
+              <Panel className="h-full" title="Busiest weekdays" sub="Sign-ups by day of the week">
+                <ColumnChart data={d.weekday} color={C.teal} unit="sign-ups" />
+              </Panel>
+            </Rise>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+            <Rise className="xl:col-span-5">
+              <Panel className="h-full" title="Top courses" sub="By total enrolments" action={<Link to="/admin/course-insights" className="text-[12px] font-semibold text-[#3B8CFF] hover:underline">Course insights</Link>}>
+                <RankBars
+                  rows={d.topCourses.slice(0, 6).map((c) => ({ id: c.id, name: c.title, value: c.enrolments, extra: c.averageRating != null ? `★ ${c.averageRating.toFixed(1)}` : `${c.newEnrolments} new` }))}
+                  onPick={(r) => navigate(`/admin/courses/${r.id}/edit`)}
+                />
+              </Panel>
+            </Rise>
+            <Rise className="xl:col-span-3">
+              <Panel className="h-full" title="Daily heat" sub="Sign-ups, darker means busier">
+                <HeatStrip data={d.daily.map((p) => ({ date: p.date, v: p.signups }))} unit="sign-ups" />
+              </Panel>
+            </Rise>
+            <Rise className="xl:col-span-4">
+              <Panel className="h-full" title="Moderation" sub={d.mod?.oldestPendingHours != null ? `Oldest waiting ${Math.round(d.mod.oldestPendingHours)} h` : 'Reports by status'} action={<Link to="/admin/moderation" className="text-[12px] font-semibold text-[#3B8CFF] hover:underline">Queue</Link>}>
+                {d.modTotal ? (
+                  <ShareList rows={[
+                    { name: 'Waiting', value: d.mod.pending || 0, color: C.gold },
+                    { name: 'In review', value: d.mod.reviewing || 0, color: C.sapphire },
+                    { name: 'Actioned', value: d.mod.actioned || 0, color: C.profit },
+                    { name: 'Dismissed', value: d.mod.dismissed || 0, color: C.slate },
+                  ]} total={d.modTotal} />
+                ) : <Empty>No reports yet.</Empty>}
+              </Panel>
+            </Rise>
+          </div>
+
+          {/* Markets lab: the practice-trading simulator. */}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <Rise><Kpi id="sim-open" icon={Activity} label="Open practice trades" value={d.sim?.totalActiveTrades} sub={d.sim?.mostTradedStock ? `Most traded: ${d.sim.mostTradedStock}` : 'Markets lab'} kind="none" color={C.sapphire} className="h-full" /></Rise>
+            <Rise><Kpi id="sim-users" icon={TrendingUp} label="Traders" value={d.sim?.totalUsers} sub="Learners who have practised" kind="none" color={C.sapphire} className="h-full" /></Rise>
+            <Rise><Kpi id="sim-pnl" icon={Coins} label="Practice P&L" value={d.sim?.totalProfitLoss} format={(v) => `${Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '\u2212' : ''}${Math.abs(Math.round(v)).toLocaleString()} FUN`} tone={(d.sim?.totalProfitLoss ?? 0) < 0 ? 'text-[var(--ff-loss)]' : (d.sim?.totalProfitLoss ?? 0) > 0 ? 'text-[var(--ff-profit)]' : undefined} sub={`${num(d.sim?.totalVolume)} FUN in open trades`} kind="none" color={(d.sim?.totalProfitLoss ?? 0) >= 0 ? C.profit : C.loss} className="h-full" /></Rise>
+          </div>
+
+          {/* The latest activity. */}
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+            <Rise className="xl:col-span-7">
+              <Panel title="Latest purchases" sub="Most recent first" action={<Link to="/admin/payments" className="text-[12px] font-semibold text-[#3B8CFF] hover:underline">Payments</Link>}>
+                {d.recent.length ? (
+                  <ul className="divide-y divide-[var(--ff-border)]">
+                    {d.recent.map((t) => {
+                      const Icon = t.type === 'funcoin' ? Coins : t.type === 'course' ? BookOpen : CreditCard;
+                      return (
+                        <li key={`${t.type}-${t.id}`} className="flex items-center gap-3 py-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--ff-border)] text-[var(--ff-text-2)]"><Icon className="h-4 w-4" strokeWidth={1.8} /></span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13px] font-semibold capitalize text-[var(--ff-text-1)]">
+                              {t.type === 'funcoin' ? 'FunCoin pack' : t.type === 'course' ? 'Course' : 'Pro signals'}
+                              {t.testPurchase && <span className="ml-2 rounded-full bg-[var(--ff-warning-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--ff-on-warning-soft)]">Test</span>}
+                            </p>
+                            <p className="truncate text-[11.5px] text-[var(--ff-text-2)]">{METHOD_LABELS[t.channel] || t.channel || 'Unknown'} · {ago(t.createdAt)}</p>
+                          </div>
+                          <span className="shrink-0 text-[13px] font-bold tabular-nums text-[var(--ff-text-1)]">
+                            {t.amountUsd != null ? money(t.amountUsd, true) : money(t.amountInr, false)}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : <Empty>No purchases yet.</Empty>}
+              </Panel>
+            </Rise>
+            <Rise className="xl:col-span-5">
+              <Panel className="h-full" title="Latest lesson reviews" sub="What learners are saying">
+                {d.reviews.length ? (
+                  <ul className="space-y-3">
+                    {d.reviews.slice(0, 5).map((r, i) => (
+                      <li key={`${r.courseId}-${i}`} className="rounded-2xl border border-[var(--ff-border)] p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[12px] tracking-wider text-[var(--ff-star)]">{'★'.repeat(r.rating)}<span className="text-[var(--ff-border-strong)]">{'★'.repeat(5 - r.rating)}</span></span>
+                          <span className="text-[11px] text-[var(--ff-text-3)]">{ago(r.createdAt)}</span>
+                        </div>
+                        <p className="mt-1.5 line-clamp-2 text-[13px] text-[var(--ff-text-1)]">{r.comment || 'No comment'}</p>
+                        <p className="mt-1 truncate text-[11px] text-[var(--ff-text-2)]">{r.courseTitle || 'Deleted course'}{r.lessonTitle ? ` · ${r.lessonTitle}` : ''}</p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <Empty>No reviews yet.</Empty>}
+              </Panel>
+            </Rise>
+          </div>
+        </motion.div>
+      )}
+    </div>
+  );
+}

@@ -21,15 +21,15 @@ const PAGE_SIZE = 20;
 
 function Stat({ label, value, tone = 'slate' }) {
   const tones = {
-    slate: 'text-slate-900 dark:text-white',
-    amber: 'text-amber-600 dark:text-amber-400',
-    rose: 'text-rose-600 dark:text-rose-400',
+    slate: 'text-[var(--ff-text-1)]',
+    amber: 'text-[var(--ff-on-warning-soft)]',
+    rose: 'text-[var(--ff-loss)]',
   };
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card>
       <CardContent className="p-4">
-        <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
-        <p className={`text-2xl font-semibold mt-1 ${tones[tone]}`}>{value}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">{label}</p>
+        <p className={`text-[28px] font-bold leading-tight tracking-tight tabular-nums mt-1 ${tones[tone]}`}>{value}</p>
       </CardContent>
     </Card>
   );
@@ -109,11 +109,11 @@ export default function ModerationQueue() {
   const breaching = summary?.breachingSlaCount || 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl md:text-2xl font-semibold text-slate-900 dark:text-white">Moderation</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Moderation</h1>
+          <p className="text-sm text-[var(--ff-text-2)] mt-1">
             Reports on reels, comments and memes from the app. Review each within {SLA_HOURS} hours: dismiss it,
             remove the content, or remove it and suspend the author.
           </p>
@@ -121,7 +121,7 @@ export default function ModerationQueue() {
         <button
           type="button"
           onClick={refresh}
-          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-neutral-800 hover:bg-slate-50 dark:hover:bg-neutral-900 self-start"
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-[var(--ff-text-2)] border border-[var(--ff-border)] hover:bg-[var(--ff-hover)] self-start"
         >
           <RefreshCw className="w-4 h-4" />
           Refresh
@@ -138,7 +138,7 @@ export default function ModerationQueue() {
         />
       </div>
 
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card>
         <CardContent className="p-4 space-y-3">
           <div className="flex flex-wrap gap-2">
             <select value={status} onChange={(e) => setStatus(e.target.value)} className={selectClass} aria-label="Status">
@@ -163,20 +163,20 @@ export default function ModerationQueue() {
 
           <div className="overflow-x-auto -mx-4">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
                 <tr>
-                  <th className="px-4 py-2.5 font-medium">Waiting</th>
-                  <th className="px-4 py-2.5 font-medium">Type</th>
-                  <th className="px-4 py-2.5 font-medium">Reason</th>
-                  <th className="px-4 py-2.5 font-medium">Author</th>
-                  <th className="px-4 py-2.5 font-medium hidden lg:table-cell">Reporter</th>
-                  <th className="px-4 py-2.5 font-medium">Status</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Waiting</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Type</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Reason</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Author</th>
+                  <th className="px-4 py-2.5 font-medium hidden lg:table-cell text-xs">Reporter</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Status</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y divide-slate-100 dark:divide-neutral-800 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+              <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
                       <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
                       Loading…
                     </td>
@@ -184,7 +184,7 @@ export default function ModerationQueue() {
                 )}
                 {!showSkeleton && rows.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
                       {status === 'open' ? 'No open reports. The queue is clear.' : 'Nothing here.'}
                     </td>
                   </tr>
@@ -197,27 +197,27 @@ export default function ModerationQueue() {
                       <tr
                         key={row.id}
                         onClick={() => setSelected(row.id)}
-                        className="cursor-pointer hover:bg-slate-50 dark:hover:bg-neutral-900/70"
+                        className="cursor-pointer hover:bg-[var(--ff-hover)]"
                       >
-                        <td className={`px-4 py-2.5 whitespace-nowrap ${late ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>
+                        <td className={`px-4 py-2.5 whitespace-nowrap ${late ? 'text-[var(--ff-loss)] font-semibold' : 'text-[var(--ff-text-2)]'}`}>
                           {formatAge(row.ageHours)}
-                          <div className="text-[11px] font-normal text-slate-400">{formatServerDateTime(row.createdAt)}</div>
+                          <div className="text-[11px] font-normal text-[var(--ff-text-3)]">{formatServerDateTime(row.createdAt)}</div>
                         </td>
                         <td className="px-4 py-2.5">{TARGET_LABELS[row.targetType] || row.targetType}</td>
                         <td className="px-4 py-2.5">
                           {REASON_LABELS[row.reason] || row.reason}
                           {row.details && (
-                            <div className="text-[11px] text-slate-500 max-w-xs truncate">{row.details}</div>
+                            <div className="text-[11px] text-[var(--ff-text-2)] max-w-xs truncate">{row.details}</div>
                           )}
                         </td>
                         <td className="px-4 py-2.5">
-                          <div className="text-slate-900 dark:text-white">{row.author?.fullName || '—'}</div>
-                          <div className="text-[11px] text-slate-500">{row.author?.email}</div>
+                          <div className="text-[var(--ff-text-1)]">{row.author?.fullName || '—'}</div>
+                          <div className="text-[11px] text-[var(--ff-text-2)]">{row.author?.email}</div>
                         </td>
-                        <td className="px-4 py-2.5 hidden lg:table-cell text-slate-500">
+                        <td className="px-4 py-2.5 hidden lg:table-cell text-[var(--ff-text-2)]">
                           {row.reporter?.fullName || (row.source === 'auto_filter' ? 'Automatic filter' : '—')}
                         </td>
-                        <td className="px-4 py-2.5 text-slate-500">{STATUS_LABELS[row.status] || row.status}</td>
+                        <td className="px-4 py-2.5 text-[var(--ff-text-2)]">{STATUS_LABELS[row.status] || row.status}</td>
                       </tr>
                     );
                   })}

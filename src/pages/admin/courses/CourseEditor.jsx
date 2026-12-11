@@ -18,6 +18,7 @@ import { applyServerErrors } from '@/lib/validation/serverErrors';
 import { formatInr, formatUsd } from '@/lib/format';
 import { deleteObject } from '@/api/media';
 import { panelBasePath } from '@/lib/panel';
+import PageIcon from '@/components/console/PageIcon';
 
 const LEVELS = [
   { value: 'beginner', label: 'Beginner' },
@@ -45,7 +46,7 @@ function FuncoinPreview({ priceUsd, priceInr, rate }) {
   if (!rate || !priceInr || priceInr <= 0) return null;
   const estimate = Math.round(priceInr / rate);
   return (
-    <p className="mt-1 text-xs text-indigo-500 dark:text-indigo-400">
+    <p className="mt-1 text-xs text-[var(--ff-link)]">
       {priceUsd > 0 ? `${formatUsd(priceUsd)} ≈ ` : ''}
       {formatInr(priceInr)} ≈ {estimate.toLocaleString('en-IN')} FunCoins at today&apos;s rate ({formatInr(rate)} / coin)
     </p>
@@ -63,26 +64,26 @@ function AddOnForPicker({ courseId, courses, value, onChange }) {
 
   if (hasAddOns) {
     return (
-      <p className="text-sm text-slate-500 dark:text-slate-400">
+      <p className="text-sm text-[var(--ff-text-2)]">
         Other courses are add-ons for this one, so it can’t be an add-on itself.
       </p>
     );
   }
   if (!options.length) {
-    return <p className="text-sm text-slate-500 dark:text-slate-400">No other courses to choose from yet.</p>;
+    return <p className="text-sm text-[var(--ff-text-2)]">No other courses to choose from yet.</p>;
   }
   return (
-    <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-200 dark:border-neutral-800 divide-y divide-slate-100 dark:divide-neutral-900">
+    <div className="max-h-56 overflow-y-auto rounded-lg border border-[var(--ff-border)] divide-y divide-[var(--ff-border)]">
       {options.map((c) => (
-        <label key={c.id} className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-slate-50 dark:hover:bg-neutral-900">
+        <label key={c.id} className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-[var(--ff-hover)]">
           <input
             type="checkbox"
             checked={value.includes(c.id)}
             onChange={() => toggle(c.id)}
-            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-neutral-600 dark:bg-neutral-900"
+            className="h-4 w-4 rounded border-[var(--ff-border-control)] text-[var(--ff-link)] focus:ring-[var(--ff-focus)]"
           />
-          <span className="text-sm text-slate-800 dark:text-slate-100 truncate">{c.title}</span>
-          {c.state === 'draft' && <span className="ml-auto text-[11px] text-amber-600 dark:text-amber-400">draft</span>}
+          <span className="text-sm text-[var(--ff-text-1)] truncate">{c.title}</span>
+          {c.state === 'draft' && <span className="ml-auto text-[11px] text-[var(--ff-on-warning-soft)]">draft</span>}
         </label>
       ))}
     </div>
@@ -246,7 +247,7 @@ export default function CourseEditor() {
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: isPublished ? 'Unpublish' : 'Publish',
-      confirmButtonColor: isPublished ? '#f59e0b' : '#10b981',
+      confirmButtonColor: 'var(--ff-primary)',
     });
     if (!confirm.isConfirmed) return;
     try {
@@ -260,7 +261,7 @@ export default function CourseEditor() {
 
   if (initialLoading) {
     return (
-      <div className="p-10 flex items-center gap-2 text-slate-400 text-sm">
+      <div className="p-10 flex items-center gap-2 text-[var(--ff-text-3)] text-sm">
         <Loader2 className="w-4 h-4 animate-spin" /> Loading course...
       </div>
     );
@@ -270,34 +271,34 @@ export default function CourseEditor() {
   const isPublished = state === 'published';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => navigate(`${basePath}/courses`)}
-            className="w-9 h-9 rounded-lg bg-white dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 flex items-center justify-center"
+            className="w-9 h-9 rounded-lg bg-[var(--ff-surface)] border border-[var(--ff-border)] flex items-center justify-center"
             aria-label="Back"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="text-[22px] font-semibold text-[#1e1b4b] dark:text-white">
+            <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
               {isEdit ? 'Edit Course' : 'Create New Course'}
             </h1>
             {isEdit ? (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[var(--ff-text-2)]">
                 State:{' '}
                 <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                   isPublished
-                    ? 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'
-                    : 'bg-amber-100/70 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400'
+                    ? 'bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]'
+                    : 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]'
                 }`}>
                   {state}
                 </span>
               </p>
             ) : (
-              <p className="text-xs text-slate-500">New courses start in draft. Publish when ready.</p>
+              <p className="text-xs text-[var(--ff-text-2)]">New courses start in draft. Publish when ready.</p>
             )}
           </div>
         </div>
@@ -305,7 +306,7 @@ export default function CourseEditor() {
           <Button
             type="button"
             onClick={handlePublishToggle}
-            className={isPublished ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-emerald-500 hover:bg-emerald-600 text-white'}
+            className={isPublished ? 'bg-[var(--ff-reward)] hover:bg-[var(--ff-reward)] text-white' : 'bg-[var(--ff-profit)] hover:bg-[var(--ff-profit)] text-white'}
           >
             {isPublished ? <><Archive className="w-4 h-4 mr-1" /> Unpublish</> : <><Send className="w-4 h-4 mr-1" /> Publish</>}
           </Button>
@@ -313,29 +314,29 @@ export default function CourseEditor() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
-        <Card className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl">
+        <Card className="border-0 bg-[var(--ff-surface)] rounded-2xl">
           <CardContent className="p-4 sm:p-6 space-y-4">
-            <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Basics</h2>
+            <h2 className="text-[15px] font-bold text-[var(--ff-text-1)]">Basics</h2>
             <div>
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Title</label>
+              <label className="text-sm font-medium text-[var(--ff-text-1)]">Title</label>
               <Input {...register('title')} className="mt-1" />
               <FieldError error={errors.title} />
             </div>
             <div>
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Description</label>
+              <label className="text-sm font-medium text-[var(--ff-text-1)]">Description</label>
               <textarea
                 {...register('description')}
                 rows="4"
-                className="mt-1 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm dark:bg-neutral-900 dark:border-neutral-800"
+                className="mt-1 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
               />
               <FieldError error={errors.description} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Level</label>
+                <label className="text-sm font-medium text-[var(--ff-text-1)]">Level</label>
                 <select
                   {...register('level')}
-                  className="mt-1 h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm dark:bg-neutral-900 dark:border-neutral-800"
+                  className="mt-1 h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
                 >
                   {LEVELS.map((l) => (
                     <option key={l.value} value={l.value}>{l.label}</option>
@@ -344,30 +345,30 @@ export default function CourseEditor() {
                 <FieldError error={errors.level} />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Language</label>
+                <label className="text-sm font-medium text-[var(--ff-text-1)]">Language</label>
                 <Input {...register('language')} className="mt-1" placeholder="English, Hindi..." />
                 <FieldError error={errors.language} />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Tags</label>
+                <label className="text-sm font-medium text-[var(--ff-text-1)]">Tags</label>
                 <Input
                   value={tagsDraft}
                   onChange={(e) => setTagsDraft(e.target.value)}
                   placeholder="trading, intraday, nifty"
                   className="mt-1"
                 />
-                <p className="mt-1 text-xs text-slate-400">Comma-separated. Up to 20 tags, 30 chars each.</p>
+                <p className="mt-1 text-xs text-[var(--ff-text-3)]">Comma-separated. Up to 20 tags, 30 chars each.</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl">
+        <Card className="border-0 bg-[var(--ff-surface)] rounded-2xl">
           <CardContent className="p-4 sm:p-6 space-y-4">
-            <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Pricing</h2>
+            <h2 className="text-[15px] font-bold text-[var(--ff-text-1)]">Pricing</h2>
             <div className="grid gap-4 sm:grid-cols-2 max-w-2xl">
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Price (USD) — canonical</label>
+                <label className="text-sm font-medium text-[var(--ff-text-1)]">Price (USD) — canonical</label>
                 <Input
                   type="number"
                   step="0.01"
@@ -378,7 +379,7 @@ export default function CourseEditor() {
                 <FieldError error={errors.priceUsd} />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Price (INR) — derived</label>
+                <label className="text-sm font-medium text-[var(--ff-text-1)]">Price (INR) — derived</label>
                 <Input
                   type="number"
                   step="1"
@@ -387,18 +388,18 @@ export default function CourseEditor() {
                   className="mt-1"
                 />
                 <FieldError error={errors.priceInr} />
-                <p className="mt-1 text-xs text-slate-400">Optional — backend derives from USD if blank.</p>
+                <p className="mt-1 text-xs text-[var(--ff-text-3)]">Optional — backend derives from USD if blank.</p>
               </div>
             </div>
             <FuncoinPreview priceUsd={Number(priceUsd) || 0} priceInr={Number(priceInr) || 0} rate={rate} />
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl">
+        <Card className="border-0 bg-[var(--ff-surface)] rounded-2xl">
           <CardContent className="p-4 sm:p-6 space-y-3">
             <div>
-              <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Add-on for</h2>
-              <p className="mt-1 text-xs text-slate-500">
+              <h2 className="text-[15px] font-bold text-[var(--ff-text-1)]">Add-on for</h2>
+              <p className="mt-1 text-xs text-[var(--ff-text-2)]">
                 Certificates are valid for 3 years. Students who own this course get the certificate of each
                 selected course extended to 5 years. Leave empty for a regular course.
               </p>
@@ -407,10 +408,10 @@ export default function CourseEditor() {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl">
+        <Card className="border-0 bg-[var(--ff-surface)] rounded-2xl">
           <CardContent className="p-4 sm:p-6 space-y-4">
-            <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Media</h2>
-            <p className="text-xs text-slate-500">Upload a cover image, a trailer video, or both. At least one is required.</p>
+            <h2 className="text-[15px] font-bold text-[var(--ff-text-1)]">Media</h2>
+            <p className="text-xs text-[var(--ff-text-2)]">Upload a cover image, a trailer video, or both. At least one is required.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <ImageUploader
                 label="Cover Image"
@@ -443,21 +444,21 @@ export default function CourseEditor() {
           >
             Cancel
           </Button>
-          <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+          <Button type="submit" disabled={saving} className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white">
             {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-1" /> Saving...</> : <><Save className="w-4 h-4 mr-1" /> {isEdit ? 'Save Changes' : 'Save Draft'}</>}
           </Button>
         </div>
       </form>
 
       {isEdit ? (
-        <Card className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl">
+        <Card className="border-0 bg-[var(--ff-surface)] rounded-2xl">
           <CardContent className="p-4 sm:p-6 space-y-4">
-            <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Modules &amp; Videos</h2>
+            <h2 className="text-[15px] font-bold text-[var(--ff-text-1)]">Modules &amp; Videos</h2>
             <SyllabusEditor courseId={id} />
           </CardContent>
         </Card>
       ) : (
-        <p className="text-xs text-slate-400 text-center">Save the course as a draft first to start adding modules and videos.</p>
+        <p className="text-xs text-[var(--ff-text-3)] text-center">Save the course as a draft first to start adding modules and videos.</p>
       )}
     </div>
   );

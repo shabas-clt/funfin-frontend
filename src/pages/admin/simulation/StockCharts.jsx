@@ -4,6 +4,8 @@ import { CandlestickSeries, AreaSeries, ColorType, createChart } from 'lightweig
 import { Activity, Wifi, WifiOff } from 'lucide-react';
 import { US_STOCK_LIST, INDIAN_STOCK_LIST, UK_STOCK_LIST } from '../../../api/simulationApi';
 import { useCachedState, useLatestRequest } from '@/lib/pageCache';
+import PageIcon from '@/components/console/PageIcon';
+import { roleColors, withAlpha } from '@/lib/roleColors';
 
 const VIEW_OPTIONS = [
   { id: '1s', label: '1s', apiTimeframe: '1s', wsTimeframe: '1s', limit: 320, secondsVisible: true },
@@ -408,16 +410,16 @@ const StockCharts = () => {
         },
         layout: {
           attributionLogo: false,
-          background: { type: ColorType.Solid, color: isDark ? '#0a0a0a' : '#ffffff' },
-          textColor: isDark ? '#d4d4d8' : '#334155',
+          background: { type: ColorType.Solid, color: roleColors(isDark).surface },
+          textColor: roleColors(isDark).text2,
         },
         grid: {
-          vertLines: { color: isDark ? '#262626' : '#e2e8f0' },
-          horzLines: { color: isDark ? '#262626' : '#e2e8f0' },
+          vertLines: { color: roleColors(isDark).divider },
+          horzLines: { color: roleColors(isDark).divider },
         },
         crosshair: {
-          vertLine: { color: isDark ? '#52525b' : '#94a3b8' },
-          horzLine: { color: isDark ? '#52525b' : '#94a3b8' },
+          vertLine: { color: roleColors(isDark).text3 },
+          horzLine: { color: roleColors(isDark).text3 },
         },
         handleScroll: {
           mouseWheel: true,
@@ -431,12 +433,12 @@ const StockCharts = () => {
           pinch: true,
         },
         rightPriceScale: {
-          borderColor: isDark ? '#3f3f46' : '#cbd5e1',
+          borderColor: roleColors(isDark).borderStrong,
           autoScale: true,
           scaleMargins: { top: 0.08, bottom: 0.08 },
         },
         timeScale: {
-          borderColor: isDark ? '#3f3f46' : '#cbd5e1',
+          borderColor: roleColors(isDark).borderStrong,
           timeVisible: true,
           secondsVisible: selectedView.secondsVisible,
           tickMarkFormatter: (time) =>
@@ -451,9 +453,9 @@ const StockCharts = () => {
       
       if (selectedView.id === '1s') {
         const areaOptions = {
-          lineColor: '#22c55e',
-          topColor: 'rgba(34, 197, 94, 0.4)',
-          bottomColor: 'rgba(34, 197, 94, 0.0)',
+          lineColor: roleColors(isDark).series1,
+          topColor: withAlpha(roleColors(isDark).series1, 0.22),
+          bottomColor: withAlpha(roleColors(isDark).series1, 0),
           lineWidth: 2,
           priceLineVisible: true,
         };
@@ -462,13 +464,13 @@ const StockCharts = () => {
           : chart.addSeries(AreaSeries, areaOptions);
       } else {
         const candleOptions = {
-          upColor: '#22c55e',
-          downColor: '#ef4444',
+          upColor: roleColors(isDark).profit,
+          downColor: roleColors(isDark).loss,
           borderVisible: true,
-          borderUpColor: '#16a34a',
-          borderDownColor: '#dc2626',
-          wickUpColor: '#22c55e',
-          wickDownColor: '#ef4444',
+          borderUpColor: roleColors(isDark).profit,
+          borderDownColor: roleColors(isDark).loss,
+          wickUpColor: roleColors(isDark).profit,
+          wickDownColor: roleColors(isDark).loss,
           priceLineVisible: true,
         };
 
@@ -565,16 +567,16 @@ const StockCharts = () => {
   const isMarketClosed = marketStatus === 'closed';
 
   return (
-    <div className="p-4 sm:p-6">
+    <div className="space-y-3 pb-6 pt-1">
       {isMarketClosed && (
-        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/20">
+        <div className="mb-4 rounded-xl border border-[var(--ff-border)] bg-[var(--ff-warning-soft)] p-4">
           <div className="flex items-center gap-2">
-            <Activity className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+            <Activity className="h-5 w-5 text-[var(--ff-on-warning-soft)]" />
             <div>
-              <p className="font-medium text-amber-900 dark:text-amber-200">
+              <p className="font-medium text-[var(--ff-on-warning-soft)]">
                 {selectedMarket === 'US' ? 'US' : selectedMarket === 'India' ? 'Indian' : 'UK'} Stock Market is Currently Closed
               </p>
-              <p className="text-sm text-amber-700 dark:text-amber-300">
+              <p className="text-sm text-[var(--ff-on-warning-soft)]">
                 {selectedMarket === 'US' 
                   ? 'Market hours: 9:30 AM - 4:00 PM ET, Monday-Friday.'
                   : selectedMarket === 'India'
@@ -587,30 +589,30 @@ const StockCharts = () => {
         </div>
       )}
       
-      <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="rounded-2xl ff-card p-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
+            <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
               Stock Live Charts
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-[var(--ff-text-2)]">
               Real-time stock prices with candle aggregation via FastAPI backend.
             </p>
           </div>
           <div className="flex items-center gap-2 text-sm">
             {wsStatus === 'connected' ? (
-              <Wifi className="h-4 w-4 text-green-500" />
+              <Wifi className="h-4 w-4 text-[var(--ff-profit)]" />
             ) : (
-              <WifiOff className="h-4 w-4 text-rose-500" />
+              <WifiOff className="h-4 w-4 text-[var(--ff-loss)]" />
             )}
-            <span className="capitalize text-slate-600 dark:text-slate-300">{wsStatus}</span>
+            <span className="capitalize text-[var(--ff-text-2)]">{wsStatus}</span>
             {isMarketClosed && (
-              <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+              <span className="ml-2 rounded-full bg-[var(--ff-warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ff-on-warning-soft)]">
                 Market Closed
               </span>
             )}
-            <Activity className="ml-2 h-4 w-4 text-indigo-500" />
-            <span className="font-medium text-slate-900 dark:text-white">
+            <Activity className="ml-2 h-4 w-4 text-[var(--ff-link)]" />
+            <span className="font-medium text-[var(--ff-text-1)]">
               {latestPrice ? `${latestPrice.toFixed(2)}` : '-'}
             </span>
           </div>
@@ -624,8 +626,8 @@ const StockCharts = () => {
             }}
             className={`rounded-md px-4 py-2 text-sm font-medium transition ${
               selectedMarket === 'US'
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-neutral-800 dark:text-slate-300 dark:hover:bg-neutral-700'
+                ? 'border border-transparent bg-[var(--ff-primary-soft)] text-[var(--ff-on-primary-soft)]'
+                : 'border border-[var(--ff-border)] bg-[var(--ff-surface)] text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]'
             }`}
           >
             🇺🇸 US Market
@@ -637,8 +639,8 @@ const StockCharts = () => {
             }}
             className={`rounded-md px-4 py-2 text-sm font-medium transition ${
               selectedMarket === 'India'
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-neutral-800 dark:text-slate-300 dark:hover:bg-neutral-700'
+                ? 'border border-transparent bg-[var(--ff-primary-soft)] text-[var(--ff-on-primary-soft)]'
+                : 'border border-[var(--ff-border)] bg-[var(--ff-surface)] text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]'
             }`}
           >
             🇮🇳 Indian Market
@@ -650,8 +652,8 @@ const StockCharts = () => {
             }}
             className={`rounded-md px-4 py-2 text-sm font-medium transition ${
               selectedMarket === 'UK'
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-neutral-800 dark:text-slate-300 dark:hover:bg-neutral-700'
+                ? 'border border-transparent bg-[var(--ff-primary-soft)] text-[var(--ff-on-primary-soft)]'
+                : 'border border-[var(--ff-border)] bg-[var(--ff-surface)] text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]'
             }`}
           >
             🇬🇧 UK Market
@@ -665,8 +667,8 @@ const StockCharts = () => {
               onClick={() => setSelectedStock(stock)}
               className={`rounded-md px-3 py-2 text-sm font-medium transition ${
                 selectedStock.symbol === stock.symbol
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-neutral-800 dark:text-slate-300 dark:hover:bg-neutral-700'
+                  ? 'border border-transparent bg-[var(--ff-primary-soft)] text-[var(--ff-on-primary-soft)]'
+                  : 'border border-[var(--ff-border)] bg-[var(--ff-surface)] text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]'
               }`}
             >
               {stock.symbol}
@@ -681,18 +683,18 @@ const StockCharts = () => {
               onClick={() => setViewId(option.id)}
               className={`rounded-md px-3 py-2 text-sm font-medium transition ${
                 viewId === option.id
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-neutral-800 dark:text-slate-300 dark:hover:bg-neutral-700'
+                  ? 'border border-transparent bg-[var(--ff-primary-soft)] text-[var(--ff-on-primary-soft)]'
+                  : 'border border-[var(--ff-border)] bg-[var(--ff-surface)] text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]'
               }`}
             >
               {option.label}
             </button>
           ))}
         </div>
-        {displayError ? <p className="mt-3 text-sm text-rose-500">{displayError}</p> : null}
+        {displayError ? <p className="mt-3 text-sm text-[var(--ff-loss)]">{displayError}</p> : null}
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="rounded-2xl ff-card p-3">
         <div className="h-[320px] sm:h-[420px]">
           <div ref={chartContainerRef} className="h-full w-full" />
         </div>

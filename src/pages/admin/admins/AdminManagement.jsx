@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Edit, Trash, Eye, KeyRound, Plus, ChevronLeft, ChevronRight, ShieldOff } from 'lucide-react';
+import { Search, Edit, Trash, Eye, KeyRound, Plus, ChevronLeft, ChevronRight, ShieldOff, ShieldCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,6 +18,9 @@ import { formatShortDate } from '@/lib/format';
 import FieldError from '@/components/shared/FieldError';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { PageHeader } from '../analytics/kit';
+
+const initials = (name) => (name || 'Staff').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 const ROLE_FILTER_OPTIONS = ['All', 'admin', 'superadmin', 'marketing'];
 
@@ -48,6 +51,10 @@ const SORT_OPTIONS = [
 export default function AdminManagement() {
   const { admin: currentAdmin } = useAuth();
   const isSuperAdmin = String(currentAdmin?.role || '').toLowerCase() === 'superadmin';
+  // Admins hold the same staff responsibilities as super admins, except over super admin accounts
+  // (the server enforces the same rule).
+  const canManage = isSuperAdmin || String(currentAdmin?.role || '').toLowerCase() === 'admin';
+  const canTouch = (row) => isSuperAdmin || String(row?.role || '').toLowerCase() !== 'superadmin';
 
   // List, filters and page are cached, so coming back to this page shows the
   // last list at once and refreshes it in the background.
@@ -128,8 +135,8 @@ export default function AdminManagement() {
   };
 
   const openAddModal = () => {
-    if (!isSuperAdmin) {
-      toast.error('Only superadmin can add admin accounts');
+    if (!canManage) {
+      toast.error('Only admins and super admins can add staff accounts');
       return;
     }
     addForm.reset(ADD_DEFAULTS);
@@ -142,6 +149,10 @@ export default function AdminManagement() {
   };
 
   const openEditModal = (admin) => {
+    if (!canTouch(admin)) {
+      toast.error('Only a super admin can change a super admin account');
+      return;
+    }
     setCurrentRow(admin);
     editForm.reset({
       fullName: admin.fullName || '',
@@ -160,7 +171,7 @@ export default function AdminManagement() {
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Create',
-      confirmButtonColor: '#4f46e5',
+      confirmButtonColor: 'var(--ff-primary)',
       cancelButtonText: 'Cancel',
     });
     if (!confirm.isConfirmed) return;
@@ -189,7 +200,7 @@ export default function AdminManagement() {
     if (typeof values.isActive === 'boolean' && values.isActive !== currentRow?.isActive) {
       payload.isActive = values.isActive;
     }
-    if (isSuperAdmin) {
+    if (canManage) {
       if (values.role && values.role !== currentRow?.role) {
         payload.role = values.role;
       }
@@ -213,7 +224,7 @@ export default function AdminManagement() {
   };
 
   const handlePasswordReset = async (row) => {
-    if (!isSuperAdmin) return;
+    if (!canManage || !canTouch(row)) return;
 
     const passwordPrompt = await Swal.fire({
       title: `Set new password for ${row.fullName}?`,
@@ -244,14 +255,14 @@ export default function AdminManagement() {
   // Lost phone: clears the person's 2FA and signs them out. They set it up
   // again at their next sign-in.
   const handleTwoFactorReset = async (row) => {
-    if (!isSuperAdmin) return;
+    if (!canManage || !canTouch(row)) return;
     const result = await Swal.fire({
       title: `Reset two-factor sign-in for ${row.fullName}?`,
       text: 'Use this when they lost their phone. They are signed out and must set up 2FA again at their next sign-in.',
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#f59e0b',
-      cancelButtonColor: '#64748b',
+      confirmButtonColor: 'var(--ff-primary)',
+      cancelButtonColor: 'var(--ff-text-2)',
       confirmButtonText: 'Reset 2FA',
     });
     if (!result.isConfirmed) return;
@@ -265,8 +276,8 @@ export default function AdminManagement() {
   };
 
   const handleDelete = async (id) => {
-    if (!isSuperAdmin) {
-      toast.error('Only superadmin can delete admins');
+    if (!canManage) {
+      toast.error('Only admins and super admins can delete staff accounts');
       return;
     }
 
@@ -275,8 +286,8 @@ export default function AdminManagement() {
       text: 'This action cannot be undone.',
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#64748b',
+      confirmButtonColor: 'var(--ff-loss-fill)',
+      cancelButtonColor: 'var(--ff-text-2)',
       confirmButtonText: 'Delete',
       cancelButtonText: 'Cancel',
     });
@@ -292,33 +303,29 @@ export default function AdminManagement() {
     }
   };
 
-  const inputClass = 'dark:bg-neutral-900 dark:border-neutral-800 dark:text-white mt-1';
+  const inputClass = ' mt-1';
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-semibold text-[#1e1b4b] dark:text-white">Admin Management</h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-sm mt-1">View, edit, and control admin accounts with role-safe permissions</p>
-        </div>
-        {isSuperAdmin ? (
-          <Button onClick={openAddModal} className="bg-[#6366f1] hover:bg-indigo-600 text-white shadow-sm flex items-center gap-2 px-4 h-10 w-full sm:w-auto justify-center">
-            <Plus className="w-4 h-4" /> Add Admin
+    <div className="mx-auto w-full max-w-[1400px] space-y-3 pb-6 pt-1">
+      <PageHeader title="Staff and roles" icon={ShieldCheck} description="Staff accounts, the role each holds, and what that role may do.">
+        {canManage ? (
+          <Button onClick={openAddModal} className="flex h-10 items-center gap-2 rounded-xl bg-[var(--ff-primary)] px-4 text-white shadow-sm hover:bg-[var(--ff-primary-pressed)]">
+            <Plus className="w-4 h-4" /> Add staff
           </Button>
         ) : null}
-      </div>
+      </PageHeader>
 
-      <Card className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl overflow-hidden pb-4">
+      <Card className="ff-card overflow-hidden rounded-2xl pb-2">
         <CardContent className="p-0">
           <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
             <form onSubmit={onSearchSubmit} className="relative w-full lg:w-[340px]">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />
               <input
                 type="text"
                 placeholder="Search by name or email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 text-[13px] bg-[#f8fafc] dark:bg-neutral-900 border border-transparent dark:border-neutral-800 focus:border-slate-200 dark:focus:border-neutral-700 focus:bg-white dark:focus:bg-neutral-950 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-100 dark:focus:ring-neutral-800 transition-all placeholder:text-slate-400 dark:text-slate-300"
+                className="w-full pl-10 pr-4 py-2.5 text-[13px] bg-[var(--ff-surface)] border border-transparent focus:border-[var(--ff-border)] focus:bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--ff-primary-soft)] transition-all placeholder:text-[var(--ff-text-3)]"
               />
             </form>
 
@@ -331,7 +338,7 @@ export default function AdminManagement() {
                   setSortBy(by);
                   setSortOrder(order);
                 }}
-                className="h-10 px-3 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm text-slate-700 dark:text-slate-200"
+                className="h-10 px-3 rounded-lg border border-[var(--ff-border)] bg-[var(--ff-surface)] text-sm text-[var(--ff-text-1)]"
               >
                 {SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -345,37 +352,35 @@ export default function AdminManagement() {
             {showSkeleton ? (
               <div className="space-y-2">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-20 bg-slate-100 dark:bg-neutral-900 rounded-xl animate-pulse" />
+                  <div key={i} className="h-20 bg-[var(--ff-sunken)] rounded-xl animate-pulse" />
                 ))}
               </div>
             ) : admins.length === 0 ? (
-              <p className="p-6 text-center text-slate-400 dark:text-slate-500 text-sm">No admins match your filter</p>
+              <p className="p-6 text-center text-[var(--ff-text-3)] text-sm">No admins match your filter</p>
             ) : admins.map((person) => {
               const badgeClass = person.isActive
-                ? 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'
-                : 'bg-rose-100/70 text-rose-500 dark:bg-rose-900/40 dark:text-rose-400';
+                ? 'bg-[var(--ff-profit-soft)] text-[var(--ff-on-profit-soft)]'
+                : 'bg-[var(--ff-loss-soft)] text-[var(--ff-loss)]';
               return (
-                <div key={person.id} className="rounded-xl border border-slate-100 dark:border-neutral-800 p-3 flex items-center gap-3">
-                  <img
-                    src={`https://ui-avatars.com/api/?name=${encodeURIComponent(person.fullName || 'Admin')}&background=6366f1&color=fff&rounded=true`}
-                    alt="avatar"
-                    className="w-10 h-10 rounded-full shrink-0"
-                  />
+                <div key={person.id} className="rounded-xl border border-[var(--ff-border)] p-3 flex items-center gap-3">
+                  <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ff-primary-soft)] text-[13px] font-semibold text-[var(--ff-on-primary-soft)]">{initials(person.fullName)}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">{person.fullName}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{person.email}</p>
+                    <p className="font-semibold text-[var(--ff-text-1)] truncate">{person.fullName}</p>
+                    <p className="text-xs text-[var(--ff-text-2)] truncate">{person.email}</p>
                     <div className="flex items-center gap-2 mt-1.5">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-slate-300 uppercase">{person.role}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--ff-sunken)] text-[var(--ff-text-2)] uppercase">{person.role}</span>
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass}`}>{person.isActive ? 'Active' : 'Inactive'}</span>
                     </div>
                   </div>
                   <div className="flex flex-col gap-1 shrink-0">
-                    <button onClick={() => openEditModal(person)} className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 flex items-center justify-center" aria-label="Edit">
-                      <Edit className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
-                    </button>
-                    {isSuperAdmin && (
-                      <button onClick={() => handleDelete(person.id)} className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/40 flex items-center justify-center" aria-label="Delete">
-                        <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                    {canTouch(person) && (
+                      <button onClick={() => openEditModal(person)} className="w-8 h-8 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] flex items-center justify-center" aria-label="Edit">
+                        <Edit className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {canManage && canTouch(person) && (
+                      <button onClick={() => handleDelete(person.id)} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center" aria-label="Delete">
+                        <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                       </button>
                     )}
                   </div>
@@ -387,78 +392,76 @@ export default function AdminManagement() {
           <div className="hidden md:block overflow-x-auto px-2">
             <table className="w-full text-[13px] text-left whitespace-nowrap">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-neutral-800">
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Name</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Email</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Role</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Joined</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Status</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400 text-right">Action</th>
+                <tr className="border-b border-[var(--ff-border)]">
+                  <th className="px-4 py-2.5 text-xs font-medium text-[var(--ff-text-2)]">Name</th>
+                  <th className="px-4 py-2.5 text-xs font-medium text-[var(--ff-text-2)]">Email</th>
+                  <th className="px-4 py-2.5 text-xs font-medium text-[var(--ff-text-2)]">Role</th>
+                  <th className="px-4 py-2.5 text-xs font-medium text-[var(--ff-text-2)]">Joined</th>
+                  <th className="px-4 py-2.5 text-xs font-medium text-[var(--ff-text-2)]">Status</th>
+                  <th className="px-4 py-2.5 text-xs font-medium text-[var(--ff-text-2)] text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y divide-slate-50 dark:divide-neutral-800/70 text-slate-600 dark:text-slate-300 font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+              <tbody className={`divide-y divide-[var(--ff-divider)] text-[var(--ff-text-2)] font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton ? (
                   <TableSkeleton rows={5} cols={6} />
                 ) : admins.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="p-10 text-center text-slate-400 dark:text-slate-500">No admins match your filter</td>
+                    <td colSpan="6" className="p-10 text-center text-[var(--ff-text-3)]">No admins match your filter</td>
                   </tr>
                 ) : admins.map((person) => {
                   const statusText = person.isActive ? 'Active' : 'Inactive';
                   const badgeClass = person.isActive
-                    ? 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'
-                    : 'bg-rose-100/70 text-rose-500 dark:bg-rose-900/40 dark:text-rose-400';
+                    ? 'bg-[var(--ff-profit-soft)] text-[var(--ff-on-profit-soft)]'
+                    : 'bg-[var(--ff-loss-soft)] text-[var(--ff-loss)]';
 
                   return (
-                    <tr key={person.id} className="hover:bg-slate-50/80 dark:hover:bg-neutral-900/70 group transition-colors">
-                      <td className="px-5 py-3.5">
+                    <tr key={person.id} className="hover:bg-[var(--ff-hover)] group transition-colors">
+                      <td className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={`https://ui-avatars.com/api/?name=${person.fullName}&background=6366f1&color=fff&rounded=true`}
-                            alt="avatar"
-                            className="w-9 h-9 rounded-full shadow-sm"
-                          />
+                          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--ff-primary-soft)] text-[12px] font-semibold text-[var(--ff-on-primary-soft)]">{initials(person.fullName)}</span>
                           <div>
-                            <p className="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">{person.fullName}</p>
-                            <p className="text-[11px] text-slate-400 font-normal">#{person.id}</p>
+                            <p className="font-semibold text-[var(--ff-text-1)] group-hover:text-[var(--ff-link)] transition-colors">{person.fullName}</p>
+                            <p className="text-[11px] text-[var(--ff-text-3)] font-normal">#{person.id}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-slate-500 dark:text-slate-400">{person.email}</td>
-                      <td className="px-5 py-3.5 uppercase">{person.role}</td>
-                      <td className="px-5 py-3.5">{formatShortDate(person.createdAt)}</td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-2.5 text-[var(--ff-text-2)]">{person.email}</td>
+                      <td className="px-4 py-2.5 capitalize text-[var(--ff-text-2)]">{person.role}</td>
+                      <td className="px-4 py-2.5">{formatShortDate(person.createdAt)}</td>
+                      <td className="px-4 py-2.5">
                         <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${badgeClass}`}>{statusText}</span>
                         <span
                           className={`ml-1.5 px-2 py-1 rounded-full text-[11px] font-semibold ${person.twoFactorEnabled
-                            ? 'bg-indigo-100/70 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-400'
-                            : 'bg-slate-100 text-slate-500 dark:bg-neutral-800 dark:text-slate-400'}`}
+                            ? 'bg-[var(--ff-primary-soft)] text-[var(--ff-link)]'
+                            : 'bg-[var(--ff-sunken)] text-[var(--ff-text-2)]'}`}
                           title={person.twoFactorEnabled ? 'Two-factor sign-in is on' : 'Two-factor sign-in not set up yet'}
                         >
                           2FA {person.twoFactorEnabled ? 'on' : 'off'}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <button onClick={() => openViewModal(person)} className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors flex items-center justify-center">
-                            <Eye className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                          <button onClick={() => openViewModal(person)} className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
+                            <Eye className="w-3.5 h-3.5" />
                           </button>
-                          <button onClick={() => openEditModal(person)} className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors flex items-center justify-center">
-                            <Edit className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
-                          </button>
-                          {isSuperAdmin && (
-                            <button onClick={() => handlePasswordReset(person)} className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-900/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors flex items-center justify-center">
-                              <KeyRound className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+                          {canTouch(person) && (
+                            <button onClick={() => openEditModal(person)} className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
+                              <Edit className="w-3.5 h-3.5" />
                             </button>
                           )}
-                          {isSuperAdmin && person.twoFactorEnabled && person.id !== currentAdmin?.id && (
-                            <button onClick={() => handleTwoFactorReset(person)} title="Reset 2FA (lost phone)" className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-900/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors flex items-center justify-center">
-                              <ShieldOff className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                          {canManage && canTouch(person) && (
+                            <button onClick={() => handlePasswordReset(person)} className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
+                              <KeyRound className="w-3.5 h-3.5" />
                             </button>
                           )}
-                          {isSuperAdmin && (
-                            <button onClick={() => handleDelete(person.id)} className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-900/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors flex items-center justify-center">
-                              <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                          {canManage && canTouch(person) && person.twoFactorEnabled && person.id !== currentAdmin?.id && (
+                            <button onClick={() => handleTwoFactorReset(person)} title="Reset 2FA (lost phone)" className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
+                              <ShieldOff className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {canManage && canTouch(person) && (
+                            <button onClick={() => handleDelete(person.id)} className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center">
+                              <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                             </button>
                           )}
                         </div>
@@ -471,7 +474,7 @@ export default function AdminManagement() {
           </div>
           {!showSkeleton && total > PAGE_SIZE && (
             <div className="px-5 pt-2 flex items-center justify-between">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[var(--ff-text-2)]">
                 Showing {skip + 1}-{Math.min(skip + PAGE_SIZE, total)} of {total}
               </p>
               <div className="flex items-center gap-2">
@@ -479,16 +482,16 @@ export default function AdminManagement() {
                   type="button"
                   disabled={skip <= 0 || isLoading}
                   onClick={() => fetchAdmins(Math.max(0, skip - PAGE_SIZE))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-neutral-700 text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
-                <span className="text-xs text-slate-500 dark:text-slate-400">{Math.floor(skip / PAGE_SIZE) + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
+                <span className="text-xs text-[var(--ff-text-2)]">{Math.floor(skip / PAGE_SIZE) + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
                 <button
                   type="button"
                   disabled={skip + PAGE_SIZE >= total || isLoading}
                   onClick={() => fetchAdmins(skip + PAGE_SIZE)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-neutral-700 text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -501,28 +504,28 @@ export default function AdminManagement() {
       <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Admin">
         <form onSubmit={addForm.handleSubmit(submitAdd)} noValidate className="space-y-4">
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Full Name</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full Name</label>
             <Input {...addForm.register('fullName')} className={inputClass} />
             <FieldError error={addForm.formState.errors.fullName} />
           </div>
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Email</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Email</label>
             <Input type="email" {...addForm.register('email')} className={inputClass} />
             <FieldError error={addForm.formState.errors.email} />
           </div>
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Temporary Password</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Temporary Password</label>
             <Input type="password" {...addForm.register('password')} className={inputClass} />
             <FieldError error={addForm.formState.errors.password} />
           </div>
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Role</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Role</label>
             <select
               {...addForm.register('role')}
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm dark:bg-neutral-900 dark:border-neutral-800 dark:text-white mt-1"
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm mt-1"
             >
               <option value="admin">Admin</option>
-              <option value="superadmin">Superadmin</option>
+              {isSuperAdmin && <option value="superadmin">Superadmin</option>}
               <option value="marketing">Marketing (courses only)</option>
             </select>
             <FieldError error={addForm.formState.errors.role} />
@@ -531,14 +534,14 @@ export default function AdminManagement() {
             <input
               type="checkbox"
               id="isActiveAdd"
-              className="accent-indigo-500"
+              className="accent-[var(--ff-primary)]"
               {...addForm.register('isActive')}
             />
-            <label htmlFor="isActiveAdd" className="text-sm dark:text-slate-300">Account Active</label>
+            <label htmlFor="isActiveAdd" className="text-sm">Account Active</label>
           </div>
-          <div className="flex justify-end gap-2 pt-4 border-t dark:border-neutral-800">
+          <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={addForm.formState.isSubmitting} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            <Button type="submit" disabled={addForm.formState.isSubmitting} className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white">
               {addForm.formState.isSubmitting ? 'Creating...' : 'Create'}
             </Button>
           </div>
@@ -552,39 +555,39 @@ export default function AdminManagement() {
           <p><span className="font-semibold">Role:</span> {currentRow?.role || '-'}</p>
           <p><span className="font-semibold">Status:</span> {currentRow?.isActive ? 'Active' : 'Inactive'}</p>
           <p><span className="font-semibold">Joined:</span> {formatShortDate(currentRow?.createdAt)}</p>
-          <p className="text-xs text-slate-500">Password is hidden for security and cannot be viewed.</p>
+          <p className="text-xs text-[var(--ff-text-2)]">Password is hidden for security and cannot be viewed.</p>
         </div>
       </Modal>
 
       <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit Admin">
         <form onSubmit={editForm.handleSubmit(submitEdit)} noValidate className="space-y-4">
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Full Name</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full Name</label>
             <Input {...editForm.register('fullName')} className={inputClass} />
             <FieldError error={editForm.formState.errors.fullName} />
           </div>
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Email</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Email</label>
             <Input type="email" {...editForm.register('email')} className={inputClass} />
             <FieldError error={editForm.formState.errors.email} />
           </div>
-          {isSuperAdmin && (
+          {canManage && (
             <div>
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Role</label>
+              <label className="text-sm font-medium text-[var(--ff-text-1)]">Role</label>
               <select
                 {...editForm.register('role')}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm dark:bg-neutral-900 dark:border-neutral-800 dark:text-white mt-1"
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm mt-1"
               >
                 <option value="admin">Admin</option>
-                <option value="superadmin">Superadmin</option>
+                {isSuperAdmin && <option value="superadmin">Superadmin</option>}
                 <option value="marketing">Marketing (courses only)</option>
               </select>
               <FieldError error={editForm.formState.errors.role} />
             </div>
           )}
-          {isSuperAdmin && (
+          {canManage && (
             <div>
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Set New Password (Optional)</label>
+              <label className="text-sm font-medium text-[var(--ff-text-1)]">Set New Password (Optional)</label>
               <Input
                 type="password"
                 placeholder="Leave blank to keep current"
@@ -597,14 +600,14 @@ export default function AdminManagement() {
             <input
               type="checkbox"
               id="isActiveEdit"
-              className="accent-indigo-500"
+              className="accent-[var(--ff-primary)]"
               {...editForm.register('isActive')}
             />
-            <label htmlFor="isActiveEdit" className="text-sm dark:text-slate-300">Account Active</label>
+            <label htmlFor="isActiveEdit" className="text-sm">Account Active</label>
           </div>
-          <div className="flex justify-end gap-2 pt-4 border-t dark:border-neutral-800">
+          <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={editForm.formState.isSubmitting} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            <Button type="submit" disabled={editForm.formState.isSubmitting} className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white">
               {editForm.formState.isSubmitting ? 'Saving...' : 'Save'}
             </Button>
           </div>

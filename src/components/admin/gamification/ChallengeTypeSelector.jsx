@@ -7,7 +7,7 @@ export default function ChallengeTypeSelector({ value, onChange, disabled = fals
 
   return (
     <div className="space-y-3">
-      <label className="block text-xs font-medium text-slate-500 dark:text-slate-400">
+      <label className="block text-xs font-medium text-[var(--ff-text-2)]">
         Challenge Type
       </label>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -16,8 +16,8 @@ export default function ChallengeTypeSelector({ value, onChange, disabled = fals
             key={type.value}
             className={`relative flex cursor-pointer rounded-lg border p-4 focus:outline-none ${
               value === type.value
-                ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-900/20'
-                : 'border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900'
+                ? 'border-[var(--ff-primary)] bg-[var(--ff-primary-soft)]'
+                : 'border-[var(--ff-border)] bg-[var(--ff-surface)]'
             } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
             <input
@@ -32,21 +32,21 @@ export default function ChallengeTypeSelector({ value, onChange, disabled = fals
             <div className="flex flex-col">
               <span className={`block text-sm font-medium ${
                 value === type.value
-                  ? 'text-indigo-900 dark:text-indigo-100'
-                  : 'text-slate-900 dark:text-white'
+                  ? 'text-[var(--ff-link)]'
+                  : 'text-[var(--ff-text-1)]'
               }`}>
                 {type.label}
               </span>
               <span className={`mt-1 block text-xs ${
                 value === type.value
-                  ? 'text-indigo-700 dark:text-indigo-300'
-                  : 'text-slate-500 dark:text-slate-400'
+                  ? 'text-[var(--ff-link)]'
+                  : 'text-[var(--ff-text-2)]'
               }`}>
                 {type.description}
               </span>
             </div>
             {value === type.value && (
-              <div className="absolute -inset-px rounded-lg border-2 border-indigo-600 pointer-events-none" />
+              <div className="absolute -inset-px rounded-lg border-2 border-[var(--ff-primary)] pointer-events-none" />
             )}
           </label>
         ))}

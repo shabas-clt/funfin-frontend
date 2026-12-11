@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { RefreshCw, TrendingUp, TrendingDown, Users, DollarSign, Activity, Trophy } from 'lucide-react';
 import { simulationApi } from '../../../api/simulationApi';
 import { useCachedState, hasCached } from '@/lib/pageCache';
+import PageIcon from '@/components/console/PageIcon';
 
 const SimulationStats = () => {
   // Cached so coming back to this page shows the last numbers at once while
@@ -60,13 +61,13 @@ const SimulationStats = () => {
   };
 
   const StatCard = ({ title, value, icon: Icon, color, subtitle }) => (
-    <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+    <div className="ff-card rounded-2xl p-4">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">{title}</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{value}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">{title}</p>
+          <p className="mt-2 text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[var(--ff-text-1)]">{value}</p>
           {subtitle && (
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-500">{subtitle}</p>
+            <p className="mt-1 text-xs text-[var(--ff-text-2)]">{subtitle}</p>
           )}
         </div>
         <div className={`rounded-full p-3 ${color}`}>
@@ -77,22 +78,22 @@ const SimulationStats = () => {
   );
 
   return (
-    <div className="p-4 sm:p-6">
+    <div className="space-y-3 pb-6 pt-1">
       {/* Header */}
-      <div className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+      <div>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
+            <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
               Simulation Trading Statistics
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-[var(--ff-text-2)]">
               Overview of simulation trading activity and performance
             </p>
           </div>
           <button
             onClick={loadData}
             disabled={loading}
-            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-lg bg-[var(--ff-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -100,12 +101,12 @@ const SimulationStats = () => {
         </div>
 
         {error && (
-          <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400">
+          <div className="mt-4 rounded-lg bg-[var(--ff-loss-soft)] p-3 text-sm text-[var(--ff-loss)]">
             {error}
           </div>
         )}
         {leaderboardError && leaderboardError !== error && (
-          <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400">
+          <div className="mt-4 rounded-lg bg-[var(--ff-loss-soft)] p-3 text-sm text-[var(--ff-loss)]">
             {leaderboardError}
           </div>
         )}
@@ -113,33 +114,33 @@ const SimulationStats = () => {
 
       {/* Stats Grid */}
       {stats && (
-        <div className={`mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 transition-opacity ${loadingStats ? 'opacity-60' : ''}`}>
+        <div className={`mb-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 transition-opacity ${loadingStats ? 'opacity-60' : ''}`}>
           <StatCard
             title="Active Trades"
             value={formatNumber(stats.totalActiveTrades)}
             icon={Activity}
-            color="bg-blue-500"
+            color="bg-[var(--ff-primary)]"
             subtitle="Currently open positions"
           />
           <StatCard
             title="Active Users"
             value={formatNumber(stats.totalUsers)}
             icon={Users}
-            color="bg-green-500"
+            color="bg-[var(--ff-profit)]"
             subtitle="Users trading"
           />
           <StatCard
             title="Total Volume"
             value={`${formatNumber(stats.totalVolume)} coins`}
             icon={DollarSign}
-            color="bg-purple-500"
+            color="bg-[var(--ff-primary)]"
             subtitle="FunCoins in open trades"
           />
           <StatCard
             title="Net P&L"
             value={`${stats.totalProfitLoss >= 0 ? '+' : ''}${formatNumber(stats.totalProfitLoss)} coins`}
             icon={stats.totalProfitLoss >= 0 ? TrendingUp : TrendingDown}
-            color={stats.totalProfitLoss >= 0 ? 'bg-emerald-500' : 'bg-red-500'}
+            color={stats.totalProfitLoss >= 0 ? 'bg-[var(--ff-profit)]' : 'bg-[var(--ff-loss-fill)]'}
             subtitle="Total profit/loss"
           />
         </div>
@@ -147,93 +148,93 @@ const SimulationStats = () => {
 
       {/* Most Traded Stock */}
       {stats && stats.mostTradedStock && (
-        <div className="mb-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
-          <h2 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">
+        <div className="mb-3 rounded-2xl ff-card p-6">
+          <h2 className="mb-2 text-lg font-semibold text-[var(--ff-text-1)]">
             Most Traded Stock
           </h2>
-          <p className="text-3xl font-bold text-indigo-600 dark:text-indigo-400">
+          <p className="text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[var(--ff-text-1)]">
             {stats.mostTradedStock}
           </p>
         </div>
       )}
 
       {/* Top Traders Leaderboard */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="rounded-2xl ff-card p-6">
         <div className="mb-4 flex items-center gap-2">
-          <Trophy className="h-5 w-5 text-yellow-500" />
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+          <Trophy className="h-5 w-5 text-[var(--ff-star)]" />
+          <h2 className="text-lg font-semibold text-[var(--ff-text-1)]">
             Top Traders (This Week)
           </h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="border-b border-slate-200 dark:border-neutral-800">
+            <thead className="border-b border-[var(--ff-border)] font-medium">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <th className="px-4 py-2.5 text-left text-xs text-[var(--ff-text-2)] font-medium">
                   Rank
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <th className="px-4 py-2.5 text-left text-xs text-[var(--ff-text-2)] font-medium">
                   Username
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <th className="px-4 py-2.5 text-left text-xs text-[var(--ff-text-2)] font-medium">
                   Country
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <th className="px-4 py-2.5 text-right text-xs text-[var(--ff-text-2)] font-medium">
                   Total Trades
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <th className="px-4 py-2.5 text-right text-xs text-[var(--ff-text-2)] font-medium">
                   Win Rate
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <th className="px-4 py-2.5 text-right text-xs text-[var(--ff-text-2)] font-medium">
                   Total P&L
                 </th>
               </tr>
             </thead>
-            <tbody className={`divide-y divide-slate-200 dark:divide-neutral-800 transition-opacity ${isRefreshingLeaderboard ? 'opacity-60' : ''}`}>
+            <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshingLeaderboard ? 'opacity-60' : ''}`}>
               {showLeaderboardSkeleton ? (
                 <tr>
-                  <td colSpan="6" className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                  <td colSpan="6" className="px-4 py-8 text-center text-sm text-[var(--ff-text-2)]">
                     Loading leaderboard...
                   </td>
                 </tr>
               ) : leaderboard.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                  <td colSpan="6" className="px-4 py-8 text-center text-sm text-[var(--ff-text-2)]">
                     No traders yet
                   </td>
                 </tr>
               ) : (
                 leaderboard.map((trader) => {
                   const pnl = trader.totalProfitLoss || 0;
-                  const pnlColor = pnl >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+                  const pnlColor = pnl >= 0 ? 'text-[var(--ff-profit)]' : 'text-[var(--ff-loss)]';
 
                   return (
-                    <tr key={trader.userId} className="hover:bg-slate-50 dark:hover:bg-neutral-900/50">
+                    <tr key={trader.userId} className="hover:bg-[var(--ff-hover)]">
                       <td className="px-4 py-3 text-sm">
                         <span
                           className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-bold ${
                             trader.rank === 1
-                              ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+                              ? 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]'
                               : trader.rank === 2
-                              ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                              ? 'bg-[var(--ff-sunken)] text-[var(--ff-text-1)]'
                               : trader.rank === 3
-                              ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
-                              : 'bg-slate-50 text-slate-600 dark:bg-neutral-900 dark:text-slate-400'
+                              ? 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]'
+                              : 'bg-[var(--ff-sunken)] text-[var(--ff-text-2)]'
                           }`}
                         >
                           {trader.rank}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-white">
+                      <td className="px-4 py-3 text-sm font-medium text-[var(--ff-text-1)]">
                         {trader.username}
                       </td>
-                      <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-400">
+                      <td className="px-4 py-3 text-sm text-[var(--ff-text-2)]">
                         {trader.country}
                       </td>
-                      <td className="px-4 py-3 text-right text-sm text-slate-900 dark:text-white">
+                      <td className="px-4 py-3 text-right text-sm text-[var(--ff-text-1)]">
                         {formatNumber(trader.totalTrades)}
                       </td>
-                      <td className="px-4 py-3 text-right text-sm text-slate-900 dark:text-white">
+                      <td className="px-4 py-3 text-right text-sm text-[var(--ff-text-1)]">
                         {trader.winRate.toFixed(1)}%
                       </td>
                       <td className={`px-4 py-3 text-right text-sm font-semibold ${pnlColor}`}>

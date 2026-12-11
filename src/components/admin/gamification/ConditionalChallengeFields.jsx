@@ -21,7 +21,7 @@ export default function ConditionalChallengeFields({
     return (
       <div className="space-y-3">
         <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+          <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
             Challenge Date (optional)
           </label>
           <input
@@ -29,12 +29,12 @@ export default function ConditionalChallengeFields({
             value={values.challengeDate || ''}
             onChange={(e) => handleChange('challengeDate', e.target.value)}
             disabled={disabled}
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+            className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
           />
           {errors.challengeDate && (
-            <p className="mt-1 text-xs text-red-600">{errors.challengeDate}</p>
+            <p className="mt-1 text-xs text-[var(--ff-loss)]">{errors.challengeDate}</p>
           )}
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[var(--ff-text-2)]">
             Leave empty to assign later, or select a specific date
           </p>
         </div>
@@ -47,8 +47,8 @@ export default function ConditionalChallengeFields({
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-              Week Number <span className="text-red-500">*</span>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
+              Week Number <span className="text-[var(--ff-loss)]">*</span>
             </label>
             <input
               type="number"
@@ -57,15 +57,15 @@ export default function ConditionalChallengeFields({
               value={values.weekNumber || getCurrentWeek()}
               onChange={(e) => handleChange('weekNumber', parseInt(e.target.value) || '')}
               disabled={disabled}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             {errors.weekNumber && (
-              <p className="mt-1 text-xs text-red-600">{errors.weekNumber}</p>
+              <p className="mt-1 text-xs text-[var(--ff-loss)]">{errors.weekNumber}</p>
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-              Year <span className="text-red-500">*</span>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
+              Year <span className="text-[var(--ff-loss)]">*</span>
             </label>
             <input
               type="number"
@@ -74,14 +74,14 @@ export default function ConditionalChallengeFields({
               value={values.weekYear || getCurrentYear()}
               onChange={(e) => handleChange('weekYear', parseInt(e.target.value) || '')}
               disabled={disabled}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             {errors.weekYear && (
-              <p className="mt-1 text-xs text-red-600">{errors.weekYear}</p>
+              <p className="mt-1 text-xs text-[var(--ff-loss)]">{errors.weekYear}</p>
             )}
           </div>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[var(--ff-text-2)]">
           Week numbers follow ISO 8601 standard (1-53). Current week: {getCurrentWeek()}
         </p>
       </div>
@@ -93,23 +93,23 @@ export default function ConditionalChallengeFields({
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-              Start Date <span className="text-red-500">*</span>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
+              Start Date <span className="text-[var(--ff-loss)]">*</span>
             </label>
             <input
               type="date"
               value={values.startDate || ''}
               onChange={(e) => handleChange('startDate', e.target.value)}
               disabled={disabled}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             {errors.startDate && (
-              <p className="mt-1 text-xs text-red-600">{errors.startDate}</p>
+              <p className="mt-1 text-xs text-[var(--ff-loss)]">{errors.startDate}</p>
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-              End Date <span className="text-red-500">*</span>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
+              End Date <span className="text-[var(--ff-loss)]">*</span>
             </label>
             <input
               type="date"
@@ -117,14 +117,14 @@ export default function ConditionalChallengeFields({
               onChange={(e) => handleChange('endDate', e.target.value)}
               disabled={disabled}
               min={values.startDate || undefined}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             {errors.endDate && (
-              <p className="mt-1 text-xs text-red-600">{errors.endDate}</p>
+              <p className="mt-1 text-xs text-[var(--ff-loss)]">{errors.endDate}</p>
             )}
           </div>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[var(--ff-text-2)]">
           Special challenges run for a custom date range and can be attempted once per user
         </p>
       </div>

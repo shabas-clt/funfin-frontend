@@ -121,68 +121,68 @@ export default function PricingTab() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-      <Card className="lg:col-span-2 bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card className="lg:col-span-2 bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-5 space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center">
-              <Coins className="w-5 h-5 text-amber-500" />
+            <div className="w-10 h-10 rounded-lg bg-[var(--ff-warning-soft)] flex items-center justify-center">
+              <Coins className="w-5 h-5 text-[var(--ff-star)]" />
             </div>
             <div>
-              <div className="text-sm text-slate-500 dark:text-slate-400">Current rate</div>
-              <div className="text-2xl font-semibold text-slate-900 dark:text-white">
+              <div className="text-sm text-[var(--ff-text-2)]">Current rate</div>
+              <div className="text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[var(--ff-text-1)]">
                 {showCurrentSkeleton
                   ? '—'
                   : current?.pricePerCoinUsd != null
                   ? formatUsd(current.pricePerCoinUsd)
                   : formatInr(current?.pricePerCoin)}
-                <span className="text-sm text-slate-500 dark:text-slate-400 font-medium"> / coin</span>
+                <span className="text-sm text-[var(--ff-text-2)] font-medium"> / coin</span>
               </div>
               {!showCurrentSkeleton && current?.pricePerCoinUsd != null && (
-                <div className="text-xs text-slate-400">≈ {formatInr(current?.pricePerCoin)}</div>
+                <div className="text-xs text-[var(--ff-text-3)]">≈ {formatInr(current?.pricePerCoin)}</div>
               )}
             </div>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
                 New price (USD per coin) — canonical
               </label>
               <input
                 type="number"
                 step="0.0001"
                 {...register('pricePerCoinUsd', { valueAsNumber: true })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ff-focus)]"
                 placeholder="e.g. 0.012"
                 disabled={isSubmitting}
               />
               <FieldError error={errors.pricePerCoinUsd} />
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-[11px] text-[var(--ff-text-3)]">
                 Leave empty to set INR canonically; backend derives the other.
               </p>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
                 New price (INR per coin) — required, derived if USD given
               </label>
               <input
                 type="number"
                 step="0.01"
                 {...register('pricePerCoin', { valueAsNumber: true })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ff-focus)]"
                 placeholder="e.g. 1.00"
                 disabled={isSubmitting}
               />
               <FieldError error={errors.pricePerCoin} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
                 Note (optional)
               </label>
               <input
                 type="text"
                 {...register('note')}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ff-focus)]"
                 placeholder="Why are you changing it?"
                 disabled={isSubmitting}
               />
@@ -191,7 +191,7 @@ export default function PricingTab() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] text-white text-sm font-medium"
             >
               {isSubmitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -200,7 +200,7 @@ export default function PricingTab() {
               )}
               Save price
             </button>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-[var(--ff-text-2)]">
               This is the rate new purchases and course funcoin-equivalents use.
               Existing purchases retain their original rate.
             </p>
@@ -208,43 +208,43 @@ export default function PricingTab() {
         </CardContent>
       </Card>
 
-      <Card className="lg:col-span-3 bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card className="lg:col-span-3 bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">History</h3>
-            <div className="text-xs text-slate-500 dark:text-slate-400">
+            <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">History</h3>
+            <div className="text-xs text-[var(--ff-text-2)]">
               {historyTotal} change{historyTotal === 1 ? '' : 's'}
             </div>
           </div>
 
           {showHistorySkeleton ? (
-            <div className="h-40 flex items-center justify-center text-sm text-slate-500">
+            <div className="h-40 flex items-center justify-center text-sm text-[var(--ff-text-2)]">
               <Loader2 className="w-4 h-4 animate-spin" /> <span className="ml-2">Loading…</span>
             </div>
           ) : history.length === 0 ? (
-            <div className="h-40 flex items-center justify-center text-sm text-slate-500">
+            <div className="h-40 flex items-center justify-center text-sm text-[var(--ff-text-2)]">
               No price changes yet.
             </div>
           ) : (
-            <div className={`divide-y divide-slate-100 dark:divide-neutral-800 transition-opacity ${isRefreshingHistory ? 'opacity-60' : ''}`}>
+            <div className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshingHistory ? 'opacity-60' : ''}`}>
               {history.map((row) => (
                 <div key={row.id} className="py-2.5 flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                    <div className="text-sm font-semibold text-[var(--ff-text-1)]">
                       {row.pricePerCoinUsd != null
                         ? formatUsd(row.pricePerCoinUsd)
                         : formatInr(row.pricePerCoin)}
                     </div>
                     {row.pricePerCoinUsd != null && (
-                      <div className="text-[11px] text-slate-400">≈ {formatInr(row.pricePerCoin)}</div>
+                      <div className="text-[11px] text-[var(--ff-text-3)]">≈ {formatInr(row.pricePerCoin)}</div>
                     )}
                     {row.note && (
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <div className="text-xs text-[var(--ff-text-2)] mt-0.5">
                         {row.note}
                       </div>
                     )}
                   </div>
-                  <div className="text-right text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                  <div className="text-right text-[11px] text-[var(--ff-text-2)] whitespace-nowrap">
                     {formatShortDateTime(row.effectiveAt || row.createdAt)}
                   </div>
                 </div>
@@ -258,7 +258,7 @@ export default function PricingTab() {
                 type="button"
                 disabled={skip === 0 || loadingHistory}
                 onClick={() => loadHistory(Math.max(0, skip - PAGE_SIZE))}
-                className="text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
               >
                 Previous
               </button>
@@ -266,7 +266,7 @@ export default function PricingTab() {
                 type="button"
                 disabled={skip + PAGE_SIZE >= historyTotal || loadingHistory}
                 onClick={() => loadHistory(skip + PAGE_SIZE)}
-                className="text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
               >
                 Next
               </button>

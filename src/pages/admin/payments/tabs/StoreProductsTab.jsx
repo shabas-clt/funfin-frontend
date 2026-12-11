@@ -27,11 +27,11 @@ function CopyId({ value }) {
       type="button"
       onClick={copy}
       title="Copy product ID"
-      className="group inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 text-left break-all"
+      className="group inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--ff-text-2)] hover:text-[var(--ff-link)] text-left break-all"
     >
       {value}
       {copied ? (
-        <Check className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
+        <Check className="w-3.5 h-3.5 shrink-0 text-[var(--ff-profit)]" />
       ) : (
         <Copy className="w-3.5 h-3.5 shrink-0 opacity-40 group-hover:opacity-100" />
       )}
@@ -48,12 +48,12 @@ function Toggle({ on, onChange, disabled, label }) {
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-40 ${
-        on ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-neutral-700'
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] ${
+        on ? 'bg-[var(--ff-profit)]' : 'bg-[var(--ff-border-strong)]'
       }`}
     >
       <span
-        className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
+        className={`inline-block h-4 w-4 rounded-full bg-[var(--ff-surface)] shadow transition-transform ${
           on ? 'translate-x-4' : 'translate-x-0.5'
         }`}
       />
@@ -65,7 +65,7 @@ function Price({ usd, inr }) {
   return (
     <>
       {usd != null ? formatUsd(usd) : '—'}
-      {inr ? <span className="block text-[11px] font-normal text-slate-400">{formatInr(inr)}</span> : null}
+      {inr ? <span className="block text-[11px] font-normal text-[var(--ff-text-3)]">{formatInr(inr)}</span> : null}
     </>
   );
 }
@@ -75,15 +75,15 @@ const td = 'px-4 py-2.5 align-top';
 
 function Section({ title, type, hint, children }) {
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4 space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="text-sm font-semibold text-slate-900 dark:text-white">{title}</div>
-          <div className="text-xs text-slate-500">
-            App Store type: <span className="font-medium text-slate-700 dark:text-slate-200">{type}</span>
+          <div className="text-sm font-semibold text-[var(--ff-text-1)]">{title}</div>
+          <div className="text-xs text-[var(--ff-text-2)]">
+            App Store type: <span className="font-medium text-[var(--ff-text-1)]">{type}</span>
           </div>
         </div>
-        {hint && <p className="text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
+        {hint && <p className="text-xs text-[var(--ff-text-2)]">{hint}</p>}
         <div className="overflow-x-auto -mx-4">{children}</div>
       </CardContent>
     </Card>
@@ -133,7 +133,7 @@ export default function StoreProductsTab() {
 
   if (showSkeleton || !data) {
     return (
-      <div className="py-12 text-center text-slate-500 text-sm">
+      <div className="py-12 text-center text-[var(--ff-text-2)] text-sm">
         <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
         Loading…
       </div>
@@ -146,9 +146,9 @@ export default function StoreProductsTab() {
 
   return (
     <div className={`space-y-4 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-      <Card className="bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900">
-        <CardContent className="p-4 text-sm text-slate-700 dark:text-slate-200 space-y-2">
-          <div className="font-semibold text-slate-900 dark:text-white">Adding a product to the App Store</div>
+      <Card className="bg-[var(--ff-primary-soft)] border border-[var(--ff-border)]">
+        <CardContent className="p-4 text-sm text-[var(--ff-text-1)] space-y-2">
+          <div className="font-semibold text-[var(--ff-text-1)]">Adding a product to the App Store</div>
           <ol className="list-decimal pl-5 space-y-1">
             <li>
               In App Store Connect → your app → <b>In-App Purchases</b>, create a product of the type shown
@@ -164,7 +164,7 @@ export default function StoreProductsTab() {
               doesn't offer it; courses can still be unlocked with FunCoins.
             </li>
           </ol>
-          <div className="font-semibold text-slate-900 dark:text-white pt-2">Adding a product to Google Play</div>
+          <div className="font-semibold text-[var(--ff-text-1)] pt-2">Adding a product to Google Play</div>
           <ol className="list-decimal pl-5 space-y-1">
             <li>
               In Play Console → your app → <b>Monetize → Products → In-app products</b>, create a product with the
@@ -183,7 +183,7 @@ export default function StoreProductsTab() {
         hint="One product: a 30-day pass. On Google Play it is a one-time in-app product."
       >
         <table className="min-w-full text-sm">
-          <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
             <tr>
               <th className={th}>Product ID</th>
               <th className={`${th} text-right`}>Price</th>
@@ -196,7 +196,7 @@ export default function StoreProductsTab() {
               <td className={td}>
                 <CopyId value={data.proSignal.appleProductId} />
               </td>
-              <td className={`${td} text-right font-semibold text-slate-900 dark:text-white`}>
+              <td className={`${td} text-right font-semibold text-[var(--ff-text-1)]`}>
                 <Price usd={data.proSignal.priceUsd} inr={data.proSignal.priceInr} />
               </td>
               {['iosEnabled', 'androidEnabled'].map((flag) => (
@@ -226,7 +226,7 @@ export default function StoreProductsTab() {
         hint="Packs are created and priced in FunCoin → Coin Packs. Inactive packs aren't sold anywhere."
       >
         <table className="min-w-full text-sm">
-          <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
             <tr>
               <th className={th}>Pack</th>
               <th className={th}>Product ID</th>
@@ -235,10 +235,10 @@ export default function StoreProductsTab() {
               <th className={`${th} text-center`}>Android</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-neutral-800">
+          <tbody className="divide-y divide-[var(--ff-border)]">
             {data.coinPacks.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                <td colSpan={5} className="px-4 py-6 text-center text-[var(--ff-text-2)]">
                   No coin packs yet.
                 </td>
               </tr>
@@ -246,15 +246,15 @@ export default function StoreProductsTab() {
             {data.coinPacks.map((p) => (
               <tr key={p.id}>
                 <td className={td}>
-                  <div className="text-slate-900 dark:text-white">{p.name}</div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[var(--ff-text-1)]">{p.name}</div>
+                  <div className="text-[11px] text-[var(--ff-text-2)]">
                     {formatNumber(p.coins)} coins{!p.isActive && ' · inactive'}
                   </div>
                 </td>
                 <td className={td}>
                   <CopyId value={p.appleProductId} />
                 </td>
-                <td className={`${td} text-right font-semibold text-slate-900 dark:text-white`}>
+                <td className={`${td} text-right font-semibold text-[var(--ff-text-1)]`}>
                   <Price usd={p.priceUsd} inr={p.priceInr} />
                 </td>
                 {['iosEnabled', 'androidEnabled'].map((flag) => (
@@ -288,13 +288,13 @@ export default function StoreProductsTab() {
         hint="Each paid course needs its own product. Free courses don't need one."
       >
         <div className="px-4 pb-2">
-          <label className="inline-flex items-center gap-2 text-xs text-slate-500">
+          <label className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-2)]">
             <input type="checkbox" checked={showFree} onChange={(e) => setShowFree(e.target.checked)} />
             Show free courses
           </label>
         </div>
         <table className="min-w-full text-sm">
-          <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
             <tr>
               <th className={th}>Course</th>
               <th className={th}>Product ID</th>
@@ -303,10 +303,10 @@ export default function StoreProductsTab() {
               <th className={`${th} text-center`}>Android</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-neutral-800">
+          <tbody className="divide-y divide-[var(--ff-border)]">
             {courses.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                <td colSpan={5} className="px-4 py-6 text-center text-[var(--ff-text-2)]">
                   No paid courses.
                 </td>
               </tr>
@@ -314,13 +314,13 @@ export default function StoreProductsTab() {
             {courses.map((c) => (
               <tr key={c.id} className={c.isFree ? 'opacity-50' : ''}>
                 <td className={td}>
-                  <div className="text-slate-900 dark:text-white">{c.title}</div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[var(--ff-text-1)]">{c.title}</div>
+                  <div className="text-[11px] text-[var(--ff-text-2)]">
                     {c.isFree ? 'Free' : c.isPublished ? 'Published' : 'Not published'}
                   </div>
                 </td>
                 <td className={td}>{c.isFree ? '—' : <CopyId value={c.appleProductId} />}</td>
-                <td className={`${td} text-right font-semibold text-slate-900 dark:text-white`}>
+                <td className={`${td} text-right font-semibold text-[var(--ff-text-1)]`}>
                   {c.isFree ? 'Free' : <Price usd={c.priceUsd} inr={c.priceInr} />}
                 </td>
                 {['iosEnabled', 'androidEnabled'].map((flag) => (

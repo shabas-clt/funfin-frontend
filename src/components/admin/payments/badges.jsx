@@ -37,10 +37,10 @@ export function refundReasonLabel(reason) {
 }
 
 const STATUS_CLASSES = {
-  paid: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400',
-  created: 'bg-amber-50 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400',
-  failed: 'bg-slate-100 text-slate-500 dark:bg-neutral-800 dark:text-slate-400',
-  refunded: 'bg-rose-50 text-rose-600 dark:bg-rose-900/40 dark:text-rose-400',
+  paid: 'bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]',
+  created: 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]',
+  failed: 'bg-[var(--ff-sunken)] text-[var(--ff-text-2)]',
+  refunded: 'bg-[var(--ff-loss-soft)] text-[var(--ff-loss)]',
 };
 
 const STATUS_LABELS = {
@@ -60,22 +60,22 @@ export function StatusBadge({ status }) {
 }
 
 const CHANNEL_CLASSES = {
-  stripe: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300',
-  apple: 'bg-slate-900 text-white dark:bg-white dark:text-black',
-  google: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-  admin: 'bg-violet-50 text-violet-600 dark:bg-violet-900/40 dark:text-violet-300',
-  funcoin: 'bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+  stripe: 'bg-[var(--ff-primary-soft)] text-[var(--ff-link)]',
+  apple: 'bg-[var(--ff-primary)] text-white',
+  google: 'bg-[var(--ff-profit-soft)] text-[var(--ff-on-profit-soft)]',
+  admin: 'bg-[var(--ff-primary-soft)] text-[var(--ff-link)]',
+  funcoin: 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]',
 };
 
 // `test`: a Play license-tester or App Store sandbox purchase (the backend's
 // `testPurchase`). No money moved, so it reads "Google Play · Test".
 export function ChannelBadge({ channel, test = false }) {
-  const cls = CHANNEL_CLASSES[channel] || 'bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-slate-300';
+  const cls = CHANNEL_CLASSES[channel] || 'bg-[var(--ff-sunken)] text-[var(--ff-text-2)]';
   const label = CHANNEL_LABELS[channel] || channel;
   return (
     <span
       className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap ${cls} ${
-        test ? 'border border-dashed border-amber-400 dark:border-amber-500' : ''
+        test ? 'border border-dashed border-[var(--ff-reward)]' : ''
       }`}
       title={test ? 'Test purchase: no money was charged' : undefined}
     >
@@ -85,7 +85,7 @@ export function ChannelBadge({ channel, test = false }) {
 }
 
 export const inputClass =
-  'w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm text-slate-900 dark:text-white';
+  'w-full px-3 py-2 rounded-lg border border-[var(--ff-border)] bg-[var(--ff-surface)] text-sm text-[var(--ff-text-1)]';
 
 export const selectClass =
-  'px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm text-slate-900 dark:text-white';
+  'px-3 py-2 rounded-lg border border-[var(--ff-border)] bg-[var(--ff-surface)] text-sm text-[var(--ff-text-1)]';

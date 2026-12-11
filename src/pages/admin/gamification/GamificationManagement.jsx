@@ -6,6 +6,7 @@ import ChallengesTab from './tabs/ChallengesTab';
 import BadgesTab from './tabs/BadgesTab';
 import TitlesTab from './tabs/TitlesTab';
 import AchievementRulesTab from './tabs/AchievementRulesTab';
+import PageIcon from '@/components/console/PageIcon';
 
 const TABS = [
   { id: 'spin', label: 'Daily spin', icon: Gamepad2 },
@@ -21,18 +22,18 @@ export default function GamificationManagement() {
   const [tab, setTab] = useCachedState('gamification:tab', 'spin');
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div>
-        <h1 className="text-xl md:text-2xl font-semibold text-slate-900 dark:text-white">
+        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
           Gamification
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+        <p className="text-sm text-[var(--ff-text-2)] mt-1">
           Configure the daily spin reward pool, running missions, quiz-style
           daily challenges, and collectible badges and titles.
         </p>
       </div>
 
-      <div className="border-b border-slate-200 dark:border-neutral-800">
+      <div className="border-b border-[var(--ff-border)]">
         <nav className="flex gap-1 overflow-x-auto -mb-px" role="tablist">
           {TABS.map((t) => {
             const Icon = t.icon;
@@ -46,8 +47,8 @@ export default function GamificationManagement() {
                 onClick={() => setTab(t.id)}
                 className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
                   active
-                    ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
-                    : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                    ? 'border-[var(--ff-primary)] text-[var(--ff-link)]'
+                    : 'border-transparent text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)]'
                 }`}
               >
                 <Icon className="w-4 h-4" />

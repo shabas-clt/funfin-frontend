@@ -86,10 +86,10 @@ export default function IssuesTab({ onOpenUser }) {
   };
 
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4 space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[var(--ff-text-2)]">
             Coin purchases refunded after the user had spent the coins. Recover takes coins from their
             current balance; Dismiss accepts the loss.
           </p>
@@ -102,21 +102,21 @@ export default function IssuesTab({ onOpenUser }) {
 
         <div className="overflow-x-auto -mx-4">
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
               <tr>
-                <th className="px-4 py-2.5 font-medium">Refunded</th>
-                <th className="px-4 py-2.5 font-medium">User</th>
-                <th className="px-4 py-2.5 font-medium">Purchase</th>
-                <th className="px-4 py-2.5 font-medium text-right">Taken back</th>
-                <th className="px-4 py-2.5 font-medium text-right">Missing</th>
-                <th className="px-4 py-2.5 font-medium text-right">Balance now</th>
-                <th className="px-4 py-2.5 font-medium text-right">Action</th>
+                <th className="px-4 py-2.5 font-medium text-xs">Refunded</th>
+                <th className="px-4 py-2.5 font-medium text-xs">User</th>
+                <th className="px-4 py-2.5 font-medium text-xs">Purchase</th>
+                <th className="px-4 py-2.5 font-medium text-right text-xs">Taken back</th>
+                <th className="px-4 py-2.5 font-medium text-right text-xs">Missing</th>
+                <th className="px-4 py-2.5 font-medium text-right text-xs">Balance now</th>
+                <th className="px-4 py-2.5 font-medium text-right text-xs">Action</th>
               </tr>
             </thead>
-            <tbody className={`divide-y divide-slate-100 dark:divide-neutral-800 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+            <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
               {showSkeleton && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
                     <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
                     Loading…
                   </td>
@@ -124,7 +124,7 @@ export default function IssuesTab({ onOpenUser }) {
               )}
               {!showSkeleton && rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
                     {state === 'open' ? 'No open refund issues.' : 'Nothing here.'}
                   </td>
                 </tr>
@@ -132,28 +132,28 @@ export default function IssuesTab({ onOpenUser }) {
               {!showSkeleton &&
                 rows.map((row) => (
                   <tr key={row.id} className="align-top">
-                    <td className="px-4 py-2.5 text-slate-500 whitespace-nowrap">
+                    <td className="px-4 py-2.5 text-[var(--ff-text-2)] whitespace-nowrap">
                       {formatShortDateTime(row.refundedAt)}
                       <div className="text-[11px]">{refundReasonLabel(row.refundReason)}</div>
                     </td>
                     <td className="px-4 py-2.5">
                       <button type="button" onClick={() => onOpenUser(row.userId)} className="text-left hover:underline">
-                        <div className="text-slate-900 dark:text-white">{row.userName || '—'}</div>
-                        <div className="text-[11px] text-slate-500">{row.userEmail}</div>
+                        <div className="text-[var(--ff-text-1)]">{row.userName || '—'}</div>
+                        <div className="text-[11px] text-[var(--ff-text-2)]">{row.userEmail}</div>
                       </button>
                     </td>
                     <td className="px-4 py-2.5">
-                      <div className="text-slate-900 dark:text-white">{row.item}</div>
+                      <div className="text-[var(--ff-text-1)]">{row.item}</div>
                       <ChannelBadge channel={row.channel} test={row.testPurchase} />
                     </td>
                     <td className="px-4 py-2.5 text-right">{formatNumber(row.coinsClawedBack)}</td>
-                    <td className="px-4 py-2.5 text-right font-semibold text-amber-600 dark:text-amber-400">
+                    <td className="px-4 py-2.5 text-right font-semibold text-[var(--ff-on-warning-soft)]">
                       {formatNumber(row.clawbackShortfall)}
                     </td>
                     <td className="px-4 py-2.5 text-right">{formatNumber(row.walletBalance)}</td>
                     <td className="px-4 py-2.5 text-right">
                       {row.shortfallResolution ? (
-                        <span className="text-xs text-slate-500 capitalize">
+                        <span className="text-xs text-[var(--ff-text-2)] capitalize">
                           {row.shortfallResolution} {formatShortDateTime(row.shortfallResolvedAt)}
                         </span>
                       ) : (
@@ -163,14 +163,14 @@ export default function IssuesTab({ onOpenUser }) {
                             disabled={row.walletBalance <= 0}
                             title={row.walletBalance <= 0 ? 'The user has no coins right now' : undefined}
                             onClick={() => open(row, 'recover')}
-                            className="px-2 py-1 rounded-md text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 disabled:opacity-40"
+                            className="px-2 py-1 rounded-md text-xs font-medium text-[var(--ff-loss)] hover:bg-[var(--ff-loss-soft)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                           >
                             Recover
                           </button>
                           <button
                             type="button"
                             onClick={() => open(row, 'dismiss')}
-                            className="px-2 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-neutral-800"
+                            className="px-2 py-1 rounded-md text-xs font-medium text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]"
                           >
                             Dismiss
                           </button>
