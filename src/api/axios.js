@@ -1,10 +1,9 @@
 import axios from 'axios';
-import Cookies from 'js-cookie';
+import { clearToken, getToken } from '@/lib/authToken';
 import { reportApiError } from '@/lib/sentry';
 
 const ADMIN_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002/api/v1';
 const CLIENT_BASE_URL = import.meta.env.VITE_CLIENT_API_URL || 'http://localhost:5001/api/v1';
-const AUTH_COOKIE_KEY = 'ff_admin_token';
 const AUTH_PROFILE_KEY = 'ff_admin_profile';
 const AUTH_EXPIRED_EVENT = 'ff-auth-expired';
 const AUTH_FORBIDDEN_EVENT = 'ff-auth-forbidden';
@@ -24,7 +23,7 @@ export const clientApi = axios.create({
 
 // Shared request interceptor
 const requestInterceptor = (config) => {
-  const token = Cookies.get(AUTH_COOKIE_KEY);
+  const token = getToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -41,7 +40,8 @@ const errorInterceptor = (error) => {
 
   // On 401, actively clear auth state and notify AuthContext to avoid stale UI state.
   if (status === 401) {
-    Cookies.remove(AUTH_COOKIE_KEY);
+    // In a view-as tab this drops only that tab's token, never your own session.
+    clearToken();
     sessionStorage.removeItem(AUTH_PROFILE_KEY);
     window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT, { detail }));
   }

@@ -1,9 +1,9 @@
 export default function LeaderboardTable({ leaderboard, title }) {
   if (!leaderboard || !leaderboard.entries || leaderboard.entries.length === 0) {
     return (
-      <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] p-6">
-        <h3 className="text-[16px] font-bold text-slate-900 dark:text-white mb-4">{title}</h3>
-        <div className="text-center py-8 text-slate-400 dark:text-slate-500">
+      <div className="ff-card rounded-2xl p-6">
+        <h3 className="text-[16px] font-bold text-[var(--ff-text-1)] mb-4">{title}</h3>
+        <div className="text-center py-8 text-[var(--ff-text-3)]">
           <p>No leaderboard data available</p>
         </div>
       </div>
@@ -11,10 +11,10 @@ export default function LeaderboardTable({ leaderboard, title }) {
   }
 
   return (
-    <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-100 dark:border-neutral-800">
-        <h3 className="text-[16px] font-bold text-slate-900 dark:text-white">{title}</h3>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+    <div className="ff-card rounded-2xl overflow-hidden">
+      <div className="px-6 py-4 border-b border-[var(--ff-border)]">
+        <h3 className="text-[16px] font-bold text-[var(--ff-text-1)]">{title}</h3>
+        <p className="text-sm text-[var(--ff-text-2)] mt-1">
           Top {leaderboard.entries.length} users • Total: {leaderboard.total}
         </p>
       </div>
@@ -22,45 +22,45 @@ export default function LeaderboardTable({ leaderboard, title }) {
       <div className="overflow-x-auto px-2">
         <table className="w-full text-[13px] text-left whitespace-nowrap">
           <thead>
-            <tr className="border-b border-slate-100 dark:border-neutral-800">
-              <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <tr className="border-b border-[var(--ff-border)]">
+              <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                 Rank
               </th>
-              <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                 User
               </th>
-              <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                 {leaderboard.type === 'coins' ? 'Total Coins' : 
                  leaderboard.type === 'simulation' ? 'Profit/Loss' : 'Win Rate'}
               </th>
               {(leaderboard.type === 'win-rate' || leaderboard.type === 'simulation') && (
                 <>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                     {leaderboard.type === 'simulation' ? 'Trades' : 'Predictions'}
                   </th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                     Win Rate
                   </th>
                 </>
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50 dark:divide-neutral-800/70 text-slate-600 dark:text-slate-300 font-medium">
+          <tbody className="divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium">
             {leaderboard.entries.map((entry, index) => (
-              <tr key={entry.userId} className="hover:bg-slate-50/80 dark:hover:bg-neutral-900/70 transition-colors">
-                <td className="px-5 py-3.5">
+              <tr key={entry.userId} className="hover:bg-[var(--ff-hover)] transition-colors">
+                <td className="px-4 py-2.5">
                   <div className="flex items-center">
                     <span className={`inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
-                      index === 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400' :
-                      index === 1 ? 'bg-slate-100 text-slate-800 dark:bg-neutral-800 dark:text-slate-300' :
-                      index === 2 ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-400' :
-                      'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-400'
+                      index === 0 ? 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]' :
+                      index === 1 ? 'bg-[var(--ff-sunken)] text-[var(--ff-text-1)]' :
+                      index === 2 ? 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]' :
+                      'bg-[var(--ff-primary-soft)] text-[var(--ff-link)]'
                     }`}>
                       {entry.rank}
                     </span>
                   </div>
                 </td>
-                <td className="px-5 py-3.5">
+                <td className="px-4 py-2.5">
                   <div className="flex items-center gap-3">
                     <div className="flex-shrink-0">
                       {entry.user?.profilePicUrl ? (
@@ -70,29 +70,29 @@ export default function LeaderboardTable({ leaderboard, title }) {
                           alt={entry.user.fullName}
                         />
                       ) : (
-                        <div className="w-9 h-9 rounded-full bg-slate-200 dark:bg-neutral-700 flex items-center justify-center">
-                          <span className="text-slate-600 dark:text-slate-300 font-medium text-sm">
+                        <div className="w-9 h-9 rounded-full bg-[var(--ff-border-strong)] flex items-center justify-center">
+                          <span className="text-[var(--ff-text-2)] font-medium text-sm">
                             {(entry.fullName || entry.user?.fullName)?.charAt(0) || '?'}
                           </span>
                         </div>
                       )}
                     </div>
                     <div>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
+                      <div className="font-semibold text-[var(--ff-text-1)]">
                         {entry.fullName || entry.user?.fullName || 'Unknown User'}
                       </div>
-                      <div className="text-[11px] text-slate-400 font-normal">
+                      <div className="text-[11px] text-[var(--ff-text-3)] font-normal">
                         ID: {entry.userId}
                       </div>
                     </div>
                   </div>
                 </td>
-                <td className="px-5 py-3.5">
-                  <div className="font-medium text-slate-900 dark:text-white">
+                <td className="px-4 py-2.5">
+                  <div className="font-medium text-[var(--ff-text-1)]">
                     {leaderboard.type === 'coins' ? 
                       `${entry.totalCoins?.toLocaleString() || 0} coins` :
                       leaderboard.type === 'simulation' ?
-                      <span className={entry.totalProfitLoss >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                      <span className={entry.totalProfitLoss >= 0 ? 'text-[var(--ff-profit)]' : 'text-[var(--ff-loss)]'}>
                         {entry.totalProfitLoss >= 0 ? '+' : ''}{entry.totalProfitLoss?.toLocaleString() || 0} coins
                       </span> :
                       `${(entry.winRate || 0).toFixed(1)}%`
@@ -101,11 +101,11 @@ export default function LeaderboardTable({ leaderboard, title }) {
                 </td>
                 {(leaderboard.type === 'win-rate' || leaderboard.type === 'simulation') && (
                   <>
-                    <td className="px-5 py-3.5 text-slate-500 dark:text-slate-400">
+                    <td className="px-4 py-2.5 text-[var(--ff-text-2)]">
                       {leaderboard.type === 'simulation' ? entry.totalTrades || 0 : entry.totalPredictions || 0}
                     </td>
-                    <td className="px-5 py-3.5">
-                      <div className="font-medium text-slate-900 dark:text-white">
+                    <td className="px-4 py-2.5">
+                      <div className="font-medium text-[var(--ff-text-1)]">
                         {(entry.winRate || 0).toFixed(1)}%
                       </div>
                     </td>

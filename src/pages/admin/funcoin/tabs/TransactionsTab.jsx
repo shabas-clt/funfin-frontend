@@ -69,9 +69,9 @@ function CreateForm({ categories, onCreated }) {
   };
 
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
+        <h3 className="text-sm font-semibold text-[var(--ff-text-1)] mb-3">
           Record adjustment
         </h3>
         <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 md:grid-cols-6 gap-3">
@@ -79,14 +79,14 @@ function CreateForm({ categories, onCreated }) {
             <input
               {...register('userId')}
               placeholder="User ID (MongoDB _id)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm font-mono"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm font-mono"
             />
             <FieldError error={errors.userId} />
           </div>
           <div>
             <select
               {...register('kind')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             >
               <option value="earn">Earn</option>
               <option value="spend">Spend</option>
@@ -95,7 +95,7 @@ function CreateForm({ categories, onCreated }) {
           <div>
             <select
               {...register('categoryCode')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             >
               <option value="">Select category…</option>
               {filteredCategories.map((c) => (
@@ -111,7 +111,7 @@ function CreateForm({ categories, onCreated }) {
               type="number"
               {...register('coins', { valueAsNumber: true })}
               placeholder="Coins"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             <FieldError error={errors.coins} />
           </div>
@@ -119,7 +119,7 @@ function CreateForm({ categories, onCreated }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium"
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] text-white text-sm font-medium"
             >
               {isSubmitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -134,21 +134,21 @@ function CreateForm({ categories, onCreated }) {
             <input
               {...register('referenceType')}
               placeholder="Reference type (optional)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div className="md:col-span-2">
             <input
               {...register('referenceId')}
               placeholder="Reference id (optional)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div className="md:col-span-2">
             <input
               {...register('referenceTitle')}
               placeholder="Reference title (optional)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
 
@@ -156,12 +156,12 @@ function CreateForm({ categories, onCreated }) {
             <input
               {...register('notes')}
               placeholder="Notes (why are you adjusting?)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             <FieldError error={errors.notes} />
           </div>
         </form>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-3">
+        <p className="text-[11px] text-[var(--ff-text-2)] mt-3">
           These adjustments go through the same wallet service as regular events, so
           the balance is always consistent.
         </p>
@@ -171,8 +171,8 @@ function CreateForm({ categories, onCreated }) {
 }
 
 function KindIcon({ kind }) {
-  if (kind === 'earn') return <ArrowDownCircle className="w-4 h-4 text-emerald-500" />;
-  return <ArrowUpCircle className="w-4 h-4 text-rose-500" />;
+  if (kind === 'earn') return <ArrowDownCircle className="w-4 h-4 text-[var(--ff-profit)]" />;
+  return <ArrowUpCircle className="w-4 h-4 text-[var(--ff-loss)]" />;
 }
 
 export default function TransactionsTab() {
@@ -238,19 +238,19 @@ export default function TransactionsTab() {
   }, [load, filterKey]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <CreateForm categories={categories} onCreated={() => load(0)} />
 
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-4 space-y-3">
           <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mr-auto">
-              Ledger <span className="text-xs text-slate-500">({total})</span>
+            <h3 className="text-sm font-semibold text-[var(--ff-text-1)] mr-auto">
+              Ledger <span className="text-xs text-[var(--ff-text-2)]">({total})</span>
             </h3>
             <select
               value={kindFilter}
               onChange={(e) => setKindFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="px-3 py-1.5 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             >
               <option value="">All kinds</option>
               <option value="earn">Earn</option>
@@ -267,11 +267,11 @@ export default function TransactionsTab() {
                 value={userIdInput}
                 onChange={(e) => setUserIdInput(e.target.value)}
                 placeholder="Filter by user ID"
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm font-mono"
+                className="px-3 py-1.5 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm font-mono"
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-200 text-sm"
+                className="px-3 py-1.5 rounded-lg bg-[var(--ff-sunken)] text-[var(--ff-text-1)] text-sm"
               >
                 Apply
               </button>
@@ -282,7 +282,7 @@ export default function TransactionsTab() {
                     setUserIdInput('');
                     setUserIdFilter('');
                   }}
-                  className="px-3 py-1.5 rounded-lg text-sm text-slate-500"
+                  className="px-3 py-1.5 rounded-lg text-sm text-[var(--ff-text-2)]"
                 >
                   Clear
                 </button>
@@ -292,21 +292,21 @@ export default function TransactionsTab() {
 
           <div className="overflow-x-auto -mx-4">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
                 <tr>
-                  <th className="px-4 py-2.5 font-medium">When</th>
-                  <th className="px-4 py-2.5 font-medium">User</th>
-                  <th className="px-4 py-2.5 font-medium">Kind</th>
-                  <th className="px-4 py-2.5 font-medium">Category</th>
-                  <th className="px-4 py-2.5 font-medium text-right">Coins</th>
-                  <th className="px-4 py-2.5 font-medium text-right">Balance</th>
-                  <th className="px-4 py-2.5 font-medium">Reference</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">When</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">User</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Kind</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Category</th>
+                  <th className="px-4 py-2.5 font-medium text-right text-xs">Coins</th>
+                  <th className="px-4 py-2.5 font-medium text-right text-xs">Balance</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Reference</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y divide-slate-100 dark:divide-neutral-800 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+              <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-500 text-sm">
+                    <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
                       <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
                       Loading…
                     </td>
@@ -314,18 +314,18 @@ export default function TransactionsTab() {
                 )}
                 {!showSkeleton && rows.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-500 text-sm">
+                    <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
                       No transactions match those filters.
                     </td>
                   </tr>
                 )}
                 {!showSkeleton &&
                   rows.map((row) => (
-                    <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-neutral-900/60">
-                      <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    <tr key={row.id} className="hover:bg-[var(--ff-hover)]">
+                      <td className="px-4 py-2.5 text-[var(--ff-text-2)] whitespace-nowrap">
                         {formatShortDateTime(row.createdAt)}
                       </td>
-                      <td className="px-4 py-2.5 text-xs font-mono text-slate-500 dark:text-slate-400">
+                      <td className="px-4 py-2.5 text-xs font-mono text-[var(--ff-text-2)]">
                         {row.userId}
                       </td>
                       <td className="px-4 py-2.5">
@@ -334,26 +334,26 @@ export default function TransactionsTab() {
                           <span className="capitalize">{row.kind}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 text-slate-900 dark:text-white">
+                      <td className="px-4 py-2.5 text-[var(--ff-text-1)]">
                         {row.categoryName}
-                        <div className="text-[11px] text-slate-400 font-mono">{row.categoryCode}</div>
+                        <div className="text-[11px] text-[var(--ff-text-3)] font-mono">{row.categoryCode}</div>
                       </td>
                       <td className="px-4 py-2.5 text-right font-semibold">
                         <span
                           className={
                             row.kind === 'earn'
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-rose-600 dark:text-rose-400'
+                              ? 'text-[var(--ff-profit)]'
+                              : 'text-[var(--ff-loss)]'
                           }
                         >
                           {row.kind === 'earn' ? '+' : '−'}
                           {formatNumber(row.coins)}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 text-right text-slate-900 dark:text-white">
+                      <td className="px-4 py-2.5 text-right text-[var(--ff-text-1)]">
                         {formatNumber(row.balanceAfter)}
                       </td>
-                      <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400 text-xs">
+                      <td className="px-4 py-2.5 text-[var(--ff-text-2)] text-xs">
                         {row.referenceTitle || row.referenceType || '—'}
                       </td>
                     </tr>
@@ -368,18 +368,18 @@ export default function TransactionsTab() {
                 type="button"
                 disabled={skip === 0 || loading}
                 onClick={() => load(Math.max(0, skip - PAGE_SIZE))}
-                className="text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
               >
                 Previous
               </button>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-[var(--ff-text-2)]">
                 {skip + 1}–{Math.min(skip + PAGE_SIZE, total)} of {total}
               </div>
               <button
                 type="button"
                 disabled={skip + PAGE_SIZE >= total || loading}
                 onClick={() => load(skip + PAGE_SIZE)}
-                className="text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
               >
                 Next
               </button>

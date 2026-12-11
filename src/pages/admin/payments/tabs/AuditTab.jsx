@@ -20,10 +20,10 @@ const ACTION_LABELS = {
 };
 
 const ACTION_CLASSES = {
-  refund: 'text-rose-600 dark:text-rose-400',
-  revoke: 'text-rose-600 dark:text-rose-400',
-  restore: 'text-emerald-600 dark:text-emerald-400',
-  grant: 'text-violet-600 dark:text-violet-400',
+  refund: 'text-[var(--ff-loss)]',
+  revoke: 'text-[var(--ff-loss)]',
+  restore: 'text-[var(--ff-profit)]',
+  grant: 'text-[var(--ff-link)]',
 };
 
 // One readable line from the stored details.
@@ -84,23 +84,23 @@ export default function AuditTab({ onOpenUser }) {
   }, [load]);
 
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4 space-y-3">
         <div className="overflow-x-auto -mx-4">
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
               <tr>
-                <th className="px-4 py-2.5 font-medium">When</th>
-                <th className="px-4 py-2.5 font-medium">Admin</th>
-                <th className="px-4 py-2.5 font-medium">Action</th>
-                <th className="px-4 py-2.5 font-medium">User</th>
-                <th className="px-4 py-2.5 font-medium">Reason</th>
+                <th className="px-4 py-2.5 font-medium text-xs">When</th>
+                <th className="px-4 py-2.5 font-medium text-xs">Admin</th>
+                <th className="px-4 py-2.5 font-medium text-xs">Action</th>
+                <th className="px-4 py-2.5 font-medium text-xs">User</th>
+                <th className="px-4 py-2.5 font-medium text-xs">Reason</th>
               </tr>
             </thead>
-            <tbody className={`divide-y divide-slate-100 dark:divide-neutral-800 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+            <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
               {showSkeleton && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={5} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
                     <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
                     Loading…
                   </td>
@@ -108,7 +108,7 @@ export default function AuditTab({ onOpenUser }) {
               )}
               {!showSkeleton && rows.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={5} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
                     No admin actions yet.
                   </td>
                 </tr>
@@ -116,28 +116,28 @@ export default function AuditTab({ onOpenUser }) {
               {!showSkeleton &&
                 rows.map((e) => (
                   <tr key={e.id} className="align-top">
-                    <td className="px-4 py-2.5 text-slate-500 whitespace-nowrap">{formatShortDateTime(e.createdAt)}</td>
+                    <td className="px-4 py-2.5 text-[var(--ff-text-2)] whitespace-nowrap">{formatShortDateTime(e.createdAt)}</td>
                     <td className="px-4 py-2.5">
-                      <div className="text-slate-900 dark:text-white">{e.adminName}</div>
-                      <div className="text-[11px] text-slate-500">{e.adminEmail}</div>
+                      <div className="text-[var(--ff-text-1)]">{e.adminName}</div>
+                      <div className="text-[11px] text-[var(--ff-text-2)]">{e.adminEmail}</div>
                     </td>
                     <td className="px-4 py-2.5">
-                      <div className={`font-medium ${ACTION_CLASSES[e.action] || 'text-slate-700 dark:text-slate-200'}`}>
+                      <div className={`font-medium ${ACTION_CLASSES[e.action] || 'text-[var(--ff-text-1)]'}`}>
                         {ACTION_LABELS[e.action] || e.action} {e.kind && KIND_LABELS[e.kind]}
                       </div>
-                      {detailText(e) && <div className="text-[11px] text-slate-500">{detailText(e)}</div>}
+                      {detailText(e) && <div className="text-[11px] text-[var(--ff-text-2)]">{detailText(e)}</div>}
                     </td>
                     <td className="px-4 py-2.5">
                       {e.userId ? (
                         <button type="button" onClick={() => onOpenUser(e.userId)} className="text-left hover:underline">
-                          <div className="text-slate-900 dark:text-white">{e.userName || '—'}</div>
-                          <div className="text-[11px] text-slate-500">{e.userEmail}</div>
+                          <div className="text-[var(--ff-text-1)]">{e.userName || '—'}</div>
+                          <div className="text-[11px] text-[var(--ff-text-2)]">{e.userEmail}</div>
                         </button>
                       ) : (
                         '—'
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-slate-700 dark:text-slate-200 max-w-md">{e.reason}</td>
+                    <td className="px-4 py-2.5 text-[var(--ff-text-1)] max-w-md">{e.reason}</td>
                   </tr>
                 ))}
             </tbody>

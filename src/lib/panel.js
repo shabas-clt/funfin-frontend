@@ -19,7 +19,10 @@ const HOME_BY_ROLE = {
   marketing: '/marketing/dashboard',
 };
 
-/** Where a role lands after sign-in, or when it opens a page it can't use. */
+/**
+ * Where a role lands after sign-in, or when it opens a page it can't use. Admins and super admins
+ * land on the home screen of department tiles (constants/departments.js).
+ */
 export function homePathForRole(role) {
-  return HOME_BY_ROLE[String(role || '').toLowerCase()] || '/admin/dashboard';
+  return HOME_BY_ROLE[String(role || '').toLowerCase()] || '/admin/home';
 }

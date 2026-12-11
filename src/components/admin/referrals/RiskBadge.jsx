@@ -5,17 +5,17 @@ const RISK_CONFIG = {
   low: {
     label: 'Low risk',
     icon: ShieldCheck,
-    class: 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400',
+    class: 'bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]',
   },
   medium: {
     label: 'Medium risk',
     icon: ShieldAlert,
-    class: 'bg-amber-100/70 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400',
+    class: 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]',
   },
   high: {
     label: 'High risk',
     icon: ShieldX,
-    class: 'bg-rose-100/70 text-rose-600 dark:bg-rose-900/40 dark:text-rose-400',
+    class: 'bg-[var(--ff-loss-soft)] text-[var(--ff-loss)]',
   },
 };
 
@@ -27,7 +27,7 @@ export default function RiskBadge({ level, score, showLabel = true }) {
   // No assessment available (e.g. settled payouts may omit it).
   if (!level) {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100/70 text-slate-500 dark:bg-neutral-800 dark:text-slate-400">
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--ff-sunken)] text-[var(--ff-text-2)]">
         N/A
       </span>
     );

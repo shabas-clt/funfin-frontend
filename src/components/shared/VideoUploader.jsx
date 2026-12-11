@@ -90,22 +90,22 @@ export default function VideoUploader({
   return (
     <div>
       <div className="flex items-center justify-between mb-1.5">
-        <label className="text-sm font-medium text-slate-700 dark:text-slate-300">{label}</label>
+        <label className="text-sm font-medium text-[var(--ff-text-1)]">{label}</label>
         {playableSrc ? (
-          <button type="button" onClick={handleClear} className="text-xs text-rose-500 hover:text-rose-600">Remove</button>
+          <button type="button" onClick={handleClear} className="text-xs text-[var(--ff-loss)] hover:text-[var(--ff-loss)]">Remove</button>
         ) : null}
       </div>
       <input ref={inputRef} type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" onChange={handleFile} />
 
       {playableSrc ? (
-        <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-neutral-800 bg-black">
+        <div className="rounded-xl overflow-hidden border border-[var(--ff-border)] bg-black">
           <video src={playableSrc} controls className="w-full max-h-64 bg-black" />
           {isUploading ? (
             <div className="p-2 text-xs text-white bg-black/80 flex items-center gap-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin" /> Uploading… {progress}%
             </div>
           ) : durationSec ? (
-            <div className="p-2 text-xs text-slate-400 bg-black/80 flex items-center gap-2">
+            <div className="p-2 text-xs text-[var(--ff-text-3)] bg-black/80 flex items-center gap-2">
               <Film className="w-3.5 h-3.5" /> Duration: {Math.floor(durationSec / 60)}m {durationSec % 60}s
             </div>
           ) : null}
@@ -115,7 +115,7 @@ export default function VideoUploader({
           type="button"
           onClick={handlePick}
           disabled={isUploading}
-          className="w-full h-40 rounded-xl border-2 border-dashed border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 flex flex-col items-center justify-center text-sm text-slate-500 hover:border-indigo-400 hover:text-indigo-600 transition-colors"
+          className="w-full h-40 rounded-xl border-2 border-dashed border-[var(--ff-border)] bg-[var(--ff-sunken)] flex flex-col items-center justify-center text-sm text-[var(--ff-text-2)] hover:border-[var(--ff-primary)] hover:text-[var(--ff-link)] transition-colors"
         >
           {isUploading ? (
             <>
@@ -126,7 +126,7 @@ export default function VideoUploader({
             <>
               <UploadCloud className="w-6 h-6 mb-2" />
               <span>Click to upload video</span>
-              <span className="text-xs text-slate-400 mt-1">MP4 / WEBM / MOV up to {formatLimit(maxMb)}</span>
+              <span className="text-xs text-[var(--ff-text-3)] mt-1">MP4 / WEBM / MOV up to {formatLimit(maxMb)}</span>
             </>
           )}
         </button>

@@ -12,9 +12,9 @@ import RejectPayoutDialog from './RejectPayoutDialog';
 
 function Row({ label, value, mono }) {
   return (
-    <div className="flex justify-between gap-4 py-2 border-b border-slate-50 dark:border-neutral-800 last:border-0">
-      <span className="text-sm text-slate-500 dark:text-slate-400">{label}</span>
-      <span className={`text-sm text-right text-slate-900 dark:text-slate-100 ${mono ? 'font-mono' : 'font-medium'}`}>
+    <div className="flex justify-between gap-4 py-2 border-b border-[var(--ff-border)] last:border-0">
+      <span className="text-sm text-[var(--ff-text-2)]">{label}</span>
+      <span className={`text-sm text-right text-[var(--ff-text-1)] ${mono ? 'font-mono' : 'font-medium'}`}>
         {value ?? '—'}
       </span>
     </div>
@@ -55,7 +55,7 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
   if (!payout && loading) {
     return (
       <Modal isOpen onClose={onClose} title="Payout review" className="max-w-2xl">
-        <div className="flex items-center justify-center py-12 text-slate-400">
+        <div className="flex items-center justify-center py-12 text-[var(--ff-text-3)]">
           <Loader2 className="w-6 h-6 animate-spin" />
         </div>
       </Modal>
@@ -65,7 +65,7 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
   if (!payout) {
     return (
       <Modal isOpen onClose={onClose} title="Payout review" className="max-w-2xl">
-        <p className="py-10 text-center text-slate-400 dark:text-slate-500">Failed to load payout.</p>
+        <p className="py-10 text-center text-[var(--ff-text-3)]">Failed to load payout.</p>
       </Modal>
     );
   }
@@ -107,7 +107,7 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
         text: 'This payee tripped high-risk fraud signals. Releasing the funds is irreversible.',
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#e11d48',
+        confirmButtonColor: 'var(--ff-loss-fill)',
         confirmButtonText: 'Yes, approve',
         cancelButtonText: 'Cancel',
       });
@@ -147,25 +147,25 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
           {/* Amount + payee + status */}
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white">{formatUsd(payout.amount)}</p>
-              <p className="text-sm text-slate-700 dark:text-slate-300 mt-1">{payout.userName}</p>
-              <p className="text-xs text-slate-400">{payout.userEmail}</p>
+              <p className="text-2xl font-bold text-[var(--ff-text-1)]">{formatUsd(payout.amount)}</p>
+              <p className="text-sm text-[var(--ff-text-1)] mt-1">{payout.userName}</p>
+              <p className="text-xs text-[var(--ff-text-3)]">{payout.userEmail}</p>
             </div>
             <RiskBadge level={payout.riskLevel} score={payout.riskScore} />
           </div>
 
           {/* Bank snapshot */}
-          <div className="rounded-xl border border-slate-100 dark:border-neutral-800 p-4">
+          <div className="rounded-xl border border-[var(--ff-border)] p-4">
             <div className="flex items-center justify-between mb-2">
-              <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-slate-400" /> Bank account
+              <h4 className="text-sm font-semibold text-[var(--ff-text-1)] flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[var(--ff-text-3)]" /> Bank account
               </h4>
               {payout.bankVerified ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]">
                   <BadgeCheck className="w-3 h-3" /> Verified
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100/70 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]">
                   Unverified
                 </span>
               )}
@@ -179,12 +179,12 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
           {/* Fraud assessment */}
           <div className={`rounded-xl border p-4 ${
             payout.riskLevel === 'high'
-              ? 'border-rose-200 dark:border-rose-900/50'
-              : 'border-slate-100 dark:border-neutral-800'
+              ? 'border-[var(--ff-border)]'
+              : 'border-[var(--ff-border)]'
           }`}>
             <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-slate-400" /> Fraud assessment
+              <h4 className="text-sm font-semibold text-[var(--ff-text-1)] flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[var(--ff-text-3)]" /> Fraud assessment
               </h4>
               <span className={`text-xs font-semibold ${riskConfig.class.split(' ').find((c) => c.startsWith('text-'))}`}>
                 Score {payout.riskScore ?? '—'} / 100
@@ -194,24 +194,24 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
               <ul className="space-y-2">
                 {payout.riskFlags.map((flag) => (
                   <li key={flag.code} className="flex items-start gap-2 text-sm">
-                    <AlertTriangle className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
+                    <AlertTriangle className="w-4 h-4 text-[var(--ff-star)] mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-slate-700 dark:text-slate-200">
-                        <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">{flag.code}</span>
-                        <span className="ml-2 text-xs text-slate-400">+{flag.weight}</span>
+                      <p className="text-[var(--ff-text-1)]">
+                        <span className="font-mono text-xs font-semibold text-[var(--ff-text-2)]">{flag.code}</span>
+                        <span className="ml-2 text-xs text-[var(--ff-text-3)]">+{flag.weight}</span>
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{flag.detail}</p>
+                      <p className="text-xs text-[var(--ff-text-2)]">{flag.detail}</p>
                     </div>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-slate-400 dark:text-slate-500">No fraud signals fired.</p>
+              <p className="text-sm text-[var(--ff-text-3)]">No fraud signals fired.</p>
             )}
           </div>
 
           {/* Timeline */}
-          <div className="rounded-xl border border-slate-100 dark:border-neutral-800 p-4">
+          <div className="rounded-xl border border-[var(--ff-border)] p-4">
             <Row label="Requested" value={formatShortDateTime(payout.requestedAt)} />
             <Row label="Processed" value={payout.processedAt ? formatShortDateTime(payout.processedAt) : '—'} />
             <Row label="Processed by" value={payout.processedBy} mono />
@@ -228,7 +228,7 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Verification note (optional) — e.g. Name matches PAN"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-sm border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-[var(--ff-text-1)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--ff-focus)]"
                 />
               )}
               <div className="grid grid-cols-2 gap-3">
@@ -236,7 +236,7 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
                   <button
                     onClick={() => verifyBank(false)}
                     disabled={!!busy}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-neutral-700 disabled:opacity-50 transition-colors text-sm font-medium"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[var(--ff-sunken)] text-[var(--ff-text-1)] rounded-lg hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors text-sm font-medium"
                   >
                     {busy === 'verify' ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
                     Clear verification
@@ -245,7 +245,7 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
                   <button
                     onClick={() => verifyBank(true)}
                     disabled={!!busy}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-neutral-700 disabled:opacity-50 transition-colors text-sm font-medium"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[var(--ff-sunken)] text-[var(--ff-text-1)] rounded-lg hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors text-sm font-medium"
                   >
                     {busy === 'verify' ? <Loader2 className="w-4 h-4 animate-spin" /> : <BadgeCheck className="w-4 h-4" />}
                     Verify bank
@@ -254,7 +254,7 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
                 <button
                   onClick={reassess}
                   disabled={!!busy}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-neutral-700 disabled:opacity-50 transition-colors text-sm font-medium"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[var(--ff-sunken)] text-[var(--ff-text-1)] rounded-lg hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors text-sm font-medium"
                 >
                   {busy === 'reassess' ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
                   Reassess
@@ -265,7 +265,7 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
                 <button
                   onClick={() => setShowReject(true)}
                   disabled={!!busy}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-rose-600 text-white rounded-lg hover:bg-rose-700 disabled:opacity-50 transition-colors text-sm font-medium"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[var(--ff-loss-fill)] text-white rounded-lg hover:bg-[var(--ff-loss-fill)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors text-sm font-medium"
                 >
                   <X className="w-4 h-4" /> Reject
                 </button>
@@ -273,20 +273,20 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
                   onClick={approve}
                   disabled={!!busy || !payout.bankVerified}
                   title={!payout.bankVerified ? 'Verify the bank account before approving' : undefined}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[var(--ff-profit)] text-white rounded-lg hover:bg-[var(--ff-profit)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed transition-colors text-sm font-medium"
                 >
                   {busy === 'approve' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                   Approve
                 </button>
               </div>
               {!payout.bankVerified && (
-                <p className="text-xs text-amber-600 dark:text-amber-400 text-center">
+                <p className="text-xs text-[var(--ff-on-warning-soft)] text-center">
                   The bank account must be verified before this payout can be approved.
                 </p>
               )}
             </div>
           ) : (
-            <p className="text-sm text-center text-slate-400 dark:text-slate-500">
+            <p className="text-sm text-center text-[var(--ff-text-3)]">
               This payout is <span className="font-semibold">{payout.status}</span> and can no longer be actioned.
             </p>
           )}

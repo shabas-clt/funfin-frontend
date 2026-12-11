@@ -10,8 +10,9 @@ import Swal from 'sweetalert2';
 import { formatShortDate, parseServerDate } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import PageIcon from '@/components/console/PageIcon';
 
-const FILTER_OPTIONS = ['All', 'user', 'mentor'];
+const FILTER_OPTIONS = ['All', 'user', 'mentor', 'it'];
 const PAGE_SIZE = 12;
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest first' },
@@ -35,9 +36,9 @@ const graceInfo = (student) => {
 };
 
 const GRACE_TONES = {
-  slate: 'bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-slate-300',
-  amber: 'bg-amber-100/70 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  rose: 'bg-rose-100/70 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300',
+  slate: 'bg-[var(--ff-sunken)] text-[var(--ff-text-2)]',
+  amber: 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]',
+  rose: 'bg-[var(--ff-loss-soft)] text-[var(--ff-loss)]',
 };
 
 function GraceBadge({ student }) {
@@ -56,17 +57,31 @@ function RecoverButton({ student, onRecover, size }) {
       onClick={() => onRecover(student.id)}
       disabled={!info.canRecover}
       title={info.canRecover ? 'Restore account' : 'Past the 30-day restore window'}
-      className={`${size} rounded-lg bg-emerald-50 dark:bg-emerald-900/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed`}
+      className={`${size} rounded-lg bg-[var(--ff-profit-soft)] hover:bg-[var(--ff-profit-soft)] transition-colors flex items-center justify-center disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed`}
       aria-label="Recover"
     >
-      <RotateCcw className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+      <RotateCcw className="w-3.5 h-3.5 text-[var(--ff-profit)]" />
     </button>
   );
 }
 
+const roleList = (roles) => (Array.isArray(roles) ? roles.map((r) => String(r).toLowerCase()) : []);
+
+// IT testers skip ahead in course lessons in the app, to check a course's flow (switched on below).
+const isItStaff = (roles) => roleList(roles).includes('it');
+
 const primaryRole = (roles) => {
-  if (!Array.isArray(roles) || roles.length === 0) return 'user';
-  return String(roles[0]).toLowerCase();
+  const list = roleList(roles);
+  if (list.includes('it')) return 'it';
+  if (list.includes('mentor')) return 'mentor';
+  return list[0] || 'user';
+};
+
+// DESIGN.md chips: mentor = selected (primary-soft), IT tester = warning, learner = neutral.
+const roleBadgeClass = (role) => {
+  if (role === 'mentor') return 'bg-[var(--ff-primary-soft)] text-[var(--ff-on-primary-soft)]';
+  if (role === 'it') return 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]';
+  return 'bg-[var(--ff-sunken)] text-[var(--ff-text-2)]';
 };
 
 export default function StudentManagement() {
@@ -134,14 +149,32 @@ export default function StudentManagement() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, filterRole, sortBy, view]);
 
+  const [savingItRole, setSavingItRole] = useState(false);
+
+  // IT testers check a course's flow in the app without watching each lesson to the end.
+  const handleItRole = async (student, enabled) => {
+    setSavingItRole(true);
+    try {
+      const res = await api.post(`/students/${student.id}/it-role`, { enabled });
+      const updated = res.student;
+      setStudents((rows) => rows.map((row) => (row.id === updated.id ? { ...row, ...updated } : row)));
+      setSelectedStudent((current) => (current?.id === updated.id ? { ...current, ...updated } : current));
+      toast.success(enabled ? 'Test mode on: they can skip ahead in lessons' : 'Test mode off');
+    } catch (error) {
+      toast.error(typeof error === 'string' ? error : 'Could not change test mode');
+    } finally {
+      setSavingItRole(false);
+    }
+  };
+
   const handleRecover = async (id) => {
     const result = await Swal.fire({
       title: 'Recover account?',
       text: 'The user will be able to log in again.',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonColor: '#16a34a',
-      cancelButtonColor: '#64748b',
+      confirmButtonColor: 'var(--ff-primary)',
+      cancelButtonColor: 'var(--ff-text-2)',
       confirmButtonText: 'Yes, recover',
     });
     if (!result.isConfirmed) return;
@@ -160,8 +193,8 @@ export default function StudentManagement() {
       text: 'This signs them out everywhere and permanently erases their profile, posts, comments and payout bank details now. Purchase and payout records are kept without their name, for tax law. This cannot be undone.',
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#64748b',
+      confirmButtonColor: 'var(--ff-loss-fill)',
+      cancelButtonColor: 'var(--ff-text-2)',
       confirmButtonText: 'Yes, erase',
       cancelButtonText: 'Cancel',
     });
@@ -178,15 +211,15 @@ export default function StudentManagement() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-[#1e1b4b] dark:text-white">Students</h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-sm mt-1">
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Students</h1>
+          <p className="text-[var(--ff-text-2)] text-sm mt-1">
             Student accounts are created through client-side signup. Admins can review, inspect, and erase them here. Deleted accounts can be restored for 30 days.
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-slate-200 dark:border-neutral-800 p-0.5 bg-slate-50 dark:bg-neutral-900 self-start">
+        <div className="inline-flex rounded-lg border border-[var(--ff-border)] p-0.5 bg-[var(--ff-sunken)] self-start">
           {['active', 'archived'].map((v) => (
             <button
               key={v}
@@ -194,8 +227,8 @@ export default function StudentManagement() {
               onClick={() => setView(v)}
               className={`px-3.5 py-1.5 rounded-md text-sm font-medium capitalize transition-colors ${
                 view === v
-                  ? 'bg-white dark:bg-neutral-950 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                  ? 'bg-[var(--ff-surface)] text-[var(--ff-link)] shadow-sm'
+                  : 'text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)]'
               }`}
             >
               {v}
@@ -204,27 +237,27 @@ export default function StudentManagement() {
         </div>
       </div>
 
-      <Card className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl overflow-hidden pb-4">
+      <Card className="border-0 ff-card rounded-2xl overflow-hidden pb-4">
         <CardContent className="p-0">
           <div className="p-4 sm:p-5 flex flex-col md:flex-row md:justify-between md:items-center gap-3">
             <div className="relative w-full md:w-[340px]">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />
               <input
                 type="text"
                 placeholder="Search by name or email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 text-[13px] bg-[#f8fafc] dark:bg-neutral-900 border border-transparent dark:border-neutral-800 focus:border-slate-200 dark:focus:border-neutral-700 focus:bg-white dark:focus:bg-neutral-950 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-100 dark:focus:ring-neutral-800 transition-all placeholder:text-slate-400 dark:text-slate-300"
+                className="w-full pl-10 pr-4 py-2.5 text-[13px] bg-[var(--ff-surface)] border border-transparent focus:border-[var(--ff-border)] focus:bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--ff-border)] transition-all placeholder:text-[var(--ff-text-3)]"
               />
             </div>
             <div className="flex items-center gap-3 w-full md:w-auto">
               <FilterDropdown options={FILTER_OPTIONS} value={filterRole} onChange={setFilterRole} />
               <div className="relative">
-                <ArrowUpDown className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <ArrowUpDown className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm text-slate-700 dark:text-slate-200"
+                  className="h-9 pl-8 pr-3 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm text-[var(--ff-text-1)]"
                 >
                   {SORT_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -238,20 +271,18 @@ export default function StudentManagement() {
             {showSkeleton ? (
               <div className="space-y-2">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="h-20 bg-slate-100 dark:bg-neutral-900 rounded-xl animate-pulse" />
+                  <div key={i} className="h-20 bg-[var(--ff-sunken)] rounded-xl animate-pulse" />
                 ))}
               </div>
             ) : students.length === 0 ? (
-              <p className="p-6 text-center text-slate-400 dark:text-slate-500 text-sm">No students found</p>
+              <p className="p-6 text-center text-[var(--ff-text-3)] text-sm">No students found</p>
             ) : students.map((student) => {
               const role = primaryRole(student.roles);
-              const roleClass = role === 'mentor'
-                ? 'bg-indigo-100/70 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-400'
-                : 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400';
+              const roleClass = roleBadgeClass(role);
               return (
                 <div
                   key={student.id}
-                  className="rounded-xl border border-slate-100 dark:border-neutral-800 p-3 flex items-center gap-3"
+                  className="rounded-xl border border-[var(--ff-border)] p-3 flex items-center gap-3"
                 >
                   <img
                     src={`https://ui-avatars.com/api/?name=${encodeURIComponent(student.fullName || 'User')}&background=6366f1&color=fff&rounded=true`}
@@ -259,33 +290,33 @@ export default function StudentManagement() {
                     className="w-10 h-10 rounded-full shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                    <p className="font-semibold text-[var(--ff-text-1)] truncate">
                       {student.fullName || 'Unknown User'}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{student.email || '-'}</p>
+                    <p className="text-xs text-[var(--ff-text-2)] truncate">{student.email || '-'}</p>
                     <div className="flex items-center gap-2 mt-1.5">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${roleClass}`}>{role}</span>
-                      <span className="text-[10px] text-slate-400">{formatShortDate(student.createdAt)}</span>
+                      <span className="text-[10px] text-[var(--ff-text-3)]">{formatShortDate(student.createdAt)}</span>
                       {isArchived && <GraceBadge student={student} />}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       onClick={() => setSelectedStudent(student)}
-                      className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 flex items-center justify-center"
+                      className="w-8 h-8 rounded-lg bg-[var(--ff-primary-soft)] flex items-center justify-center"
                       aria-label="View"
                     >
-                      <Eye className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                      <Eye className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                     </button>
                     {isArchived ? (
                       <RecoverButton student={student} onRecover={handleRecover} size="w-8 h-8" />
                     ) : (
                       <button
                         onClick={() => handleDelete(student.id)}
-                        className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/40 flex items-center justify-center"
+                        className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center"
                         aria-label="Delete"
                       >
-                        <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                        <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                       </button>
                     )}
                   </div>
@@ -297,31 +328,29 @@ export default function StudentManagement() {
           <div className="hidden md:block overflow-x-auto px-2">
             <table className="w-full text-[13px] text-left whitespace-nowrap">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-neutral-800">
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Name</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Email</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400 hidden lg:table-cell">Country</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Role</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400 hidden lg:table-cell">Joined</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400 text-right">Action</th>
+                <tr className="border-b border-[var(--ff-border)]">
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Name</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Email</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] hidden lg:table-cell font-medium">Country</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Role</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] hidden lg:table-cell font-medium">Joined</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] text-right font-medium">Action</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y divide-slate-50 dark:divide-neutral-800/70 text-slate-600 dark:text-slate-300 font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+              <tbody className={`divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton ? (
                   <TableSkeleton rows={6} cols={6} />
                 ) : students.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="p-10 text-center text-slate-400 dark:text-slate-500">No students found</td>
+                    <td colSpan="6" className="p-10 text-center text-[var(--ff-text-3)]">No students found</td>
                   </tr>
                 ) : students.map((student) => {
                   const role = primaryRole(student.roles);
-                  const roleClass = role === 'mentor'
-                    ? 'bg-indigo-100/70 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-400'
-                    : 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400';
+                  const roleClass = roleBadgeClass(role);
 
                   return (
-                    <tr key={student.id} className="hover:bg-slate-50/80 dark:hover:bg-neutral-900/70 group transition-colors">
-                      <td className="px-5 py-3.5">
+                    <tr key={student.id} className="hover:bg-[var(--ff-hover)] group transition-colors">
+                      <td className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
                           <img
                             src={`https://ui-avatars.com/api/?name=${encodeURIComponent(student.fullName || 'User')}&background=6366f1&color=fff&rounded=true`}
@@ -329,36 +358,36 @@ export default function StudentManagement() {
                             className="w-9 h-9 rounded-full shadow-sm"
                           />
                           <div>
-                            <p className="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">{student.fullName || 'Unknown User'}</p>
-                            <p className="text-[11px] text-slate-400 font-normal">#{student.id}</p>
+                            <p className="font-semibold text-[var(--ff-text-1)] group-hover:text-[var(--ff-link)] transition-colors">{student.fullName || 'Unknown User'}</p>
+                            <p className="text-[11px] text-[var(--ff-text-3)] font-normal">#{student.id}</p>
                             {isArchived && <div className="mt-1"><GraceBadge student={student} /></div>}
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-slate-500 dark:text-slate-400">{student.email || '-'}</td>
-                      <td className="px-5 py-3.5 hidden lg:table-cell">{student.country || '-'}</td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-2.5 text-[var(--ff-text-2)]">{student.email || '-'}</td>
+                      <td className="px-4 py-2.5 hidden lg:table-cell">{student.country || '-'}</td>
+                      <td className="px-4 py-2.5">
                         <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${roleClass}`}>{role}</span>
                       </td>
-                      <td className="px-5 py-3.5 hidden lg:table-cell">{formatShortDate(student.createdAt)}</td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-4 py-2.5 hidden lg:table-cell">{formatShortDate(student.createdAt)}</td>
+                      <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => setSelectedStudent(student)}
-                            className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors flex items-center justify-center"
+                            className="w-7 h-7 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center"
                             aria-label="View"
                           >
-                            <Eye className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                            <Eye className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                           </button>
                           {isArchived ? (
                             <RecoverButton student={student} onRecover={handleRecover} size="w-7 h-7" />
                           ) : (
                             <button
                               onClick={() => handleDelete(student.id)}
-                              className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-900/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors flex items-center justify-center"
+                              className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center"
                               aria-label="Delete"
                             >
-                              <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                              <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                             </button>
                           )}
                         </div>
@@ -372,7 +401,7 @@ export default function StudentManagement() {
 
           {!showSkeleton && total > PAGE_SIZE && (
             <div className="px-5 pt-2 flex items-center justify-between">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[var(--ff-text-2)]">
                 Showing {skip + 1}-{Math.min(skip + PAGE_SIZE, total)} of {total}
               </p>
               <div className="flex items-center gap-2">
@@ -380,16 +409,16 @@ export default function StudentManagement() {
                   type="button"
                   disabled={skip <= 0 || isLoading}
                   onClick={() => fetchStudents(Math.max(0, skip - PAGE_SIZE))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-neutral-700 text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
-                <span className="text-xs text-slate-500 dark:text-slate-400">{Math.floor(skip / PAGE_SIZE) + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
+                <span className="text-xs text-[var(--ff-text-2)]">{Math.floor(skip / PAGE_SIZE) + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
                 <button
                   type="button"
                   disabled={skip + PAGE_SIZE >= total || isLoading}
                   onClick={() => fetchStudents(skip + PAGE_SIZE)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-neutral-700 text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -408,6 +437,30 @@ export default function StudentManagement() {
           <p><span className="font-semibold">Role:</span> {primaryRole(selectedStudent?.roles)}</p>
           <p><span className="font-semibold">Joined:</span> {formatShortDate(selectedStudent?.createdAt)}</p>
           <p><span className="font-semibold">User ID:</span> <span className="font-mono text-xs">{selectedStudent?.id || '-'}</span></p>
+          {selectedStudent && !selectedStudent.isArchived && (
+            <div className="mt-4 flex items-start justify-between gap-4 border-t border-[var(--ff-divider)] pt-4">
+              <div>
+                <p className="font-semibold text-[var(--ff-text-1)]">Course test mode (IT tester)</p>
+                <p className="mt-0.5 text-xs text-[var(--ff-text-2)]">
+                  Lets this account skip ahead in course lessons in the app, to check a course's flow without watching
+                  each lesson to the end. Takes effect the next time they open a course.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isItStaff(selectedStudent.roles)}
+                aria-label="Course test mode"
+                disabled={savingItRole}
+                onClick={() => handleItRole(selectedStudent, !isItStaff(selectedStudent.roles))}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:bg-[var(--ff-disabled-fill)] ${
+                  isItStaff(selectedStudent.roles) ? 'bg-[var(--ff-primary)]' : 'bg-[var(--ff-border-strong)]'
+                }`}
+              >
+                <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${isItStaff(selectedStudent.roles) ? 'translate-x-5' : 'translate-x-0.5'}`} />
+              </button>
+            </div>
+          )}
         </div>
       </Modal>
     </div>

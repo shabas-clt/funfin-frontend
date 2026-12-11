@@ -6,11 +6,12 @@ import { clientApi } from '@/api/axios';
 import { useAuth } from '../../../context/AuthContext';
 import LeaderboardTable from '../../../components/admin/leaderboards/LeaderboardTable';
 import { useCachedState } from '@/lib/pageCache';
+import PageIcon from '@/components/console/PageIcon';
 
 function BoardSkeleton() {
   return (
-    <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-100 dark:border-neutral-800">
+    <div className="ff-card rounded-2xl overflow-hidden">
+      <div className="px-6 py-4 border-b border-[var(--ff-border)]">
         <Skeleton className="h-6 w-48" />
         <Skeleton className="h-4 w-32 mt-2" />
       </div>
@@ -105,16 +106,16 @@ export default function LeaderboardsPreview() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-[#1e1b4b] dark:text-white">Leaderboards Preview</h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-sm mt-1">View all-time leaderboards for coins and win rates</p>
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Leaderboards Preview</h1>
+          <p className="text-[var(--ff-text-2)] text-sm mt-1">View all-time leaderboards for coins and win rates</p>
         </div>
         <button
           onClick={handleRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors text-sm font-medium"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--ff-primary)] text-white rounded-lg hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors text-sm font-medium"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -144,9 +145,9 @@ export default function LeaderboardsPreview() {
         )}
       </div>
 
-      <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-2xl p-5">
-        <h3 className="text-sm font-semibold text-indigo-900 dark:text-indigo-100 mb-2">Calculation Methods</h3>
-        <div className="text-sm text-indigo-700 dark:text-indigo-300 space-y-1">
+      <div className="bg-[var(--ff-primary-soft)] border border-[var(--ff-border)] rounded-2xl p-5">
+        <h3 className="text-sm font-semibold text-[var(--ff-link)] mb-2">Calculation Methods</h3>
+        <div className="text-sm text-[var(--ff-link)] space-y-1">
           <p><strong>Coins Leaderboard:</strong> Total coins earned across all activities</p>
           <p><strong>Simulation Trading Leaderboard:</strong> Ranked by total profit/loss in the current week. Win rate = (Profitable trades ÷ Total trades) × 100</p>
         </div>

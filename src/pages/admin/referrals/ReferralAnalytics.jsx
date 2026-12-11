@@ -8,6 +8,7 @@ import { useCachedState } from '@/lib/pageCache';
 import { useAuth } from '../../../context/AuthContext';
 import StatsCards from '../../../components/admin/referrals/StatsCards';
 import StatusPieChart from '../../../components/admin/referrals/StatusPieChart';
+import PageIcon from '@/components/console/PageIcon';
 
 export default function ReferralAnalytics() {
   const { isAuthenticated } = useAuth();
@@ -43,16 +44,16 @@ export default function ReferralAnalytics() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-[#1e1b4b] dark:text-white">Referral Analytics</h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-sm mt-1">View referral system performance and statistics</p>
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Referral Analytics</h1>
+          <p className="text-[var(--ff-text-2)] text-sm mt-1">View referral system performance and statistics</p>
         </div>
         <button
           onClick={handleRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors text-sm font-medium"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--ff-primary)] text-white rounded-lg hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors text-sm font-medium"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -63,7 +64,7 @@ export default function ReferralAnalytics() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {Array.from({ length: 5 }).map((_, i) => (
-              <Card key={i} className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl">
+              <Card key={i} className="border-0 bg-[var(--ff-surface)] rounded-2xl">
                 <CardContent className="p-5 space-y-4">
                   <Skeleton className="h-3.5 w-28" />
                   <div className="flex items-center gap-4">
@@ -74,7 +75,7 @@ export default function ReferralAnalytics() {
               </Card>
             ))}
           </div>
-          <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] p-6">
+          <div className="ff-card rounded-2xl p-6">
             <Skeleton className="h-6 w-48 mb-4" />
             <Skeleton className="h-64 w-full rounded-lg" />
           </div>
@@ -85,8 +86,8 @@ export default function ReferralAnalytics() {
           <StatusPieChart analytics={analytics} />
         </div>
       ) : (
-        <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] p-12 text-center">
-          <p className="text-slate-400 dark:text-slate-500">Failed to load analytics</p>
+        <div className="ff-card rounded-2xl p-12 text-center">
+          <p className="text-[var(--ff-text-3)]">Failed to load analytics</p>
         </div>
       )}
     </div>

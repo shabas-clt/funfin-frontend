@@ -62,16 +62,16 @@ function CreateForm({ badges, titles, metrics, onCreated }) {
   };
 
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
+        <h3 className="text-sm font-semibold text-[var(--ff-text-1)] mb-3">
           New achievement rule
         </h3>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Achievement Type */}
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
                 Achievement type *
               </label>
               <select
@@ -80,7 +80,7 @@ function CreateForm({ badges, titles, metrics, onCreated }) {
                   setAchievementType(e.target.value);
                   setAchievementId('');
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
               >
                 <option value="badge">Badge</option>
                 <option value="title">Title</option>
@@ -89,13 +89,13 @@ function CreateForm({ badges, titles, metrics, onCreated }) {
 
             {/* Achievement Selection */}
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
                 {achievementType === 'badge' ? 'Badge' : 'Title'} *
               </label>
               <select
                 value={achievementId}
                 onChange={(e) => setAchievementId(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
               >
                 <option value="">Select {achievementType}</option>
                 {achievements.map((item) => (
@@ -108,13 +108,13 @@ function CreateForm({ badges, titles, metrics, onCreated }) {
 
             {/* Metric */}
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
                 Metric *
               </label>
               <select
                 value={metricName}
                 onChange={(e) => setMetricName(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
               >
                 <option value="">Select metric</option>
                 {metrics.map((m) => (
@@ -127,13 +127,13 @@ function CreateForm({ badges, titles, metrics, onCreated }) {
 
             {/* Operator */}
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
                 Operator *
               </label>
               <select
                 value={operator}
                 onChange={(e) => setOperator(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
               >
                 {OPERATORS.map((op) => (
                   <option key={op.value} value={op.value}>
@@ -145,7 +145,7 @@ function CreateForm({ badges, titles, metrics, onCreated }) {
 
             {/* Target Value */}
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
                 Target value *
               </label>
               <input
@@ -153,13 +153,13 @@ function CreateForm({ badges, titles, metrics, onCreated }) {
                 value={targetValue}
                 onChange={(e) => setTargetValue(e.target.value)}
                 placeholder="e.g., 7"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
               />
             </div>
 
             {/* Reward Coins */}
             <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
                 Reward coins
               </label>
               <input
@@ -167,14 +167,14 @@ function CreateForm({ badges, titles, metrics, onCreated }) {
                 value={rewardCoins}
                 onChange={(e) => setRewardCoins(e.target.value)}
                 placeholder="0"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
               />
             </div>
           </div>
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+              <label className="inline-flex items-center gap-2 text-sm text-[var(--ff-text-1)]">
                 <input
                   type="checkbox"
                   checked={isActive}
@@ -182,7 +182,7 @@ function CreateForm({ badges, titles, metrics, onCreated }) {
                 />
                 Active
               </label>
-              <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+              <label className="inline-flex items-center gap-2 text-sm text-[var(--ff-text-1)]">
                 <input
                   type="checkbox"
                   checked={autoAward}
@@ -194,7 +194,7 @@ function CreateForm({ badges, titles, metrics, onCreated }) {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] text-white text-sm font-medium"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -249,15 +249,15 @@ function EditCard({ rule, badges, titles, metrics, onSaved, onCancel }) {
   };
 
   return (
-    <div className="p-4 border rounded-xl border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/20 space-y-3">
+    <div className="p-4 border rounded-xl border-[var(--ff-border)] bg-[var(--ff-primary-soft)] space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           {rule.achievementType === 'badge' ? (
-            <Award className="w-4 h-4 text-amber-500" />
+            <Award className="w-4 h-4 text-[var(--ff-star)]" />
           ) : (
-            <Crown className="w-4 h-4 text-purple-500" />
+            <Crown className="w-4 h-4 text-[var(--ff-link)]" />
           )}
-          <span className="text-sm font-semibold text-slate-900 dark:text-white">
+          <span className="text-sm font-semibold text-[var(--ff-text-1)]">
             {rule.achievementName}
           </span>
         </div>
@@ -265,13 +265,13 @@ function EditCard({ rule, badges, titles, metrics, onSaved, onCancel }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+          <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
             Metric
           </label>
           <select
             value={metricName}
             onChange={(e) => setMetricName(e.target.value)}
-            className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+            className="w-full px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
           >
             {metrics.map((m) => (
               <option key={m.name} value={m.name}>
@@ -282,13 +282,13 @@ function EditCard({ rule, badges, titles, metrics, onSaved, onCancel }) {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+          <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
             Operator
           </label>
           <select
             value={operator}
             onChange={(e) => setOperator(e.target.value)}
-            className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+            className="w-full px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
           >
             {OPERATORS.map((op) => (
               <option key={op.value} value={op.value}>
@@ -299,36 +299,36 @@ function EditCard({ rule, badges, titles, metrics, onSaved, onCancel }) {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+          <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
             Target value
           </label>
           <input
             type="number"
             value={targetValue}
             onChange={(e) => setTargetValue(e.target.value)}
-            className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+            className="w-full px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+          <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
             Reward coins
           </label>
           <input
             type="number"
             value={rewardCoins}
             onChange={(e) => setRewardCoins(e.target.value)}
-            className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+            className="w-full px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
           />
         </div>
       </div>
 
       <div className="flex items-center gap-4">
-        <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <label className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-2)]">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
           Active
         </label>
-        <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <label className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-2)]">
           <input type="checkbox" checked={autoAward} onChange={(e) => setAutoAward(e.target.checked)} />
           Auto-award
         </label>
@@ -338,7 +338,7 @@ function EditCard({ rule, badges, titles, metrics, onSaved, onCancel }) {
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-300 text-xs"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ff-sunken)] text-[var(--ff-text-2)] text-xs"
         >
           <X className="w-3 h-3" /> Cancel
         </button>
@@ -346,7 +346,7 @@ function EditCard({ rule, badges, titles, metrics, onSaved, onCancel }) {
           type="button"
           onClick={submit}
           disabled={saving}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-xs"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white text-xs"
         >
           {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
           Save
@@ -375,55 +375,55 @@ function RuleCard({ rule, onEdit, onDelete }) {
   };
 
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4 space-y-3">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             {rule.achievementType === 'badge' ? (
-              <Award className="w-5 h-5 text-amber-500 flex-shrink-0" />
+              <Award className="w-5 h-5 text-[var(--ff-star)] flex-shrink-0" />
             ) : (
-              <Crown className="w-5 h-5 text-purple-500 flex-shrink-0" />
+              <Crown className="w-5 h-5 text-[var(--ff-link)] flex-shrink-0" />
             )}
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+              <div className="text-sm font-semibold text-[var(--ff-text-1)] truncate">
                 {rule.achievementName}
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-[11px] text-[var(--ff-text-2)]">
                 {rule.achievementType === 'badge' ? 'Badge' : 'Title'}
               </div>
             </div>
           </div>
           <div className="flex items-center gap-1">
             {rule.isActive ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]">
                 Active
               </span>
             ) : (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-500 dark:bg-neutral-800 dark:text-slate-400">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--ff-sunken)] text-[var(--ff-text-2)]">
                 Inactive
               </span>
             )}
           </div>
         </div>
 
-        <div className="bg-slate-50 dark:bg-neutral-900 rounded-lg p-3 space-y-1.5">
+        <div className="bg-[var(--ff-sunken)] rounded-lg p-3 space-y-1.5">
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-500 dark:text-slate-400">Condition:</span>
-            <code className="px-2 py-0.5 rounded bg-white dark:bg-black border border-slate-200 dark:border-neutral-700 text-slate-900 dark:text-white font-mono">
+            <span className="text-[var(--ff-text-2)]">Condition:</span>
+            <code className="px-2 py-0.5 rounded bg-[var(--ff-surface)] border border-[var(--ff-border)] text-[var(--ff-text-1)] font-mono">
               {rule.metricName} {rule.operator} {rule.targetValue}
             </code>
           </div>
           {rule.rewardCoins > 0 && (
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500 dark:text-slate-400">Reward:</span>
-              <span className="text-amber-600 dark:text-amber-400 font-semibold">
+              <span className="text-[var(--ff-text-2)]">Reward:</span>
+              <span className="text-[var(--ff-on-warning-soft)] font-semibold">
                 {rule.rewardCoins} coins
               </span>
             </div>
           )}
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-500 dark:text-slate-400">Auto-award:</span>
-            <span className={rule.autoAward ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}>
+            <span className="text-[var(--ff-text-2)]">Auto-award:</span>
+            <span className={rule.autoAward ? 'text-[var(--ff-profit)]' : 'text-[var(--ff-text-2)]'}>
               {rule.autoAward ? 'Yes' : 'No'}
             </span>
           </div>
@@ -433,7 +433,7 @@ function RuleCard({ rule, onEdit, onDelete }) {
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+            className="inline-flex items-center gap-1 text-xs text-[var(--ff-link)] hover:underline"
           >
             <Edit2 className="w-3 h-3" /> Edit
           </button>
@@ -441,7 +441,7 @@ function RuleCard({ rule, onEdit, onDelete }) {
             type="button"
             onClick={handleDelete}
             disabled={deleting}
-            className="inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400 hover:underline disabled:opacity-50"
+            className="inline-flex items-center gap-1 text-xs text-[var(--ff-loss)] hover:underline disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
           >
             {deleting ? (
               <Loader2 className="w-3 h-3 animate-spin" />
@@ -495,20 +495,20 @@ export default function AchievementRulesTab() {
 
   if (showSkeleton) {
     return (
-      <div className="p-8 text-center text-sm text-slate-500">
+      <div className="p-8 text-center text-sm text-[var(--ff-text-2)]">
         <Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Loading achievement rules…
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+    <div className="space-y-3">
+      <div className="bg-[var(--ff-primary-soft)] border border-[var(--ff-border)] rounded-lg p-4">
         <div className="flex items-start gap-3">
-          <Zap className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
-          <div className="text-sm text-blue-900 dark:text-blue-100">
+          <Zap className="w-5 h-5 text-[var(--ff-link)] flex-shrink-0 mt-0.5" />
+          <div className="text-sm text-[var(--ff-link)]">
             <p className="font-semibold mb-1">Achievement Rules</p>
-            <p className="text-blue-700 dark:text-blue-300">
+            <p className="text-[var(--ff-link)]">
               Define conditions for automatically awarding badges and titles to users. Rules are
               evaluated in real-time when users perform actions like check-ins, completing missions,
               or winning predictions.
@@ -525,8 +525,8 @@ export default function AchievementRulesTab() {
       />
 
       {rules.length === 0 ? (
-        <Card className={`bg-white dark:bg-black border border-slate-100 dark:border-neutral-800 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-          <CardContent className="p-8 text-center text-sm text-slate-500">
+        <Card className={`bg-[var(--ff-surface)] border border-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+          <CardContent className="p-8 text-center text-sm text-[var(--ff-text-2)]">
             <Zap className="w-8 h-8 inline mb-2 opacity-50" />
             <p>No achievement rules yet. Create one above to get started.</p>
           </CardContent>

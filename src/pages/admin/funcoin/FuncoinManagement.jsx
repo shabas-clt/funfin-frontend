@@ -5,6 +5,7 @@ import CategoriesTab from './tabs/CategoriesTab';
 import TransactionsTab from './tabs/TransactionsTab';
 import PurchasesTab from './tabs/PurchasesTab';
 import PacksTab from './tabs/PacksTab';
+import PageIcon from '@/components/console/PageIcon';
 
 // Tabs are rendered in place (no route params) because most admins will
 // flip between pricing / transactions / purchases while investigating a
@@ -24,18 +25,18 @@ export default function FuncoinManagement() {
   const [tab, setTab] = useCachedState('funcoin:tab', 'pricing');
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div>
-        <h1 className="text-xl md:text-2xl font-semibold text-slate-900 dark:text-white">
+        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
           FunCoin
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+        <p className="text-sm text-[var(--ff-text-2)] mt-1">
           Set the INR price, manage earn/spend categories, review the ledger,
           and audit Razorpay-backed purchases.
         </p>
       </div>
 
-      <div className="border-b border-slate-200 dark:border-neutral-800">
+      <div className="border-b border-[var(--ff-border)]">
         <nav className="flex gap-1 overflow-x-auto -mb-px" role="tablist" aria-label="FunCoin admin sections">
           {TABS.map((t) => {
             const Icon = t.icon;
@@ -49,8 +50,8 @@ export default function FuncoinManagement() {
                 onClick={() => setTab(t.id)}
                 className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
                   active
-                    ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
-                    : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                    ? 'border-[var(--ff-primary)] text-[var(--ff-link)]'
+                    : 'border-transparent text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)]'
                 }`}
               >
                 <Icon className="w-4 h-4" />

@@ -27,12 +27,12 @@ function TierRow({ tier, onChange, onRemove, share }) {
   const set = (patch) => onChange({ ...tier, ...patch });
 
   return (
-    <tr className="hover:bg-slate-50 dark:hover:bg-neutral-900/60">
+    <tr className="hover:bg-[var(--ff-hover)]">
       <td className="px-3 py-2.5">
         <select
           value={tier.rewardType}
           onChange={(e) => set({ rewardType: e.target.value })}
-          className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+          className="w-full px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
         >
           {REWARD_TYPES.map((t) => (
             <option key={t.value} value={t.value}>
@@ -48,7 +48,7 @@ function TierRow({ tier, onChange, onRemove, share }) {
           value={tier.coins}
           onChange={(e) => set({ coins: Number(e.target.value) || 0 })}
           disabled={PAYS_NO_COINS.has(tier.rewardType)}
-          className="w-24 px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm disabled:opacity-50"
+          className="w-24 px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
         />
       </td>
       <td className="px-3 py-2.5">
@@ -59,7 +59,7 @@ function TierRow({ tier, onChange, onRemove, share }) {
           onChange={(e) => set({ minCoins: e.target.value === '' ? null : Number(e.target.value) })}
           disabled={tier.rewardType !== 'mystery_box'}
           placeholder="—"
-          className="w-20 px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm disabled:opacity-50"
+          className="w-20 px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
         />
       </td>
       <td className="px-3 py-2.5">
@@ -70,7 +70,7 @@ function TierRow({ tier, onChange, onRemove, share }) {
           onChange={(e) => set({ maxCoins: e.target.value === '' ? null : Number(e.target.value) })}
           disabled={tier.rewardType !== 'mystery_box'}
           placeholder="—"
-          className="w-20 px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm disabled:opacity-50"
+          className="w-20 px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
         />
       </td>
       <td className="px-3 py-2.5">
@@ -82,7 +82,7 @@ function TierRow({ tier, onChange, onRemove, share }) {
           onChange={(e) => set({ multiplier: e.target.value === '' ? null : Number(e.target.value) })}
           disabled={tier.rewardType !== 'multiplier'}
           placeholder="—"
-          className="w-20 px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm disabled:opacity-50"
+          className="w-20 px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
         />
       </td>
       <td className="px-3 py-2.5">
@@ -95,7 +95,7 @@ function TierRow({ tier, onChange, onRemove, share }) {
           }
           disabled={tier.rewardType !== 'try_again'}
           placeholder="—"
-          className="w-20 px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm disabled:opacity-50"
+          className="w-20 px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
         />
       </td>
       <td className="px-3 py-2.5">
@@ -104,22 +104,22 @@ function TierRow({ tier, onChange, onRemove, share }) {
           min={1}
           value={tier.weight}
           onChange={(e) => set({ weight: Number(e.target.value) || 1 })}
-          className="w-20 px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+          className="w-20 px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
         />
       </td>
       <td className="px-3 py-2.5 whitespace-nowrap">
         <span
           className={
             tier.isActive
-              ? 'text-sm font-medium text-slate-900 dark:text-white'
-              : 'text-sm text-slate-400 dark:text-slate-600'
+              ? 'text-sm font-medium text-[var(--ff-text-1)]'
+              : 'text-sm text-[var(--ff-text-3)]'
           }
         >
           {tier.isActive ? share : '—'}
         </span>
       </td>
       <td className="px-3 py-2.5">
-        <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <label className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-2)]">
           <input
             type="checkbox"
             checked={tier.isActive}
@@ -132,7 +132,7 @@ function TierRow({ tier, onChange, onRemove, share }) {
         <button
           type="button"
           onClick={onRemove}
-          className="inline-flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 hover:underline"
+          className="inline-flex items-center gap-1 text-xs text-[var(--ff-loss)] hover:underline"
         >
           <Trash className="w-3 h-3" /> Remove
         </button>
@@ -254,11 +254,11 @@ export default function SpinConfigTab() {
   };
 
   return (
-    <div className="space-y-4">
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <div className="space-y-3">
+      <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-4 flex flex-col md:flex-row items-start md:items-center gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
               Daily limit per user
             </label>
             <input
@@ -269,11 +269,11 @@ export default function SpinConfigTab() {
                 markDirty();
                 setDailyLimit(Number(e.target.value) || 1);
               }}
-              className="w-32 px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-32 px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
               Max extra spins per day
             </label>
             <input
@@ -284,20 +284,20 @@ export default function SpinConfigTab() {
                 markDirty();
                 setMaxExtraSpinsPerDay(Number(e.target.value) || 0);
               }}
-              className="w-32 px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-32 px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+            <p className="text-[11px] text-[var(--ff-text-3)] mt-1">
               0 disables “try again”.
             </p>
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 md:ml-auto">
-            Active weight total: <span className="font-semibold text-slate-900 dark:text-white">{formatNumber(totalWeight)}</span>
+          <div className="text-xs text-[var(--ff-text-2)] md:ml-auto">
+            Active weight total: <span className="font-semibold text-[var(--ff-text-1)]">{formatNumber(totalWeight)}</span>
           </div>
           <button
             type="button"
             onClick={onSave}
             disabled={saving || loading}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] text-white text-sm font-medium"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Save config
@@ -305,19 +305,19 @@ export default function SpinConfigTab() {
         </CardContent>
       </Card>
 
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-0">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-neutral-800">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--ff-border)]">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Reward tiers</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">Reward tiers</h3>
+              <p className="text-xs text-[var(--ff-text-2)] mt-0.5">
                 Probability = tier weight ÷ sum of active weights.
               </p>
             </div>
             <button
               type="button"
               onClick={addTier}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-200"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm bg-[var(--ff-sunken)] text-[var(--ff-text-1)]"
             >
               <Plus className="w-4 h-4" /> Add tier
             </button>
@@ -325,31 +325,31 @@ export default function SpinConfigTab() {
 
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
                 <tr>
-                  <th className="px-3 py-2.5 font-medium">Type</th>
-                  <th className="px-3 py-2.5 font-medium">Coins</th>
-                  <th className="px-3 py-2.5 font-medium">Min</th>
-                  <th className="px-3 py-2.5 font-medium">Max</th>
-                  <th className="px-3 py-2.5 font-medium">Multiplier</th>
-                  <th className="px-3 py-2.5 font-medium">Extra spins</th>
-                  <th className="px-3 py-2.5 font-medium">Weight</th>
-                  <th className="px-3 py-2.5 font-medium">Probability</th>
-                  <th className="px-3 py-2.5 font-medium">Status</th>
-                  <th className="px-3 py-2.5 font-medium" />
+                  <th className="px-3 py-2.5 font-medium text-xs">Type</th>
+                  <th className="px-3 py-2.5 font-medium text-xs">Coins</th>
+                  <th className="px-3 py-2.5 font-medium text-xs">Min</th>
+                  <th className="px-3 py-2.5 font-medium text-xs">Max</th>
+                  <th className="px-3 py-2.5 font-medium text-xs">Multiplier</th>
+                  <th className="px-3 py-2.5 font-medium text-xs">Extra spins</th>
+                  <th className="px-3 py-2.5 font-medium text-xs">Weight</th>
+                  <th className="px-3 py-2.5 font-medium text-xs">Probability</th>
+                  <th className="px-3 py-2.5 font-medium text-xs">Status</th>
+                  <th className="px-3 py-2.5 font-medium text-xs" />
                 </tr>
               </thead>
-              <tbody className={`divide-y divide-slate-100 dark:divide-neutral-800 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+              <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton && (
                   <tr>
-                    <td colSpan={10} className="px-4 py-6 text-center text-slate-500 text-sm">
+                    <td colSpan={10} className="px-4 py-6 text-center text-[var(--ff-text-2)] text-sm">
                       <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> Loading…
                     </td>
                   </tr>
                 )}
                 {!showSkeleton && tiers.length === 0 && (
                   <tr>
-                    <td colSpan={10} className="px-4 py-6 text-center text-slate-500 text-sm">
+                    <td colSpan={10} className="px-4 py-6 text-center text-[var(--ff-text-2)] text-sm">
                       No tiers configured. Add at least one.
                     </td>
                   </tr>

@@ -5,7 +5,7 @@
 export default function FieldError({ error }) {
   if (!error?.message) return null;
   return (
-    <p className="mt-1 text-xs text-rose-500 dark:text-rose-400">
+    <p className="mt-1 text-xs text-[var(--ff-loss)]">
       {error.message}
     </p>
   );

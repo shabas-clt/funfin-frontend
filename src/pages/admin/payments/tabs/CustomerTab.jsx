@@ -32,27 +32,27 @@ function UserSearch({ onSelect }) {
   return (
     <div className="space-y-2">
       <form onSubmit={search} className="relative">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Find a user by name, email or id, then press Enter"
           className={`${inputClass} pl-9`}
         />
-        {loading && <Loader2 className="w-4 h-4 animate-spin absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />}
+        {loading && <Loader2 className="w-4 h-4 animate-spin absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />}
       </form>
-      {results && results.length === 0 && <div className="text-sm text-slate-500">No users found.</div>}
+      {results && results.length === 0 && <div className="text-sm text-[var(--ff-text-2)]">No users found.</div>}
       {results && results.length > 1 && (
-        <ul className="divide-y divide-slate-100 dark:divide-neutral-800 border border-slate-100 dark:border-neutral-800 rounded-lg">
+        <ul className="divide-y divide-[var(--ff-border)] border border-[var(--ff-border)] rounded-lg">
           {results.map((u) => (
             <li key={u.id}>
               <button
                 type="button"
                 onClick={() => onSelect(u.id)}
-                className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-neutral-900"
+                className="w-full text-left px-3 py-2 hover:bg-[var(--ff-hover)]"
               >
-                <span className="text-sm text-slate-900 dark:text-white">{u.name}</span>
-                <span className="text-xs text-slate-500 ml-2">{u.email}</span>
+                <span className="text-sm text-[var(--ff-text-1)]">{u.name}</span>
+                <span className="text-xs text-[var(--ff-text-2)] ml-2">{u.email}</span>
               </button>
             </li>
           ))}
@@ -115,9 +115,9 @@ function GrantPanel({ user, onGranted }) {
   };
 
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card>
       <CardContent className="p-4 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ff-text-1)]">
           <Gift className="w-4 h-4" /> Grant
         </div>
         <div className="flex flex-col md:flex-row gap-3">
@@ -167,7 +167,7 @@ function GrantPanel({ user, onGranted }) {
             type="button"
             onClick={confirm}
             disabled={!summary}
-            className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
+            className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
           >
             Grant…
           </button>
@@ -182,45 +182,45 @@ function Summary({ data }) {
   const { pro } = data;
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card>
         <CardContent className="p-4">
-          <div className="text-xs text-slate-500">Wallet</div>
-          <div className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">Wallet</div>
+          <div className="text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[var(--ff-text-1)] mt-1">
             {formatNumber(data.walletBalance)}
           </div>
-          <div className="text-[11px] text-slate-400">FunCoins</div>
+          <div className="text-[11px] text-[var(--ff-text-3)]">FunCoins</div>
         </CardContent>
       </Card>
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card>
         <CardContent className="p-4">
-          <div className="text-xs text-slate-500">Pro Signals</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">Pro Signals</div>
           <div
-            className={`text-2xl font-semibold mt-1 ${
-              pro.isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
+            className={`text-[28px] font-bold leading-tight tracking-tight tabular-nums mt-1 ${
+              pro.isActive ? 'text-[var(--ff-profit)]' : 'text-[var(--ff-text-3)]'
             }`}
           >
             {pro.isActive ? 'Active' : 'Inactive'}
           </div>
-          <div className="text-[11px] text-slate-400">
+          <div className="text-[11px] text-[var(--ff-text-3)]">
             {pro.isActive ? `until ${formatShortDate(pro.endsAt)}` : 'No current pass'}
           </div>
         </CardContent>
       </Card>
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card>
         <CardContent className="p-4">
-          <div className="text-xs text-slate-500">Courses owned</div>
-          <div className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">Courses owned</div>
+          <div className="text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[var(--ff-text-1)] mt-1">
             {formatNumber(data.courses.length)}
           </div>
         </CardContent>
       </Card>
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card>
         <CardContent className="p-4">
-          <div className="text-xs text-slate-500">Paid in total</div>
-          <div className="text-2xl font-semibold text-slate-900 dark:text-white mt-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">Paid in total</div>
+          <div className="text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[var(--ff-text-1)] mt-1">
             {formatUsd(data.stats.paidUsd)}
           </div>
-          <div className="text-[11px] text-slate-400">
+          <div className="text-[11px] text-[var(--ff-text-3)]">
             {formatNumber(data.stats.purchases)} purchases · {formatNumber(data.stats.refunds)} refunded
           </div>
         </CardContent>
@@ -232,17 +232,17 @@ function Summary({ data }) {
 function AccessLists({ data }) {
   return (
     <div className="grid lg:grid-cols-2 gap-3">
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card>
         <CardContent className="p-4">
-          <div className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Courses</div>
+          <div className="text-sm font-semibold text-[var(--ff-text-1)] mb-2">Courses</div>
           {data.courses.length === 0 ? (
-            <div className="text-sm text-slate-500">No courses.</div>
+            <div className="text-sm text-[var(--ff-text-2)]">No courses.</div>
           ) : (
-            <ul className="text-sm divide-y divide-slate-100 dark:divide-neutral-800">
+            <ul className="text-sm divide-y divide-[var(--ff-border)]">
               {data.courses.map((c) => (
                 <li key={c.courseId} className="py-1.5 flex justify-between gap-3">
-                  <span className="text-slate-700 dark:text-slate-200">{c.title}</span>
-                  <span className="text-xs text-slate-500 whitespace-nowrap">
+                  <span className="text-[var(--ff-text-1)]">{c.title}</span>
+                  <span className="text-xs text-[var(--ff-text-2)] whitespace-nowrap">
                     {c.via.length ? c.via.map((v) => CHANNEL_LABELS[v] || v).join(', ') : 'No paid purchase'}
                     {' · '}
                     {String(c.progress).replace('_', ' ')}
@@ -253,19 +253,19 @@ function AccessLists({ data }) {
           )}
         </CardContent>
       </Card>
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card>
         <CardContent className="p-4">
-          <div className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Pro Signals passes</div>
+          <div className="text-sm font-semibold text-[var(--ff-text-1)] mb-2">Pro Signals passes</div>
           {data.pro.passes.length === 0 ? (
-            <div className="text-sm text-slate-500">No passes.</div>
+            <div className="text-sm text-[var(--ff-text-2)]">No passes.</div>
           ) : (
-            <ul className="text-sm divide-y divide-slate-100 dark:divide-neutral-800">
+            <ul className="text-sm divide-y divide-[var(--ff-border)]">
               {data.pro.passes.map((p) => (
                 <li key={p.id} className="py-1.5 flex justify-between gap-3">
-                  <span className="text-slate-700 dark:text-slate-200">
+                  <span className="text-[var(--ff-text-1)]">
                     {formatShortDateTime(p.startsAt)} → {formatShortDateTime(p.endsAt)}
                   </span>
-                  <span className="text-xs text-slate-500 capitalize">{p.status}</span>
+                  <span className="text-xs text-[var(--ff-text-2)] capitalize">{p.status}</span>
                 </li>
               ))}
             </ul>
@@ -298,17 +298,17 @@ export default function CustomerTab({ userId, onSelectUser }) {
   }, [load]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <UserSearch onSelect={onSelectUser} />
 
       {!userId && (
-        <div className="text-sm text-slate-500 py-8 text-center">
+        <div className="text-sm text-[var(--ff-text-2)] py-8 text-center">
           Search for a user, or click a user in Purchases, to see everything they have paid for.
         </div>
       )}
 
       {userId && loading && !data && (
-        <div className="py-12 text-center text-slate-500 text-sm">
+        <div className="py-12 text-center text-[var(--ff-text-2)] text-sm">
           <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
           Loading…
         </div>
@@ -317,17 +317,17 @@ export default function CustomerTab({ userId, onSelectUser }) {
       {data && (
         <>
           <div>
-            <div className="text-lg font-semibold text-slate-900 dark:text-white">{data.user.name}</div>
-            <div className="text-sm text-slate-500">
+            <div className="text-lg font-semibold text-[var(--ff-text-1)]">{data.user.name}</div>
+            <div className="text-sm text-[var(--ff-text-2)]">
               {data.user.email} · joined {formatShortDate(data.user.createdAt)} · id {data.user.id}
             </div>
           </div>
           <Summary data={data} />
           <GrantPanel user={data} onGranted={load} />
           <AccessLists data={data} />
-          <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+          <Card>
             <CardContent className="p-4">
-              <div className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Purchase history</div>
+              <div className="text-sm font-semibold text-[var(--ff-text-1)] mb-2">Purchase history</div>
               <PurchaseTable rows={data.purchases} loading={loading} onReload={load} showUser={false} />
             </CardContent>
           </Card>

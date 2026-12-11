@@ -18,6 +18,7 @@ import FieldError from '@/components/shared/FieldError';
 import { couponCreateSchema, couponUpdateSchema } from '@/lib/validation/schemas';
 import { formatInr, formatUsd, formatShortDate } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
+import PageIcon from '@/components/console/PageIcon';
 
 const PAGE_SIZE = 20;
 
@@ -55,7 +56,7 @@ function DiscountSummary({ row }) {
       <span>
         {discountValue}%{' '}
         {cap && (
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="text-xs text-[var(--ff-text-2)]">
             (up to {cap})
           </span>
         )}
@@ -136,9 +137,9 @@ function CreateForm({ onCreated }) {
   };
 
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
+        <h3 className="text-sm font-semibold text-[var(--ff-text-1)] mb-3">
           New coupon
         </h3>
         <form
@@ -146,76 +147,76 @@ function CreateForm({ onCreated }) {
           className="grid grid-cols-1 md:grid-cols-6 gap-3"
         >
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Coupon code *</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Coupon code *</label>
             <input
               {...register('code')}
               placeholder="CODE (e.g. WELCOME10)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm font-mono uppercase"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm font-mono uppercase"
             />
             <FieldError error={errors.code} />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Public title</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Public title</label>
             <input
               {...register('title')}
               placeholder="Title (optional)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             <FieldError error={errors.title} />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Discount type *</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Discount type *</label>
             <select
               {...register('discountType')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             >
               <option value="percent">Percent</option>
               <option value="flat">Flat INR</option>
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Discount value *</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Discount value *</label>
             <input
               type="number"
               step="0.01"
               {...register('discountValue', { valueAsNumber: true })}
               placeholder={discountType === 'percent' ? 'e.g. 10' : 'INR'}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             <FieldError error={errors.discountValue} />
           </div>
           <div>
-            <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 h-full pt-2">
+            <label className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-2)] h-full pt-2">
               <input type="checkbox" {...register('isActive')} />
               Active
             </label>
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
               Valid from
             </label>
             <input
               type="date"
               {...register('validFrom')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
               Valid until
             </label>
             <input
               type="date"
               {...register('validUntil')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div className="md:col-span-2 flex items-end">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium"
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] text-white text-sm font-medium"
             >
               {isSubmitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -226,89 +227,89 @@ function CreateForm({ onCreated }) {
             </button>
           </div>
           <div className="md:col-span-6">
-            <details className="rounded-lg border border-slate-200 dark:border-neutral-700">
-              <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+            <details className="rounded-lg border border-[var(--ff-border)]">
+              <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-[var(--ff-text-1)]">
                 Advanced settings (limits, scope, schedule)
               </summary>
-              <div className="p-3 grid grid-cols-1 md:grid-cols-2 gap-3 border-t border-slate-200 dark:border-neutral-700">
+              <div className="p-3 grid grid-cols-1 md:grid-cols-2 gap-3 border-t border-[var(--ff-border)]">
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Max discount USD (percent only)</label>
+                  <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Max discount USD (percent only)</label>
                   <input
                     type="number"
                     step="0.01"
                     {...register('maxDiscountUsd')}
                     placeholder="Optional USD cap"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
                     disabled={discountType !== 'percent'}
                   />
                   <FieldError error={errors.maxDiscountUsd} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Max discount INR (derived if blank)</label>
+                  <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Max discount INR (derived if blank)</label>
                   <input
                     type="number"
                     step="0.01"
                     {...register('maxDiscountInr')}
                     placeholder="Optional INR cap"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
                     disabled={discountType !== 'percent'}
                   />
                   <FieldError error={errors.maxDiscountInr} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Min order amount USD</label>
+                  <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Min order amount USD</label>
                   <input
                     type="number"
                     step="0.01"
                     {...register('minOrderAmountUsd')}
                     placeholder="Optional USD floor"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Min order amount INR (derived if blank)</label>
+                  <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Min order amount INR (derived if blank)</label>
                   <input
                     type="number"
                     step="0.01"
                     {...register('minOrderAmountInr', { valueAsNumber: true })}
                     placeholder="Optional INR floor"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Per-user redemption limit</label>
+                  <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Per-user redemption limit</label>
                   <input
                     type="number"
                     {...register('perUserLimit', { valueAsNumber: true })}
                     placeholder="Default 1"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Total coupon usage limit</label>
+                  <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Total coupon usage limit</label>
                   <input
                     type="number"
                     {...register('usageLimit')}
                     placeholder="Blank means unlimited"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
                     Applicable course IDs (blank = all courses)
                   </label>
                   <input
                     {...register('applicableCourseIdsText')}
                     placeholder="Comma-separated course IDs"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm font-mono"
+                    className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm font-mono"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Internal description</label>
+                  <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Internal description</label>
                   <input
                     {...register('description')}
                     placeholder="Optional notes for admins"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
                   />
                 </div>
               </div>
@@ -399,18 +400,18 @@ function EditDialog({ coupon, onSaved, onCancel }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-slate-200 dark:border-neutral-800 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 bg-white dark:bg-neutral-900 border-b border-slate-100 dark:border-neutral-800 px-5 py-3 flex items-center justify-between">
+      <div className="bg-[var(--ff-surface)] rounded-2xl border border-[var(--ff-border)] w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="sticky top-0 bg-[var(--ff-surface)] border-b border-[var(--ff-border)] px-5 py-3 flex items-center justify-between">
           <div>
-            <div className="text-sm font-semibold text-slate-900 dark:text-white">
+            <div className="text-sm font-semibold text-[var(--ff-text-1)]">
               Edit coupon
             </div>
-            <div className="text-xs text-slate-500 font-mono">{coupon.code}</div>
+            <div className="text-xs text-[var(--ff-text-2)] font-mono">{coupon.code}</div>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-neutral-800"
+            className="p-1.5 rounded-md text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -419,138 +420,138 @@ function EditDialog({ coupon, onSaved, onCancel }) {
 
         <form onSubmit={handleSubmit(onSubmit)} className="p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Title</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Title</label>
             <input
               {...register('title')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Description</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Description</label>
             <textarea
               {...register('description')}
               rows={2}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Discount type</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Discount type</label>
             <select
               {...register('discountType')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             >
               <option value="percent">Percent</option>
               <option value="flat">Flat INR</option>
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Discount value</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Discount value</label>
             <input
               type="number"
               step="0.01"
               {...register('discountValue', { valueAsNumber: true })}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             <FieldError error={errors.discountValue} />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Max discount (USD)</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Max discount (USD)</label>
             <input
               type="number"
               step="0.01"
               {...register('maxDiscountUsd')}
               disabled={discountType !== 'percent'}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Max discount (INR)</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Max discount (INR)</label>
             <input
               type="number"
               step="0.01"
               {...register('maxDiscountInr')}
               disabled={discountType !== 'percent'}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Min order (USD)</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Min order (USD)</label>
             <input
               type="number"
               step="0.01"
               {...register('minOrderAmountUsd')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Min order (INR)</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Min order (INR)</label>
             <input
               type="number"
               step="0.01"
               {...register('minOrderAmountInr', { valueAsNumber: true })}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Per-user limit</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Per-user limit</label>
             <input
               type="number"
               {...register('perUserLimit', { valueAsNumber: true })}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Total limit (blank = ∞)</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Total limit (blank = ∞)</label>
             <input
               type="number"
               {...register('usageLimit')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Valid from</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Valid from</label>
             <input
               type="date"
               {...register('validFrom')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Valid until</label>
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Valid until</label>
             <input
               type="date"
               {...register('validUntil')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
               Applicable course IDs (blank = all)
             </label>
             <input
               {...register('applicableCourseIdsText')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm font-mono"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm font-mono"
             />
           </div>
           <div className="md:col-span-2">
-            <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+            <label className="inline-flex items-center gap-2 text-sm text-[var(--ff-text-1)]">
               <input type="checkbox" {...register('isActive')} />
               Active
             </label>
           </div>
 
-          <div className="md:col-span-2 flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-neutral-800">
+          <div className="md:col-span-2 flex justify-end gap-2 pt-2 border-t border-[var(--ff-border)]">
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 rounded-lg text-sm text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-neutral-800"
+              className="px-4 py-2 rounded-lg text-sm text-[var(--ff-text-2)] bg-[var(--ff-sunken)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] text-white text-sm font-medium"
             >
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Save changes
@@ -635,12 +636,12 @@ export default function CouponManagement() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div>
-        <h1 className="text-xl md:text-2xl font-semibold text-slate-900 dark:text-white">
+        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
           Course coupons
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+        <p className="text-sm text-[var(--ff-text-2)] mt-1">
           Discount codes students can apply at checkout. Percent coupons use
           an optional max discount cap, flat coupons take a fixed INR value.
         </p>
@@ -648,40 +649,40 @@ export default function CouponManagement() {
 
       <CreateForm onCreated={handleCreated} />
 
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-4 space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Existing coupons <span className="text-xs text-slate-500">({total})</span>
+            <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">
+              Existing coupons <span className="text-xs text-[var(--ff-text-2)]">({total})</span>
             </h3>
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search code or title"
-                className="pl-9 pr-3 py-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                className="pl-9 pr-3 py-1.5 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
               />
             </div>
           </div>
 
           <div className="overflow-x-auto -mx-4">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
                 <tr>
-                  <th className="px-4 py-2.5 font-medium">Code</th>
-                  <th className="px-4 py-2.5 font-medium">Title</th>
-                  <th className="px-4 py-2.5 font-medium">Discount</th>
-                  <th className="px-4 py-2.5 font-medium">Used</th>
-                  <th className="px-4 py-2.5 font-medium">Valid</th>
-                  <th className="px-4 py-2.5 font-medium">Status</th>
-                  <th className="px-4 py-2.5 font-medium">Actions</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Code</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Title</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Discount</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Used</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Valid</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Status</th>
+                  <th className="px-4 py-2.5 font-medium text-xs">Actions</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y divide-slate-100 dark:divide-neutral-800 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+              <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-500 text-sm">
+                    <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
                       <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
                       Loading…
                     </td>
@@ -689,7 +690,7 @@ export default function CouponManagement() {
                 )}
                 {!showSkeleton && filtered.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-500 text-sm">
+                    <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
                       <Tag className="w-5 h-5 inline mr-1 opacity-50" />
                       No coupons {search ? 'match your search' : 'yet'}.
                     </td>
@@ -697,29 +698,29 @@ export default function CouponManagement() {
                 )}
                 {!showSkeleton &&
                   filtered.map((row) => (
-                    <tr key={row.code} className="hover:bg-slate-50 dark:hover:bg-neutral-900/60">
+                    <tr key={row.code} className="hover:bg-[var(--ff-hover)]">
                       <td className="px-4 py-2.5 font-mono text-xs">{row.code}</td>
-                      <td className="px-4 py-2.5 text-slate-900 dark:text-white">
+                      <td className="px-4 py-2.5 text-[var(--ff-text-1)]">
                         {row.title || '—'}
                       </td>
-                      <td className="px-4 py-2.5 text-slate-900 dark:text-white">
+                      <td className="px-4 py-2.5 text-[var(--ff-text-1)]">
                         <DiscountSummary row={row} />
                       </td>
-                      <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">
+                      <td className="px-4 py-2.5 text-[var(--ff-text-2)]">
                         {row.usedCount ?? 0}
                         {row.usageLimit != null && <> / {row.usageLimit}</>}
                       </td>
-                      <td className="px-4 py-2.5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      <td className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] whitespace-nowrap">
                         <div>{formatShortDate(row.validFrom)}</div>
                         <div>→ {formatShortDate(row.validUntil)}</div>
                       </td>
                       <td className="px-4 py-2.5">
                         {row.isActive ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]">
                             Active
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500 dark:bg-neutral-800 dark:text-slate-400">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--ff-sunken)] text-[var(--ff-text-2)]">
                             Inactive
                           </span>
                         )}
@@ -729,7 +730,7 @@ export default function CouponManagement() {
                           <button
                             type="button"
                             onClick={() => setEditing(row)}
-                            className="inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+                            className="inline-flex items-center gap-1 text-xs text-[var(--ff-link)] hover:underline"
                           >
                             <Edit2 className="w-3 h-3" />
                             Edit
@@ -744,13 +745,13 @@ export default function CouponManagement() {
                                   : 'Students will be able to use this code again.',
                                 icon: 'question',
                                 showCancelButton: true,
-                                confirmButtonColor: '#6366f1',
-                                cancelButtonColor: '#64748b',
+                                confirmButtonColor: 'var(--ff-primary)',
+                                cancelButtonColor: 'var(--ff-text-2)',
                                 confirmButtonText: 'Yes, continue',
                               });
                               if (confirm.isConfirmed) toggleActive(row);
                             }}
-                            className="text-xs text-slate-500 dark:text-slate-400 hover:underline"
+                            className="text-xs text-[var(--ff-text-2)] hover:underline"
                           >
                             {row.isActive ? 'Deactivate' : 'Activate'}
                           </button>
@@ -768,18 +769,18 @@ export default function CouponManagement() {
                 type="button"
                 disabled={skip === 0 || loading}
                 onClick={() => load(Math.max(0, skip - PAGE_SIZE))}
-                className="text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
               >
                 Previous
               </button>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-[var(--ff-text-2)]">
                 {skip + 1}–{Math.min(skip + PAGE_SIZE, total)} of {total}
               </div>
               <button
                 type="button"
                 disabled={skip + PAGE_SIZE >= total || loading}
                 onClick={() => load(skip + PAGE_SIZE)}
-                className="text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
               >
                 Next
               </button>

@@ -12,13 +12,14 @@ import { formatShortDate, formatInr, formatUsd } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { panelBasePath } from '@/lib/panel';
+import PageIcon from '@/components/console/PageIcon';
 
 const FILTER_OPTIONS = ['All', 'published', 'draft'];
 const PAGE_SIZE = 12;
 
 const stateBadgeClass = (state) => {
-  if (state === 'published') return 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400';
-  return 'bg-amber-100/70 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400';
+  if (state === 'published') return 'bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]';
+  return 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]';
 };
 
 const normalizeState = (course) => {
@@ -92,8 +93,8 @@ export default function CourseList() {
       text: 'This removes the course, all its modules, and videos. This action cannot be undone.',
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#64748b',
+      confirmButtonColor: 'var(--ff-loss-fill)',
+      cancelButtonColor: 'var(--ff-text-2)',
       confirmButtonText: 'Delete',
     });
     if (!result.isConfirmed) return;
@@ -117,7 +118,7 @@ export default function CourseList() {
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: isPublished ? 'Unpublish' : 'Publish',
-      confirmButtonColor: isPublished ? '#f59e0b' : '#10b981',
+      confirmButtonColor: 'var(--ff-primary)',
     });
     if (!confirm.isConfirmed) return;
     try {
@@ -130,31 +131,31 @@ export default function CourseList() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-semibold text-[#1e1b4b] dark:text-white">Courses</h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-sm mt-1">Create, publish, and manage course catalogue</p>
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Courses</h1>
+          <p className="text-[var(--ff-text-2)] text-sm mt-1">Create, publish, and manage course catalogue</p>
         </div>
         <Button
           onClick={() => navigate(`${basePath}/courses/new`)}
-          className="bg-[#6366f1] hover:bg-indigo-600 text-white shadow-sm flex items-center gap-2 px-4 h-10 w-full sm:w-auto justify-center"
+          className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white shadow-sm flex items-center gap-2 px-4 h-10 w-full sm:w-auto justify-center"
         >
           + New Course
         </Button>
       </div>
 
-      <Card className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl overflow-hidden pb-4">
+      <Card className="border-0 ff-card rounded-2xl overflow-hidden pb-4">
         <CardContent className="p-0">
           <div className="p-4 sm:p-5 flex flex-col md:flex-row md:justify-between md:items-center gap-3">
             <form onSubmit={onSearch} className="relative w-full md:w-[340px]">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />
               <input
                 type="text"
                 placeholder="Search courses..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 text-[13px] bg-[#f8fafc] dark:bg-neutral-900 border border-transparent dark:border-neutral-800 focus:border-slate-200 dark:focus:border-neutral-700 focus:bg-white dark:focus:bg-neutral-950 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-100 dark:focus:ring-neutral-800 transition-all placeholder:text-slate-400 dark:text-slate-300"
+                className="w-full pl-10 pr-4 py-2.5 text-[13px] bg-[var(--ff-surface)] border border-transparent focus:border-[var(--ff-border)] focus:bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--ff-border)] transition-all placeholder:text-[var(--ff-text-3)]"
               />
             </form>
             <div className="flex items-center gap-3 w-full md:w-auto">
@@ -167,37 +168,37 @@ export default function CourseList() {
             {showSkeleton ? (
               <div className="space-y-2">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-24 bg-slate-100 dark:bg-neutral-900 rounded-xl animate-pulse" />
+                  <div key={i} className="h-24 bg-[var(--ff-sunken)] rounded-xl animate-pulse" />
                 ))}
               </div>
             ) : courses.length === 0 ? (
-              <p className="p-6 text-center text-slate-400 dark:text-slate-500 text-sm">No courses found</p>
+              <p className="p-6 text-center text-[var(--ff-text-3)] text-sm">No courses found</p>
             ) : courses.map((course) => {
               const state = normalizeState(course);
               return (
-                <div key={course.id} className="rounded-xl border border-slate-100 dark:border-neutral-800 p-3 flex gap-3">
-                  <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-slate-100 dark:bg-neutral-900">
+                <div key={course.id} className="rounded-xl border border-[var(--ff-border)] p-3 flex gap-3">
+                  <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-[var(--ff-sunken)]">
                     {course.photo ? <img src={course.photo} alt="" className="w-full h-full object-cover" /> : null}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">{course.title}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="font-semibold text-[var(--ff-text-1)] truncate">{course.title}</p>
+                    <p className="text-xs text-[var(--ff-text-2)]">
                       {course.priceUsd != null ? formatUsd(course.priceUsd) : formatInr(course.priceInr)} · {course.moduleCount ?? course.totalModules ?? 0} mods · {course.videoCount ?? 0} videos
                     </p>
                     <div className="flex items-center justify-between mt-2">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${stateBadgeClass(state)}`}>{state}</span>
                       <div className="flex items-center gap-1">
-                        <button onClick={() => navigate(`${basePath}/courses/${course.id}/edit`)} className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 flex items-center justify-center" aria-label="Edit">
-                          <Edit className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+                        <button onClick={() => navigate(`${basePath}/courses/${course.id}/edit`)} className="w-8 h-8 rounded-lg bg-[var(--ff-profit-soft)] flex items-center justify-center" aria-label="Edit">
+                          <Edit className="w-3.5 h-3.5 text-[var(--ff-profit)]" />
                         </button>
                         {!isMarketing && (
-                          <button onClick={() => navigate(`${basePath}/courses/${course.id}/progress`)} className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-900/40 flex items-center justify-center" aria-label="Progress">
-                            <BarChart3 className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
+                          <button onClick={() => navigate(`${basePath}/courses/${course.id}/progress`)} className="w-8 h-8 rounded-lg bg-[var(--ff-primary-soft)] flex items-center justify-center" aria-label="Progress">
+                            <BarChart3 className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                           </button>
                         )}
                         {!isMarketing && (
-                          <button onClick={() => handleDelete(course)} className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/40 flex items-center justify-center" aria-label="Delete">
-                            <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                          <button onClick={() => handleDelete(course)} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center" aria-label="Delete">
+                            <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                           </button>
                         )}
                       </div>
@@ -212,75 +213,75 @@ export default function CourseList() {
           <div className="hidden md:block overflow-x-auto px-2">
             <table className="w-full text-[13px] text-left whitespace-nowrap">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-neutral-800">
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Course</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400 hidden lg:table-cell">Created</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Price</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Content</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">State</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400 text-right">Actions</th>
+                <tr className="border-b border-[var(--ff-border)]">
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Course</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] hidden lg:table-cell font-medium">Created</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Price</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Content</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">State</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y divide-slate-50 dark:divide-neutral-800/70 text-slate-600 dark:text-slate-300 font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+              <tbody className={`divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton ? (
                   <TableSkeleton rows={6} cols={6} />
                 ) : courses.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="p-10 text-center text-slate-400 dark:text-slate-500">No courses match your filter</td>
+                    <td colSpan="6" className="p-10 text-center text-[var(--ff-text-3)]">No courses match your filter</td>
                   </tr>
                 ) : courses.map((course) => {
                   const state = normalizeState(course);
                   const isPublished = state === 'published';
                   return (
-                    <tr key={course.id} className="hover:bg-slate-50/80 dark:hover:bg-neutral-900/70 group transition-colors">
-                      <td className="px-5 py-3.5">
+                    <tr key={course.id} className="hover:bg-[var(--ff-hover)] group transition-colors">
+                      <td className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-lg overflow-hidden shadow-sm shrink-0 bg-slate-100 dark:bg-neutral-900">
+                          <div className="w-10 h-10 rounded-lg overflow-hidden shadow-sm shrink-0 bg-[var(--ff-sunken)]">
                             {course.photo ? <img src={course.photo} alt="course" className="w-full h-full object-cover" /> : null}
                           </div>
                           <div>
-                            <p className="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">{course.title}</p>
-                            <p className="text-[11px] text-slate-400 font-normal">#{course.id}</p>
+                            <p className="font-semibold text-[var(--ff-text-1)] group-hover:text-[var(--ff-link)] transition-colors">{course.title}</p>
+                            <p className="text-[11px] text-[var(--ff-text-3)] font-normal">#{course.id}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 hidden lg:table-cell">{formatShortDate(course.createdAt)}</td>
-                      <td className="px-5 py-3.5 text-slate-900 dark:text-white font-semibold">
+                      <td className="px-4 py-2.5 hidden lg:table-cell">{formatShortDate(course.createdAt)}</td>
+                      <td className="px-4 py-2.5 text-[var(--ff-text-1)] font-semibold">
                         {course.priceUsd != null ? formatUsd(course.priceUsd) : '—'}
-                        <span className="block text-[11px] font-normal text-slate-400">{formatInr(course.priceInr)}</span>
+                        <span className="block text-[11px] font-normal text-[var(--ff-text-3)]">{formatInr(course.priceInr)}</span>
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-2.5">
                         {course.moduleCount ?? course.totalModules ?? 0} mods · {course.videoCount ?? 0} videos
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-2.5">
                         <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${stateBadgeClass(state)}`}>{state}</span>
                       </td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <button onClick={() => navigate(`${basePath}/courses/${course.id}/edit`)} className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors flex items-center justify-center" aria-label="View/Edit">
-                            <Eye className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                          <button onClick={() => navigate(`${basePath}/courses/${course.id}/edit`)} className="w-7 h-7 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center" aria-label="View/Edit">
+                            <Eye className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                           </button>
                           {!isMarketing && (
-                            <button onClick={() => navigate(`${basePath}/courses/${course.id}/progress`)} className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-900/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors flex items-center justify-center" aria-label="Progress">
-                              <BarChart3 className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
+                            <button onClick={() => navigate(`${basePath}/courses/${course.id}/progress`)} className="w-7 h-7 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center" aria-label="Progress">
+                              <BarChart3 className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                             </button>
                           )}
                           <button
                             onClick={() => handlePublishToggle(course)}
                             className={`w-7 h-7 rounded-lg transition-colors flex items-center justify-center ${
                               isPublished
-                                ? 'bg-amber-50 dark:bg-amber-900/40 hover:bg-amber-100 dark:hover:bg-amber-900/60'
-                                : 'bg-emerald-50 dark:bg-emerald-900/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
+                                ? 'bg-[var(--ff-warning-soft)] hover:bg-[var(--ff-warning-soft)]'
+                                : 'bg-[var(--ff-profit-soft)] hover:bg-[var(--ff-profit-soft)]'
                             }`}
                             aria-label={isPublished ? 'Unpublish' : 'Publish'}
                           >
                             {isPublished
-                              ? <Archive className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-                              : <Send className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />}
+                              ? <Archive className="w-3.5 h-3.5 text-[var(--ff-star)]" />
+                              : <Send className="w-3.5 h-3.5 text-[var(--ff-profit)]" />}
                           </button>
                           {!isMarketing && (
-                            <button onClick={() => handleDelete(course)} className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-900/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors flex items-center justify-center" aria-label="Delete">
-                              <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                            <button onClick={() => handleDelete(course)} className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center" aria-label="Delete">
+                              <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                             </button>
                           )}
                         </div>
@@ -293,7 +294,7 @@ export default function CourseList() {
           </div>
           {!showSkeleton && total > PAGE_SIZE && (
             <div className="px-5 pt-2 flex items-center justify-between">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[var(--ff-text-2)]">
                 Showing {skip + 1}-{Math.min(skip + PAGE_SIZE, total)} of {total}
               </p>
               <div className="flex items-center gap-2">
@@ -301,16 +302,16 @@ export default function CourseList() {
                   type="button"
                   disabled={skip <= 0 || isLoading}
                   onClick={() => fetchCourses(Math.max(0, skip - PAGE_SIZE))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-neutral-700 text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   Prev
                 </button>
-                <span className="text-xs text-slate-500 dark:text-slate-400">{Math.floor(skip / PAGE_SIZE) + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
+                <span className="text-xs text-[var(--ff-text-2)]">{Math.floor(skip / PAGE_SIZE) + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
                 <button
                   type="button"
                   disabled={skip + PAGE_SIZE >= total || isLoading}
                   onClick={() => fetchCourses(skip + PAGE_SIZE)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-neutral-700 text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   Next
                 </button>

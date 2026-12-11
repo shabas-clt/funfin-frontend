@@ -19,10 +19,10 @@ import { deleteObject } from '@/api/media';
 // media worker after upload. The plain MP4 plays meanwhile, so this is
 // informational only.
 const STREAM_STATUS = {
-  pending: { label: 'Preparing adaptive streaming…', className: 'text-amber-600 dark:text-amber-400' },
-  processing: { label: 'Preparing adaptive streaming…', className: 'text-amber-600 dark:text-amber-400' },
-  ready: { label: 'Adaptive streaming ready', className: 'text-emerald-600 dark:text-emerald-400' },
-  failed: { label: 'Adaptive streaming failed (MP4 still plays)', className: 'text-red-600 dark:text-red-400' },
+  pending: { label: 'Preparing adaptive streaming…', className: 'text-[var(--ff-on-warning-soft)]' },
+  processing: { label: 'Preparing adaptive streaming…', className: 'text-[var(--ff-on-warning-soft)]' },
+  ready: { label: 'Adaptive streaming ready', className: 'text-[var(--ff-profit)]' },
+  failed: { label: 'Adaptive streaming failed (MP4 still plays)', className: 'text-[var(--ff-loss)]' },
 };
 
 function StreamStatus({ status }) {
@@ -57,14 +57,14 @@ function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50/60 dark:bg-neutral-900/60 p-3">
+    <div className="rounded-xl border border-[var(--ff-border)] bg-[var(--ff-sunken)] p-3">
       <div className="flex items-center gap-2">
         <div className="flex flex-col">
           <button
             type="button"
             disabled={index === 0 || busy}
             onClick={() => onMove(topic, 'up')}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-slate-200 dark:hover:bg-neutral-800 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed"
             aria-label="Move up"
           >
             <ChevronUp className="w-4 h-4" />
@@ -73,7 +73,7 @@ function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
             type="button"
             disabled={index === total - 1 || busy}
             onClick={() => onMove(topic, 'down')}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-slate-200 dark:hover:bg-neutral-800 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed"
             aria-label="Move down"
           >
             <ChevronDown className="w-4 h-4" />
@@ -93,7 +93,7 @@ function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
                 onChange={(e) => setDraftOverview(e.target.value)}
                 placeholder="Short overview"
                 rows={2}
-                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm dark:bg-neutral-900 dark:border-neutral-800"
+                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
               />
               <div className="flex items-center gap-2">
                 <Button size="sm" type="button" onClick={onSaveMeta} className="h-8">
@@ -116,14 +116,14 @@ function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
             </div>
           ) : (
             <>
-              <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+              <p className="font-semibold text-[var(--ff-text-1)] truncate">
                 {index + 1}. {topic.title}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
+              <p className="text-xs text-[var(--ff-text-2)] line-clamp-2 mt-0.5">
                 {topic.overview}
               </p>
               {topic.durationSec ? (
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[11px] text-[var(--ff-text-3)] mt-1">
                   Duration: {Math.floor(topic.durationSec / 60)}m {topic.durationSec % 60}s
                 </p>
               ) : null}
@@ -138,20 +138,20 @@ function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
               type="button"
               onClick={() => setEditing(true)}
               disabled={busy}
-              className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 flex items-center justify-center"
+              className="w-8 h-8 rounded-lg bg-[var(--ff-primary-soft)] flex items-center justify-center"
               aria-label="Edit title/overview"
             >
-              <Edit2 className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+              <Edit2 className="w-3.5 h-3.5 text-[var(--ff-link)]" />
             </button>
           ) : null}
           <button
             type="button"
             onClick={() => onDelete(topic)}
             disabled={busy}
-            className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/40 flex items-center justify-center"
+            className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center"
             aria-label="Delete video"
           >
-            <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+            <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
           </button>
         </div>
       </div>
@@ -210,15 +210,15 @@ function NewTopicForm({ syllabusId, courseId, nextOrder, onCreated }) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-xl border border-dashed border-slate-300 dark:border-neutral-700 p-3 space-y-3">
-      <p className="text-xs uppercase tracking-wide font-semibold text-slate-500">Add new video</p>
+    <form onSubmit={onSubmit} className="rounded-xl border border-dashed border-[var(--ff-border-strong)] p-3 space-y-3">
+      <p className="text-xs uppercase tracking-wide font-semibold text-[var(--ff-text-2)]">Add new video</p>
       <Input placeholder="Video title" value={title} onChange={(e) => setTitle(e.target.value)} />
       <textarea
         value={overview}
         onChange={(e) => setOverview(e.target.value)}
         placeholder="Short overview (min 10 characters)"
         rows={2}
-        className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm dark:bg-neutral-900 dark:border-neutral-800"
+        className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
       />
       <VideoUploader
         label="Video file"
@@ -230,7 +230,7 @@ function NewTopicForm({ syllabusId, courseId, nextOrder, onCreated }) {
         }}
       />
       <div className="flex justify-end">
-        <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+        <Button type="submit" disabled={saving} className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white">
           {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Plus className="w-3.5 h-3.5 mr-1" />}
           Add Video
         </Button>
@@ -298,7 +298,7 @@ function ModuleCard({ module: mod, allTopics, courseId, onChanged, onDelete }) {
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Delete',
-      confirmButtonColor: '#ef4444',
+      confirmButtonColor: 'var(--ff-loss-fill)',
     });
     if (!confirm.isConfirmed) return;
     setBusy(true);
@@ -335,7 +335,7 @@ function ModuleCard({ module: mod, allTopics, courseId, onChanged, onDelete }) {
   const nextOrder = topics.length > 0 ? Math.max(...topics.map((t) => t.order || 0)) + 1 : 0;
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4">
+    <div className="rounded-2xl ff-card p-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex-1 min-w-[200px]">
           {editingTitle ? (
@@ -353,19 +353,19 @@ function ModuleCard({ module: mod, allTopics, courseId, onChanged, onDelete }) {
             </div>
           ) : (
             <>
-              <p className="text-xs uppercase font-semibold text-indigo-500 tracking-wide">{mod.moduleLabel}</p>
+              <p className="text-xs uppercase font-semibold text-[var(--ff-link)] tracking-wide">{mod.moduleLabel}</p>
               <div className="flex items-center gap-2 mt-0.5">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{mod.title}</h3>
-                <button type="button" onClick={() => setEditingTitle(true)} className="text-slate-400 hover:text-indigo-500" aria-label="Edit module">
+                <h3 className="text-lg font-semibold text-[var(--ff-text-1)]">{mod.title}</h3>
+                <button type="button" onClick={() => setEditingTitle(true)} className="text-[var(--ff-text-3)] hover:text-[var(--ff-link)]" aria-label="Edit module">
                   <Edit2 className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">{topics.length} video{topics.length === 1 ? '' : 's'}</p>
+              <p className="text-xs text-[var(--ff-text-3)] mt-0.5">{topics.length} video{topics.length === 1 ? '' : 's'}</p>
             </>
           )}
         </div>
-        <button type="button" onClick={onDelete} className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/40 flex items-center justify-center" aria-label="Delete module">
-          <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+        <button type="button" onClick={onDelete} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center" aria-label="Delete module">
+          <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
         </button>
       </div>
 
@@ -453,7 +453,7 @@ export default function SyllabusEditor({ courseId }) {
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Delete',
-      confirmButtonColor: '#ef4444',
+      confirmButtonColor: 'var(--ff-loss-fill)',
     });
     if (!confirm.isConfirmed) return;
     try {
@@ -467,20 +467,20 @@ export default function SyllabusEditor({ courseId }) {
 
   if (isLoading) {
     return (
-      <div className="p-6 flex items-center gap-2 text-slate-400 text-sm">
+      <div className="p-6 flex items-center gap-2 text-[var(--ff-text-3)] text-sm">
         <Loader2 className="w-4 h-4 animate-spin" /> Loading modules...
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <form onSubmit={handleCreateModule} className="rounded-2xl border border-dashed border-slate-300 dark:border-neutral-700 p-4 bg-slate-50/60 dark:bg-neutral-900/40">
-        <p className="text-xs uppercase tracking-wide font-semibold text-slate-500 mb-3">Add new module</p>
+    <div className="space-y-3">
+      <form onSubmit={handleCreateModule} className="rounded-2xl border border-dashed border-[var(--ff-border-strong)] p-4 bg-[var(--ff-sunken)]">
+        <p className="text-xs uppercase tracking-wide font-semibold text-[var(--ff-text-2)] mb-3">Add new module</p>
         <div className="flex flex-col sm:flex-row gap-2">
           <Input placeholder="Label (e.g. Module 1)" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} className="sm:max-w-[180px]" />
           <Input placeholder="Module title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} />
-          <Button type="submit" disabled={creating} className="bg-indigo-600 hover:bg-indigo-700 text-white h-10">
+          <Button type="submit" disabled={creating} className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white h-10">
             {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Save className="w-3.5 h-3.5 mr-1" />}
             Add
           </Button>
@@ -488,7 +488,7 @@ export default function SyllabusEditor({ courseId }) {
       </form>
 
       {modules.length === 0 ? (
-        <p className="text-center text-sm text-slate-400 py-6">No modules yet. Add your first module above.</p>
+        <p className="text-center text-sm text-[var(--ff-text-3)] py-6">No modules yet. Add your first module above.</p>
       ) : (
         <div className="space-y-4">
           {modules.map((mod) => (

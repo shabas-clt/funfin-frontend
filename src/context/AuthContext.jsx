@@ -1,12 +1,11 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import Cookies from 'js-cookie';
+import { clearToken, getToken, isViewingAs, setOwnToken, setViewAsToken } from '@/lib/authToken';
 import { api } from '@/api/axios';
 import { clearPageCache } from '@/lib/pageCache';
 import { setSentryAdmin } from '@/lib/sentry';
 
 const AuthContext = createContext(null);
 
-const COOKIE_KEY = 'ff_admin_token';
 const PROFILE_KEY = 'ff_admin_profile';
 const AUTH_EXPIRED_EVENT = 'ff-auth-expired';
 const AUTH_FORBIDDEN_EVENT = 'ff-auth-forbidden';
@@ -17,7 +16,7 @@ const SETUP_KEY = 'ff_admin_2fa_setup';
 // lets the panel render at once on reload; the server check below still runs
 // and logs out if the token or role is no longer valid.
 const readCachedProfile = () => {
-  if (!Cookies.get(COOKIE_KEY)) return null;
+  if (!getToken()) return null;
   try {
     const raw = sessionStorage.getItem(PROFILE_KEY);
     return raw ? JSON.parse(raw) : null;
@@ -31,6 +30,8 @@ export const AuthProvider = ({ children }) => {
   // null = still checking, false = unauthenticated, true = authenticated
   const [isAuthenticated, setIsAuthenticated] = useState(cachedProfile ? true : null);
   const [admin, setAdmin] = useState(cachedProfile);
+  // { id, email, sessionId } of the super admin when this tab is a "view as" session.
+  const [impersonator, setImpersonator] = useState(null);
   // True while a staff member who must use 2FA hasn't set it up: their token
   // only reaches the setup page, so every protected route sends them there.
   const [twoFactorSetupRequired, setTwoFactorSetupRequired] = useState(
@@ -49,12 +50,20 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(() => {
     clearPageCache();
-    Cookies.remove(COOKIE_KEY);
+    const wasViewingAs = isViewingAs();
+    clearToken();
+    if (wasViewingAs) {
+      // A view-as tab that ended (Exit, revoked or expired) goes back to your own session.
+      sessionStorage.removeItem(PROFILE_KEY);
+      window.location.assign('/admin/staff-access');
+      return;
+    }
     sessionStorage.removeItem(PROFILE_KEY);
     sessionStorage.removeItem(SETUP_KEY);
     setTwoFactorSetupRequired(false);
     setIsAuthenticated(false);
     setAdmin(null);
+    setImpersonator(null);
   }, []);
 
   // Tag error reports with the signed-in admin (id and role only).
@@ -64,7 +73,7 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const hydrateSession = async () => {
-      const token = Cookies.get(COOKIE_KEY);
+      const token = getToken();
       if (!token) {
         setIsAuthenticated(false);
         setAdmin(null);
@@ -80,6 +89,7 @@ export const AuthProvider = ({ children }) => {
         }
 
         setAdmin(profile);
+        setImpersonator(res?.impersonator || null);
         setSetupRequired(Boolean(res?.twoFactorSetupRequired));
         setIsAuthenticated(true);
         try {
@@ -125,11 +135,7 @@ export const AuthProvider = ({ children }) => {
     // SameSite=Strict blocks CSRF; Secure ensures HTTPS-only in prod.
     // Not HttpOnly because JS must read it for Bearer auth headers — backend should
     // ideally set the cookie directly to get true HttpOnly protection.
-    Cookies.set(COOKIE_KEY, token, {
-      expires: 1,
-      secure: location.protocol === 'https:',
-      sameSite: 'strict',
-    });
+    setOwnToken(token);
     setIsAuthenticated(true);
     if (adminProfile) {
       setAdmin(adminProfile);
@@ -143,8 +149,21 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // A super admin opened this tab to view the panel as `profile`. The token stays in this tab.
+  const beginViewAs = useCallback((token, profile, who) => {
+    clearPageCache();
+    setViewAsToken(token);
+    setAdmin(profile);
+    setImpersonator(who);
+    setIsAuthenticated(true);
+    try { sessionStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch { /* ignore */ }
+  }, []);
+
+  // Your password changed: the server ended your other sessions and sent this one a new token.
+  const replaceOwnToken = useCallback((token) => { if (!isViewingAs()) setOwnToken(token); }, []);
+
   return (
-    <AuthContext.Provider value={{ isAuthenticated, admin, login, logout, twoFactorSetupRequired }}>
+    <AuthContext.Provider value={{ isAuthenticated, admin, login, logout, twoFactorSetupRequired, impersonator, beginViewAs, replaceOwnToken }}>
       {children}
     </AuthContext.Provider>
   );

@@ -64,7 +64,7 @@ export default function PurchasesTab({ onOpenUser }) {
   }, [load]);
 
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4 space-y-3">
         <div className="flex flex-col lg:flex-row gap-3 lg:items-center flex-wrap">
           <form
@@ -74,7 +74,7 @@ export default function PurchasesTab({ onOpenUser }) {
             }}
             className="relative flex-1 min-w-[200px]"
           >
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />
             <input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}

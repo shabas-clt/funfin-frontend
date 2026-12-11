@@ -15,8 +15,8 @@ import { useCachedState, hasCached } from '@/lib/pageCache';
 function KindBadge({ kind }) {
   const cls =
     kind === 'earn'
-      ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'
-      : 'bg-rose-50 text-rose-600 dark:bg-rose-900/40 dark:text-rose-400';
+      ? 'bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]'
+      : 'bg-[var(--ff-loss-soft)] text-[var(--ff-loss)]';
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${cls}`}>
       {kind}
@@ -68,21 +68,21 @@ function EditRow({ category, onSaved, onCancel }) {
   };
 
   return (
-    <tr className="bg-indigo-50/40 dark:bg-indigo-950/20">
-      <td className="px-3 py-2 align-top text-xs font-mono text-slate-500">
+    <tr className="bg-[var(--ff-primary-soft)]">
+      <td className="px-3 py-2 align-top text-xs font-mono text-[var(--ff-text-2)]">
         {category.code}
       </td>
       <td className="px-3 py-2 align-top">
         <input
           {...register('name')}
-          className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+          className="w-full px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
         />
         <FieldError error={errors.name} />
       </td>
       <td className="px-3 py-2 align-top">
         <select
           {...register('kind')}
-          className="px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+          className="px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
         >
           <option value="earn">earn</option>
           <option value="spend">spend</option>
@@ -91,7 +91,7 @@ function EditRow({ category, onSaved, onCancel }) {
       <td className="px-3 py-2 align-top">
         <input
           {...register('description')}
-          className="w-full px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+          className="w-full px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
           placeholder="(optional)"
         />
       </td>
@@ -99,11 +99,11 @@ function EditRow({ category, onSaved, onCancel }) {
         <input
           type="number"
           {...register('sortOrder', { valueAsNumber: true })}
-          className="w-20 px-2 py-1.5 rounded border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+          className="w-20 px-2 py-1.5 rounded border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
         />
       </td>
       <td className="px-3 py-2 align-top">
-        <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <label className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-2)]">
           <input type="checkbox" {...register('isActive')} />
           Active
         </label>
@@ -114,7 +114,7 @@ function EditRow({ category, onSaved, onCancel }) {
             type="button"
             onClick={handleSubmit(onSubmit)}
             disabled={isSubmitting}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-xs"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white text-xs"
           >
             {isSubmitting ? (
               <Loader2 className="w-3 h-3 animate-spin" />
@@ -126,7 +126,7 @@ function EditRow({ category, onSaved, onCancel }) {
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-300 text-xs"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ff-sunken)] text-[var(--ff-text-2)] text-xs"
           >
             <X className="w-3 h-3" /> Cancel
           </button>
@@ -171,9 +171,9 @@ function CreateForm({ onCreated }) {
   };
 
   return (
-    <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
+        <h3 className="text-sm font-semibold text-[var(--ff-text-1)] mb-3">
           New category
         </h3>
         <form
@@ -184,7 +184,7 @@ function CreateForm({ onCreated }) {
             <input
               {...register('code')}
               placeholder="code"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm font-mono"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm font-mono"
             />
             <FieldError error={errors.code} />
           </div>
@@ -192,14 +192,14 @@ function CreateForm({ onCreated }) {
             <input
               {...register('name')}
               placeholder="Display name"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             <FieldError error={errors.name} />
           </div>
           <div>
             <select
               {...register('kind')}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             >
               <option value="earn">earn</option>
               <option value="spend">spend</option>
@@ -210,14 +210,14 @@ function CreateForm({ onCreated }) {
               type="number"
               {...register('sortOrder', { valueAsNumber: true })}
               placeholder="Order"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
           <div>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium"
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] text-white text-sm font-medium"
             >
               {isSubmitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -231,7 +231,7 @@ function CreateForm({ onCreated }) {
             <input
               {...register('description')}
               placeholder="Description (optional)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
           </div>
         </form>
@@ -284,27 +284,27 @@ export default function CategoriesTab() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <CreateForm onCreated={handleCreated} />
 
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-0 overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-neutral-900 text-left text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
               <tr>
-                <th className="px-3 py-2.5 font-medium">Code</th>
-                <th className="px-3 py-2.5 font-medium">Name</th>
-                <th className="px-3 py-2.5 font-medium">Kind</th>
-                <th className="px-3 py-2.5 font-medium">Description</th>
-                <th className="px-3 py-2.5 font-medium">Order</th>
-                <th className="px-3 py-2.5 font-medium">Status</th>
-                <th className="px-3 py-2.5 font-medium">Actions</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Code</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Name</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Kind</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Description</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Order</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Status</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Actions</th>
               </tr>
             </thead>
-            <tbody className={`divide-y divide-slate-100 dark:divide-neutral-800 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+            <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
               {showSkeleton && (
                 <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-slate-500 text-sm">
+                  <td colSpan={7} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">
                     <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
                     Loading…
                   </td>
@@ -312,7 +312,7 @@ export default function CategoriesTab() {
               )}
               {!showSkeleton && rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-slate-500 text-sm">
+                  <td colSpan={7} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">
                     No categories yet.
                   </td>
                 </tr>
@@ -327,25 +327,25 @@ export default function CategoriesTab() {
                       onCancel={() => setEditingCode(null)}
                     />
                   ) : (
-                    <tr key={row.code} className="hover:bg-slate-50 dark:hover:bg-neutral-900/60">
-                      <td className="px-3 py-2.5 font-mono text-xs text-slate-500">{row.code}</td>
-                      <td className="px-3 py-2.5 text-slate-900 dark:text-white">{row.name}</td>
+                    <tr key={row.code} className="hover:bg-[var(--ff-hover)]">
+                      <td className="px-3 py-2.5 font-mono text-xs text-[var(--ff-text-2)]">{row.code}</td>
+                      <td className="px-3 py-2.5 text-[var(--ff-text-1)]">{row.name}</td>
                       <td className="px-3 py-2.5">
                         <KindBadge kind={row.kind} />
                       </td>
-                      <td className="px-3 py-2.5 text-slate-500 dark:text-slate-400">
+                      <td className="px-3 py-2.5 text-[var(--ff-text-2)]">
                         {row.description || '—'}
                       </td>
-                      <td className="px-3 py-2.5 text-slate-500 dark:text-slate-400">
+                      <td className="px-3 py-2.5 text-[var(--ff-text-2)]">
                         {row.sortOrder ?? 0}
                       </td>
                       <td className="px-3 py-2.5">
                         {row.isActive ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]">
                             Active
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500 dark:bg-neutral-800 dark:text-slate-400">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--ff-sunken)] text-[var(--ff-text-2)]">
                             Inactive
                           </span>
                         )}
@@ -354,7 +354,7 @@ export default function CategoriesTab() {
                         <button
                           type="button"
                           onClick={() => setEditingCode(row.code)}
-                          className="inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+                          className="inline-flex items-center gap-1 text-xs text-[var(--ff-link)] hover:underline"
                         >
                           <Edit2 className="w-3 h-3" />
                           Edit

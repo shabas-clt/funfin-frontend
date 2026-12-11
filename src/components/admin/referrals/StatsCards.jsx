@@ -7,36 +7,36 @@ export default function StatsCards({ analytics }) {
       title: 'Total Referrals',
       value: analytics.totalReferrals || 0,
       icon: Users,
-      bg: 'bg-indigo-100 dark:bg-indigo-900/40',
-      color: 'text-indigo-500'
+      bg: 'bg-[var(--ff-primary-soft)]',
+      color: 'text-[var(--ff-link)]'
     },
     {
       title: 'Successful Referrals',
       value: analytics.successfulReferrals || 0,
       icon: CheckCircle,
-      bg: 'bg-emerald-100 dark:bg-emerald-900/40',
-      color: 'text-emerald-500'
+      bg: 'bg-[var(--ff-profit-soft)]',
+      color: 'text-[var(--ff-profit)]'
     },
     {
       title: 'Pending Referrals',
       value: analytics.pendingReferrals || 0,
       icon: Clock,
-      bg: 'bg-amber-100 dark:bg-amber-900/40',
-      color: 'text-amber-500'
+      bg: 'bg-[var(--ff-warning-soft)]',
+      color: 'text-[var(--ff-star)]'
     },
     {
       title: 'Total Coins Awarded',
       value: analytics.totalCoinsAwarded || 0,
       icon: Coins,
-      bg: 'bg-violet-100 dark:bg-violet-900/40',
-      color: 'text-violet-500'
+      bg: 'bg-[var(--ff-primary-soft)]',
+      color: 'text-[var(--ff-link)]'
     },
     {
       title: 'Avg Referrals per User',
       value: (analytics.averageReferralsPerUser || 0).toFixed(2),
       icon: TrendingUp,
-      bg: 'bg-cyan-100 dark:bg-cyan-900/40',
-      color: 'text-cyan-500'
+      bg: 'bg-[var(--ff-primary-soft)]',
+      color: 'text-[var(--ff-link)]'
     }
   ];
 
@@ -45,15 +45,15 @@ export default function StatsCards({ analytics }) {
       {stats.map((stat, index) => {
         const Icon = stat.icon;
         return (
-          <Card key={index} className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl">
+          <Card key={index} className="border-0 bg-[var(--ff-surface)] rounded-2xl">
             <CardContent className="p-5">
-              <span className="text-sm font-medium text-slate-500 dark:text-slate-400">{stat.title}</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">{stat.title}</span>
               <div className="flex items-center gap-4 mt-3">
                 <div className={`w-12 h-12 rounded-full flex items-center justify-center ${stat.bg}`}>
                   <Icon className={`w-6 h-6 ${stat.color}`} />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-[22px] font-bold text-slate-900 dark:text-white leading-tight truncate">{stat.value}</h3>
+                  <h3 className="text-[28px] font-bold leading-tight tracking-tight tabular-nums truncate text-[var(--ff-text-1)]">{stat.value}</h3>
                 </div>
               </div>
             </CardContent>

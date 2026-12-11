@@ -1,8 +1,11 @@
 import AppRoutes from './routes/AppRoutes';
+import { BootProvider } from './components/console/BootScreen';
 
 function App() {
   return (
-    <AppRoutes />
+    <BootProvider>
+      <AppRoutes />
+    </BootProvider>
   );
 }
 

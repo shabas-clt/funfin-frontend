@@ -11,6 +11,7 @@ import { formatUsd, formatShortDateTime } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import RiskBadge from '../../../components/admin/referrals/RiskBadge';
 import PayoutDetailModal from '../../../components/admin/referrals/PayoutDetailModal';
+import PageIcon from '@/components/console/PageIcon';
 
 const PAGE_SIZE = 20;
 
@@ -22,9 +23,9 @@ const STATUS_TABS = [
 ];
 
 const STATUS_BADGE = {
-  pending_review: { label: 'Pending', class: 'bg-amber-100/70 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400', icon: Clock },
-  paid: { label: 'Paid', class: 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400', icon: CheckCircle },
-  rejected: { label: 'Rejected', class: 'bg-rose-100/70 text-rose-600 dark:bg-rose-900/40 dark:text-rose-400', icon: XCircle },
+  pending_review: { label: 'Pending', class: 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]', icon: Clock },
+  paid: { label: 'Paid', class: 'bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]', icon: CheckCircle },
+  rejected: { label: 'Rejected', class: 'bg-[var(--ff-loss-soft)] text-[var(--ff-loss)]', icon: XCircle },
 };
 
 function StatusBadge({ status }) {
@@ -92,20 +93,20 @@ export default function ReferralPayouts() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-[#1e1b4b] dark:text-white">Payout Review</h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-sm mt-1">
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Payout Review</h1>
+          <p className="text-[var(--ff-text-2)] text-sm mt-1">
             Verify bank details, review fraud risk, and approve or reject referral withdrawals
           </p>
         </div>
       </div>
 
-      <Card className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl overflow-hidden pb-4">
+      <Card className="border-0 ff-card rounded-2xl overflow-hidden pb-4">
         <CardContent className="p-0">
           {/* Status tabs */}
-          <div className="p-4 sm:p-5 flex flex-wrap items-center gap-2 border-b border-slate-100 dark:border-neutral-800">
+          <div className="p-4 sm:p-5 flex flex-wrap items-center gap-2 border-b border-[var(--ff-border)]">
             {STATUS_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = status === tab.value;
@@ -115,8 +116,8 @@ export default function ReferralPayouts() {
                   onClick={() => setStatus(tab.value)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
                     active
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-100 dark:bg-neutral-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-neutral-800'
+                      ? 'bg-[var(--ff-primary)] text-white'
+                      : 'bg-[var(--ff-sunken)] text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -125,7 +126,7 @@ export default function ReferralPayouts() {
               );
             })}
             {!showSkeleton && (
-              <span className="ml-auto text-xs text-slate-500 dark:text-slate-400">{total} total</span>
+              <span className="ml-auto text-xs text-[var(--ff-text-2)]">{total} total</span>
             )}
           </div>
 
@@ -133,33 +134,33 @@ export default function ReferralPayouts() {
           <div className={`md:hidden px-3 py-3 space-y-2 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
             {showSkeleton ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="h-28 bg-slate-100 dark:bg-neutral-900 rounded-xl animate-pulse" />
+                <div key={i} className="h-28 bg-[var(--ff-sunken)] rounded-xl animate-pulse" />
               ))
             ) : payouts.length === 0 ? (
-              <p className="p-6 text-center text-slate-400 dark:text-slate-500 text-sm">No payouts found</p>
+              <p className="p-6 text-center text-[var(--ff-text-3)] text-sm">No payouts found</p>
             ) : payouts.map((p) => (
               <button
                 key={p.id}
                 onClick={() => setSelectedId(p.id)}
-                className="w-full text-left rounded-xl border border-slate-100 dark:border-neutral-800 p-3 space-y-2"
+                className="w-full text-left rounded-xl border border-[var(--ff-border)] p-3 space-y-2"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-semibold text-slate-900 dark:text-slate-100 text-sm truncate">{p.userName}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{p.userEmail}</p>
+                    <p className="font-semibold text-[var(--ff-text-1)] text-sm truncate">{p.userName}</p>
+                    <p className="text-xs text-[var(--ff-text-2)] truncate">{p.userEmail}</p>
                   </div>
-                  <p className="font-bold text-slate-900 dark:text-white">{formatUsd(p.amount)}</p>
+                  <p className="font-bold text-[var(--ff-text-1)]">{formatUsd(p.amount)}</p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <StatusBadge status={p.status} />
                   {p.status === 'pending_review' && <RiskBadge level={p.riskLevel} score={p.riskScore} showLabel={false} />}
                   {p.bankVerified && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--ff-profit)]">
                       <BadgeCheck className="w-3 h-3" /> Bank verified
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] text-slate-400">{formatShortDateTime(p.requestedAt)}</p>
+                <p className="text-[10px] text-[var(--ff-text-3)]">{formatShortDateTime(p.requestedAt)}</p>
               </button>
             ))}
           </div>
@@ -168,30 +169,30 @@ export default function ReferralPayouts() {
           <div className="hidden md:block overflow-x-auto px-2">
             <table className="w-full text-[13px] text-left whitespace-nowrap">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-neutral-800">
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">User</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Amount</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Bank</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Risk</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Status</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Requested</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400 text-right">Action</th>
+                <tr className="border-b border-[var(--ff-border)]">
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">User</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Amount</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Bank</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Risk</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Status</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Requested</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] text-right font-medium">Action</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y divide-slate-50 dark:divide-neutral-800/70 text-slate-600 dark:text-slate-300 font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+              <tbody className={`divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton ? (
                   <TableSkeleton rows={8} cols={7} />
                 ) : payouts.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="p-10 text-center text-slate-400 dark:text-slate-500">No payouts found</td>
+                    <td colSpan="7" className="p-10 text-center text-[var(--ff-text-3)]">No payouts found</td>
                   </tr>
                 ) : payouts.map((p) => (
                   <tr
                     key={p.id}
                     onClick={() => setSelectedId(p.id)}
-                    className="hover:bg-slate-50/80 dark:hover:bg-neutral-900/70 group transition-colors cursor-pointer"
+                    className="hover:bg-[var(--ff-hover)] group transition-colors cursor-pointer"
                   >
-                    <td className="px-5 py-3.5">
+                    <td className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
                         <img
                           src={`https://ui-avatars.com/api/?name=${encodeURIComponent(p.userName || '?')}&background=6366f1&color=fff&rounded=true`}
@@ -199,27 +200,27 @@ export default function ReferralPayouts() {
                           className="w-9 h-9 rounded-full shadow-sm"
                         />
                         <div>
-                          <p className="font-semibold text-slate-900 dark:text-slate-100">{p.userName}</p>
-                          <p className="text-[11px] text-slate-400 font-normal">{p.userEmail}</p>
+                          <p className="font-semibold text-[var(--ff-text-1)]">{p.userName}</p>
+                          <p className="text-[11px] text-[var(--ff-text-3)] font-normal">{p.userEmail}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-3.5 font-bold text-slate-900 dark:text-white">{formatUsd(p.amount)}</td>
-                    <td className="px-5 py-3.5">
+                    <td className="px-4 py-2.5 font-bold text-[var(--ff-text-1)]">{formatUsd(p.amount)}</td>
+                    <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-xs">{p.bankAccountLast4 ? `•••• ${p.bankAccountLast4}` : '—'}</span>
-                        {p.bankVerified && <BadgeCheck className="w-4 h-4 text-emerald-500" title="Bank verified" />}
+                        {p.bankVerified && <BadgeCheck className="w-4 h-4 text-[var(--ff-profit)]" title="Bank verified" />}
                       </div>
                     </td>
-                    <td className="px-5 py-3.5">
+                    <td className="px-4 py-2.5">
                       {p.status === 'pending_review'
                         ? <RiskBadge level={p.riskLevel} score={p.riskScore} showLabel={false} />
-                        : <span className="text-slate-300 dark:text-neutral-600">—</span>}
+                        : <span className="text-[var(--ff-text-3)]">—</span>}
                     </td>
-                    <td className="px-5 py-3.5"><StatusBadge status={p.status} /></td>
-                    <td className="px-5 py-3.5 text-slate-500 dark:text-slate-400">{formatShortDateTime(p.requestedAt)}</td>
-                    <td className="px-5 py-3.5 text-right">
-                      <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-semibold text-xs">
+                    <td className="px-4 py-2.5"><StatusBadge status={p.status} /></td>
+                    <td className="px-4 py-2.5 text-[var(--ff-text-2)]">{formatShortDateTime(p.requestedAt)}</td>
+                    <td className="px-4 py-2.5 text-right">
+                      <span className="inline-flex items-center gap-1 text-[var(--ff-link)] font-semibold text-xs">
                         <Eye className="w-3.5 h-3.5" /> Review
                       </span>
                     </td>
@@ -232,7 +233,7 @@ export default function ReferralPayouts() {
           {/* Pagination */}
           {!showSkeleton && total > PAGE_SIZE && (
             <div className="px-5 pt-2 flex items-center justify-between">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[var(--ff-text-2)]">
                 Showing {skip + 1}-{Math.min(skip + PAGE_SIZE, total)} of {total}
               </p>
               <div className="flex items-center gap-2">
@@ -240,18 +241,18 @@ export default function ReferralPayouts() {
                   type="button"
                   disabled={skip <= 0 || isLoading}
                   onClick={() => fetchPayouts(Math.max(0, skip - PAGE_SIZE), status)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-neutral-700 text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-[var(--ff-text-2)]">
                   {Math.floor(skip / PAGE_SIZE) + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}
                 </span>
                 <button
                   type="button"
                   disabled={skip + PAGE_SIZE >= total || isLoading}
                   onClick={() => fetchPayouts(skip + PAGE_SIZE, status)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-neutral-700 text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>

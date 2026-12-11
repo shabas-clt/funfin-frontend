@@ -42,20 +42,20 @@ const ACTIONS = {
 
 function Party({ label, party }) {
   return (
-    <div className="rounded-lg border border-slate-100 dark:border-neutral-800 p-3">
-      <p className="text-[11px] uppercase tracking-wide text-slate-500">{label}</p>
+    <div className="rounded-lg border border-[var(--ff-border)] p-3">
+      <p className="text-[11px] uppercase tracking-wide text-[var(--ff-text-2)]">{label}</p>
       {party ? (
         <>
-          <p className="text-sm font-medium text-slate-900 dark:text-white">{party.fullName || '—'}</p>
-          <p className="text-xs text-slate-500 break-all">{party.email}</p>
+          <p className="text-sm font-medium text-[var(--ff-text-1)]">{party.fullName || '—'}</p>
+          <p className="text-xs text-[var(--ff-text-2)] break-all">{party.email}</p>
           {party.isActive === false && (
-            <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100/70 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
+            <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--ff-loss-soft)] text-[var(--ff-loss)]">
               Inactive
             </span>
           )}
         </>
       ) : (
-        <p className="text-sm text-slate-500">{label === 'Reporter' ? 'Automatic filter or deleted account' : 'Unknown'}</p>
+        <p className="text-sm text-[var(--ff-text-2)]">{label === 'Reporter' ? 'Automatic filter or deleted account' : 'Unknown'}</p>
       )}
     </div>
   );
@@ -64,12 +64,12 @@ function Party({ label, party }) {
 function ContentPreview({ report }) {
   const c = report.content;
   if (!c || !c.exists) {
-    return <p className="text-sm text-slate-500">The content no longer exists (deleted by its author or already removed).</p>;
+    return <p className="text-sm text-[var(--ff-text-2)]">The content no longer exists (deleted by its author or already removed).</p>;
   }
   return (
     <div className="space-y-2">
       {c.status && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[var(--ff-text-2)]">
           Current status: <span className="font-medium capitalize">{c.status}</span>
         </p>
       )}
@@ -87,11 +87,11 @@ function ContentPreview({ report }) {
         <img
           src={c.thumbnailUrl}
           alt="Reported profile"
-          className="w-24 h-24 rounded-full object-cover bg-slate-100 dark:bg-neutral-800"
+          className="w-24 h-24 rounded-full object-cover bg-[var(--ff-sunken)]"
         />
       )}
       {c.text && (
-        <p className="text-sm whitespace-pre-wrap text-slate-800 dark:text-slate-200 rounded-lg bg-slate-50 dark:bg-neutral-900 p-3">
+        <p className="text-sm whitespace-pre-wrap text-[var(--ff-text-1)] rounded-lg bg-[var(--ff-sunken)] p-3">
           {c.text}
         </p>
       )}
@@ -169,29 +169,29 @@ export default function ReportDetailModal({ reportId, onClose, onChanged }) {
     <>
       <Modal isOpen={!!reportId} onClose={onClose} title="Report" className="max-w-2xl">
         {loading || !report ? (
-          <div className="py-10 text-center text-slate-500">
+          <div className="py-10 text-center text-[var(--ff-text-2)]">
             <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
             Loading…
           </div>
         ) : (
           <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="px-2 py-0.5 rounded-full bg-indigo-100/70 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 font-semibold">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--ff-primary-soft)] text-[var(--ff-link)] font-semibold">
                 {TARGET_LABELS[report.targetType] || report.targetType}
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-neutral-800 font-semibold">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--ff-sunken)] font-semibold">
                 {REASON_LABELS[report.reason] || report.reason}
               </span>
-              <span className="text-slate-500">{STATUS_LABELS[report.status] || report.status}</span>
-              <span className={open && report.ageHours >= SLA_HOURS ? 'text-rose-600 font-semibold' : 'text-slate-500'}>
+              <span className="text-[var(--ff-text-2)]">{STATUS_LABELS[report.status] || report.status}</span>
+              <span className={open && report.ageHours >= SLA_HOURS ? 'text-[var(--ff-loss)] font-semibold' : 'text-[var(--ff-text-2)]'}>
                 Reported {formatAge(report.ageHours)} ago
               </span>
-              {report.source === 'auto_filter' && <span className="text-slate-500">(automatic filter)</span>}
+              {report.source === 'auto_filter' && <span className="text-[var(--ff-text-2)]">(automatic filter)</span>}
             </div>
 
             {report.details && (
-              <p className="text-sm text-slate-700 dark:text-slate-300">
-                <span className="text-slate-500">Reporter says: </span>
+              <p className="text-sm text-[var(--ff-text-1)]">
+                <span className="text-[var(--ff-text-2)]">Reporter says: </span>
                 {report.details}
               </p>
             )}
@@ -203,38 +203,38 @@ export default function ReportDetailModal({ reportId, onClose, onChanged }) {
               <Party label="Reporter" party={report.reporter} />
             </div>
 
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--ff-text-2)]">
               {report.reportsOnSameContent} report(s) on this content · {report.reportsOnSameAuthor} report(s) on this author
             </p>
 
             {!open && (
-              <div className="text-xs text-slate-500 rounded-lg bg-slate-50 dark:bg-neutral-900 p-3">
+              <div className="text-xs text-[var(--ff-text-2)] rounded-lg bg-[var(--ff-sunken)] p-3">
                 Resolved {formatServerDateTime(report.resolvedAt)}
                 {report.resolutionNote && <>: {report.resolutionNote}</>}
               </div>
             )}
 
-            <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100 dark:border-neutral-800">
+            <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-[var(--ff-border)]">
               {open ? (
                 <>
                   <button
                     type="button"
                     onClick={() => startAction('dismiss')}
-                    className="px-3 py-2 rounded-lg text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-neutral-800"
+                    className="px-3 py-2 rounded-lg text-sm text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)]"
                   >
                     Dismiss
                   </button>
                   <button
                     type="button"
                     onClick={() => startAction('remove_content')}
-                    className="px-3 py-2 rounded-lg text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700"
+                    className="px-3 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--ff-loss-fill)] hover:bg-[var(--ff-loss-fill)]"
                   >
                     Remove content
                   </button>
                   <button
                     type="button"
                     onClick={() => startAction('suspend_author')}
-                    className="px-3 py-2 rounded-lg text-sm font-semibold text-white bg-rose-800 hover:bg-rose-900"
+                    className="px-3 py-2 rounded-lg text-sm font-semibold text-white bg-[var(--ff-loss-fill)] hover:bg-[var(--ff-loss-fill)]"
                   >
                     Remove and suspend author
                   </button>
@@ -246,7 +246,7 @@ export default function ReportDetailModal({ reportId, onClose, onChanged }) {
                       type="button"
                       disabled={busy}
                       onClick={() => undo('video')}
-                      className="px-3 py-2 rounded-lg text-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 disabled:opacity-50"
+                      className="px-3 py-2 rounded-lg text-sm text-[var(--ff-on-profit-soft)] hover:bg-[var(--ff-profit-soft)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                     >
                       Restore reel
                     </button>
@@ -256,7 +256,7 @@ export default function ReportDetailModal({ reportId, onClose, onChanged }) {
                       type="button"
                       disabled={busy}
                       onClick={() => undo('user')}
-                      className="px-3 py-2 rounded-lg text-sm text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 disabled:opacity-50"
+                      className="px-3 py-2 rounded-lg text-sm text-[var(--ff-on-profit-soft)] hover:bg-[var(--ff-profit-soft)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                     >
                       Reinstate author
                     </button>

@@ -10,6 +10,7 @@ import { toast } from 'react-toastify';
 import Swal from 'sweetalert2';
 import FieldError from '@/components/shared/FieldError';
 import { useCachedState, hasCached } from '@/lib/pageCache';
+import PageIcon from '@/components/console/PageIcon';
 
 export default function TokenManagement() {
   // List and search are cached, so coming back to this page shows the last
@@ -117,8 +118,8 @@ export default function TokenManagement() {
       text: `Are you sure you want to delete "${tokenName}"?`,
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#64748b',
+      confirmButtonColor: 'var(--ff-loss-fill)',
+      cancelButtonColor: 'var(--ff-text-2)',
       confirmButtonText: 'Delete',
       cancelButtonText: 'Cancel',
     });
@@ -139,38 +140,38 @@ export default function TokenManagement() {
     token.description?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const inputClass = 'dark:bg-neutral-900 dark:border-neutral-800 dark:text-white mt-1';
+  const inputClass = ' mt-1';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-semibold text-[#1e1b4b] dark:text-white">
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
             Token Management
           </h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-sm mt-1">
+          <p className="text-[var(--ff-text-2)] text-sm mt-1">
             Manage your Tiingo API tokens for data collection
           </p>
         </div>
         <Button
           onClick={openAddModal}
-          className="bg-[#6366f1] hover:bg-indigo-600 text-white shadow-sm flex items-center gap-2 px-4 h-10 w-full sm:w-auto justify-center"
+          className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white shadow-sm flex items-center gap-2 px-4 h-10 w-full sm:w-auto justify-center"
         >
           <Plus className="w-4 h-4" /> Add Token
         </Button>
       </div>
 
-      <Card className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl overflow-hidden pb-4">
+      <Card className="border-0 ff-card rounded-2xl overflow-hidden pb-4">
         <CardContent className="p-0">
           <div className="p-4 sm:p-5">
             <div className="relative w-full lg:w-[340px]">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />
               <input
                 type="text"
                 placeholder="Search tokens..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 text-[13px] bg-[#f8fafc] dark:bg-neutral-900 border border-transparent dark:border-neutral-800 focus:border-slate-200 dark:focus:border-neutral-700 focus:bg-white dark:focus:bg-neutral-950 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-100 dark:focus:ring-neutral-800 transition-all placeholder:text-slate-400 dark:text-slate-300"
+                className="w-full pl-10 pr-4 py-2.5 text-[13px] bg-[var(--ff-surface)] border border-transparent focus:border-[var(--ff-border)] focus:bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--ff-border)] transition-all placeholder:text-[var(--ff-text-3)]"
               />
             </div>
           </div>
@@ -180,26 +181,26 @@ export default function TokenManagement() {
             {showSkeleton ? (
               <div className="space-y-2">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-24 bg-slate-100 dark:bg-neutral-900 rounded-xl animate-pulse" />
+                  <div key={i} className="h-24 bg-[var(--ff-sunken)] rounded-xl animate-pulse" />
                 ))}
               </div>
             ) : filteredTokens.length === 0 ? (
-              <p className="p-6 text-center text-slate-400 dark:text-slate-500 text-sm">
+              <p className="p-6 text-center text-[var(--ff-text-3)] text-sm">
                 No tokens found
               </p>
             ) : (
               filteredTokens.map((token) => (
                 <div
                   key={token.id}
-                  className="rounded-xl border border-slate-100 dark:border-neutral-800 p-3 space-y-2"
+                  className="rounded-xl border border-[var(--ff-border)] p-3 space-y-2"
                 >
                   <div className="flex items-start justify-between">
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                      <p className="font-semibold text-[var(--ff-text-1)] truncate">
                         {token.name}
                       </p>
                       {token.description && (
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                        <p className="text-xs text-[var(--ff-text-2)] truncate">
                           {token.description}
                         </p>
                       )}
@@ -207,40 +208,40 @@ export default function TokenManagement() {
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-semibold shrink-0 ml-2 ${
                         token.status === 'active'
-                          ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'
+                          ? 'bg-[var(--ff-profit-soft)] text-[var(--ff-on-profit-soft)]'
                           : token.status === 'rate_limited'
-                          ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400'
-                          : 'bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-300'
+                          ? 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]'
+                          : 'bg-[var(--ff-sunken)] text-[var(--ff-text-1)]'
                       }`}
                     >
                       {token.status}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <code className="text-xs bg-slate-100 dark:bg-neutral-900 px-2 py-1 rounded flex-1 truncate">
+                    <code className="text-xs bg-[var(--ff-sunken)] px-2 py-1 rounded flex-1 truncate">
                       {visibleTokens.has(token.id) ? token.token : maskToken(token.token)}
                     </code>
                     <button
                       onClick={() => toggleTokenVisibility(token.id)}
-                      className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 p-1"
+                      className="text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] p-1"
                     >
                       {visibleTokens.has(token.id) ? <EyeOff size={14} /> : <Eye size={14} />}
                     </button>
                   </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-400">
+                  <div className="text-xs text-[var(--ff-text-2)]">
                     <div>Hourly: {token.hourly_requests}/50</div>
                     <div>Daily: {token.daily_requests}/1000</div>
                   </div>
                   <div className="flex gap-2 pt-2">
                     <button
                       onClick={() => openEditModal(token)}
-                      className="flex-1 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 text-xs font-medium"
+                      className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--ff-profit-soft)] text-[var(--ff-profit)] text-xs font-medium"
                     >
                       Edit
                     </button>
                     <button
                       onClick={() => handleDelete(token.id, token.name)}
-                      className="flex-1 px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 text-xs font-medium"
+                      className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--ff-loss-soft)] text-[var(--ff-loss)] text-xs font-medium"
                     >
                       Delete
                     </button>
@@ -254,30 +255,30 @@ export default function TokenManagement() {
           <div className="hidden md:block overflow-x-auto px-2">
             <table className="w-full text-[13px] text-left whitespace-nowrap">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-neutral-800">
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <tr className="border-b border-[var(--ff-border)]">
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                     Name
                   </th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                     Token
                   </th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                     Status
                   </th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                     Usage
                   </th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400 text-right">
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] text-right font-medium">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className={`divide-y divide-slate-50 dark:divide-neutral-800/70 text-slate-600 dark:text-slate-300 font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+              <tbody className={`divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton ? (
                   <TableSkeleton rows={5} cols={5} />
                 ) : filteredTokens.length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="p-10 text-center text-slate-400 dark:text-slate-500">
+                    <td colSpan="5" className="p-10 text-center text-[var(--ff-text-3)]">
                       No tokens found
                     </td>
                   </tr>
@@ -285,66 +286,66 @@ export default function TokenManagement() {
                   filteredTokens.map((token) => (
                     <tr
                       key={token.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-neutral-900/70 group transition-colors"
+                      className="hover:bg-[var(--ff-hover)] group transition-colors"
                     >
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-2.5">
                         <div>
-                          <p className="font-semibold text-slate-900 dark:text-slate-100">
+                          <p className="font-semibold text-[var(--ff-text-1)]">
                             {token.name}
                           </p>
                           {token.description && (
-                            <p className="text-[11px] text-slate-400 font-normal">
+                            <p className="text-[11px] text-[var(--ff-text-3)] font-normal">
                               {token.description}
                             </p>
                           )}
                         </div>
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2">
-                          <code className="text-sm bg-slate-100 dark:bg-neutral-900 px-2 py-1 rounded">
+                          <code className="text-sm bg-[var(--ff-sunken)] px-2 py-1 rounded">
                             {visibleTokens.has(token.id) ? token.token : maskToken(token.token)}
                           </code>
                           <button
                             onClick={() => toggleTokenVisibility(token.id)}
-                            className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 p-1"
+                            className="text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] p-1"
                             title={visibleTokens.has(token.id) ? 'Hide token' : 'Show token'}
                           >
                             {visibleTokens.has(token.id) ? <EyeOff size={16} /> : <Eye size={16} />}
                           </button>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-2.5">
                         <span
                           className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
                             token.status === 'active'
-                              ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'
+                              ? 'bg-[var(--ff-profit-soft)] text-[var(--ff-on-profit-soft)]'
                               : token.status === 'rate_limited'
-                              ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400'
-                              : 'bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-300'
+                              ? 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]'
+                              : 'bg-[var(--ff-sunken)] text-[var(--ff-text-1)]'
                           }`}
                         >
                           {token.status}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-2.5">
                         <div className="text-sm">
                           <div>Hourly: {token.hourly_requests}/50</div>
                           <div>Daily: {token.daily_requests}/1000</div>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => openEditModal(token)}
-                            className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors flex items-center justify-center"
+                            className="w-7 h-7 rounded-lg bg-[var(--ff-profit-soft)] hover:bg-[var(--ff-profit-soft)] transition-colors flex items-center justify-center"
                           >
-                            <Edit className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+                            <Edit className="w-3.5 h-3.5 text-[var(--ff-profit)]" />
                           </button>
                           <button
                             onClick={() => handleDelete(token.id, token.name)}
-                            className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-900/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors flex items-center justify-center"
+                            className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center"
                           >
-                            <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                            <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                           </button>
                         </div>
                       </td>
@@ -365,7 +366,7 @@ export default function TokenManagement() {
       >
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">
               Token
             </label>
             <div className="relative">
@@ -387,7 +388,7 @@ export default function TokenManagement() {
                   }
                   setVisibleTokens(newVisible);
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ff-text-2)]"
               >
                 {visibleTokens.has('form') ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -396,7 +397,7 @@ export default function TokenManagement() {
           </div>
 
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Name</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Name</label>
             <Input
               type="text"
               value={formData.name}
@@ -408,7 +409,7 @@ export default function TokenManagement() {
           </div>
 
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">
               Description (Optional)
             </label>
             <Input
@@ -420,14 +421,14 @@ export default function TokenManagement() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t dark:border-neutral-800">
+          <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={() => setShowModal(false)}>
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={submitting}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white"
             >
               {submitting ? 'Saving...' : editingToken ? 'Update' : 'Add'}
             </Button>

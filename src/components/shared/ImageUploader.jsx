@@ -45,15 +45,15 @@ export default function ImageUploader({ value, onChange, label = 'Cover Image', 
   return (
     <div>
       <div className="flex items-center justify-between mb-1.5">
-        <label className="text-sm font-medium text-slate-700 dark:text-slate-300">{label}</label>
+        <label className="text-sm font-medium text-[var(--ff-text-1)]">{label}</label>
         {value ? (
-          <button type="button" onClick={handleClear} className="text-xs text-rose-500 hover:text-rose-600">Remove</button>
+          <button type="button" onClick={handleClear} className="text-xs text-[var(--ff-loss)] hover:text-[var(--ff-loss)]">Remove</button>
         ) : null}
       </div>
       <input ref={inputRef} type="file" accept={accept} className="hidden" onChange={handleFile} />
 
       {value ? (
-        <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900">
+        <div className="relative rounded-xl overflow-hidden border border-[var(--ff-border)] bg-[var(--ff-sunken)]">
           <img src={value} alt="preview" className="w-full h-40 object-cover" />
         </div>
       ) : (
@@ -61,7 +61,7 @@ export default function ImageUploader({ value, onChange, label = 'Cover Image', 
           type="button"
           onClick={handlePick}
           disabled={isUploading}
-          className="w-full h-40 rounded-xl border-2 border-dashed border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 flex flex-col items-center justify-center text-sm text-slate-500 hover:border-indigo-400 hover:text-indigo-600 transition-colors"
+          className="w-full h-40 rounded-xl border-2 border-dashed border-[var(--ff-border)] bg-[var(--ff-sunken)] flex flex-col items-center justify-center text-sm text-[var(--ff-text-2)] hover:border-[var(--ff-primary)] hover:text-[var(--ff-link)] transition-colors"
         >
           {isUploading ? (
             <>
@@ -72,7 +72,7 @@ export default function ImageUploader({ value, onChange, label = 'Cover Image', 
             <>
               <UploadCloud className="w-6 h-6 mb-2" />
               <span>Click to upload image</span>
-              <span className="text-xs text-slate-400 mt-1">JPG / PNG / WEBP up to {maxMb} MB</span>
+              <span className="text-xs text-[var(--ff-text-3)] mt-1">JPG / PNG / WEBP up to {maxMb} MB</span>
             </>
           )}
         </button>

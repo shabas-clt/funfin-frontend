@@ -2,95 +2,95 @@ import { Trash2, Edit2, ToggleLeft, ToggleRight } from 'lucide-react';
 
 export default function CategoriesTable({ categories, onDelete, onEdit, onToggleActive }) {
   return (
-    <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] overflow-hidden">
+    <div className="ff-card rounded-2xl overflow-hidden">
       <div className="overflow-x-auto px-2">
         <table className="w-full text-[13px] text-left whitespace-nowrap">
           <thead>
-            <tr className="border-b border-slate-100 dark:border-neutral-800">
-              <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <tr className="border-b border-[var(--ff-border)]">
+              <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                 Code
               </th>
-              <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                 Name
               </th>
-              <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                 Status
               </th>
-              <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                 Sort Order
               </th>
-              <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                 Created
               </th>
-              <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400 text-right">
+              <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] text-right font-medium">
                 Actions
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50 dark:divide-neutral-800/70 text-slate-600 dark:text-slate-300 font-medium">
+          <tbody className="divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium">
             {categories.length === 0 ? (
               <tr>
-                <td colSpan="6" className="px-5 py-12 text-center text-slate-400 dark:text-slate-500">
+                <td colSpan="6" className="px-5 py-12 text-center text-[var(--ff-text-3)]">
                   No categories found
                 </td>
               </tr>
             ) : (
               categories.map((category) => (
-                <tr key={category.id} className="hover:bg-slate-50/80 dark:hover:bg-neutral-900/70 transition-colors">
-                  <td className="px-5 py-3.5">
-                    <code className="text-sm font-mono bg-slate-100 dark:bg-neutral-900 px-2 py-1 rounded text-slate-900 dark:text-slate-100">
+                <tr key={category.id} className="hover:bg-[var(--ff-hover)] transition-colors">
+                  <td className="px-4 py-2.5">
+                    <code className="text-sm font-mono bg-[var(--ff-sunken)] px-2 py-1 rounded text-[var(--ff-text-1)]">
                       {category.code}
                     </code>
                   </td>
-                  <td className="px-5 py-3.5 text-slate-900 dark:text-white">
+                  <td className="px-4 py-2.5 text-[var(--ff-text-1)]">
                     {category.name}
                   </td>
-                  <td className="px-5 py-3.5">
+                  <td className="px-4 py-2.5">
                     <span
                       className={`inline-flex px-2.5 py-1 text-[11px] font-semibold rounded-full ${
                         category.isActive
-                          ? 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'
-                          : 'bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-slate-400'
+                          ? 'bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]'
+                          : 'bg-[var(--ff-sunken)] text-[var(--ff-text-2)]'
                       }`}
                     >
                       {category.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </td>
-                  <td className="px-5 py-3.5 text-slate-500 dark:text-slate-400">
+                  <td className="px-4 py-2.5 text-[var(--ff-text-2)]">
                     {category.sortOrder}
                   </td>
-                  <td className="px-5 py-3.5 text-slate-500 dark:text-slate-400">
+                  <td className="px-4 py-2.5 text-[var(--ff-text-2)]">
                     {new Date(category.createdAt).toLocaleDateString()}
                   </td>
-                  <td className="px-5 py-3.5 text-right">
+                  <td className="px-4 py-2.5 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() => onToggleActive(category.id, !category.isActive)}
-                        className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-neutral-800 hover:bg-slate-200 dark:hover:bg-neutral-700 transition-colors flex items-center justify-center"
+                        className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] transition-colors flex items-center justify-center"
                         title={category.isActive ? 'Disable' : 'Enable'}
                         aria-label={category.isActive ? 'Disable' : 'Enable'}
                       >
                         {category.isActive ? (
-                          <ToggleRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                          <ToggleRight className="w-4 h-4 text-[var(--ff-profit)]" />
                         ) : (
-                          <ToggleLeft className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                          <ToggleLeft className="w-4 h-4 text-[var(--ff-text-3)]" />
                         )}
                       </button>
                       <button
                         onClick={() => onEdit(category)}
-                        className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors flex items-center justify-center"
+                        className="w-7 h-7 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center"
                         title="Edit"
                         aria-label="Edit"
                       >
-                        <Edit2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                        <Edit2 className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                       </button>
                       <button
                         onClick={() => onDelete(category.id)}
-                        className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-900/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors flex items-center justify-center"
+                        className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center"
                         title="Delete"
                         aria-label="Delete"
                       >
-                        <Trash2 className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                        <Trash2 className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                       </button>
                     </div>
                   </td>

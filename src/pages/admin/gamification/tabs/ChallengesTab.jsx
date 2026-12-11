@@ -136,17 +136,17 @@ function ChallengeEditor({ initial, busy, onSave, onCancel }) {
       />
 
       <div>
-        <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Question</label>
+        <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Question</label>
         <textarea
           rows={2}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+          className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
         />
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+        <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
           Options (select the correct one with the radio button)
         </label>
         <div className="space-y-2">
@@ -163,13 +163,13 @@ function ChallengeEditor({ initial, busy, onSave, onCancel }) {
                 value={opt}
                 onChange={(e) => setOption(idx, e.target.value)}
                 placeholder={`Option ${idx + 1}`}
-                className="flex-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                className="flex-1 px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
               />
               <button
                 type="button"
                 onClick={() => removeOption(idx)}
                 disabled={options.length <= 2}
-                className="text-xs text-rose-600 dark:text-rose-400 disabled:opacity-40"
+                className="text-xs text-[var(--ff-loss)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
               >
                 Remove
               </button>
@@ -179,36 +179,36 @@ function ChallengeEditor({ initial, busy, onSave, onCancel }) {
         <button
           type="button"
           onClick={addOption}
-          className="mt-2 inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400"
+          className="mt-2 inline-flex items-center gap-1 text-xs text-[var(--ff-link)]"
         >
           <Plus className="w-3 h-3" /> Add option
         </button>
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+        <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">
           Explanation (optional)
         </label>
         <textarea
           rows={2}
           value={explanation}
           onChange={(e) => setExplanation(e.target.value)}
-          className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+          className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
         />
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
-        <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <label className="text-xs font-medium text-[var(--ff-text-2)]">
           Reward coins
           <input
             type="number"
             min={0}
             value={rewardCoins}
             onChange={(e) => setRewardCoins(Number(e.target.value) || 0)}
-            className="ml-2 w-24 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+            className="ml-2 w-24 px-3 py-1.5 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
           />
         </label>
-        <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <label className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-2)]">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
           Active
         </label>
@@ -218,7 +218,7 @@ function ChallengeEditor({ initial, busy, onSave, onCancel }) {
         <button
           type="button"
           onClick={onCancel}
-          className="px-3 py-1.5 rounded-lg text-sm text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-neutral-800"
+          className="px-3 py-1.5 rounded-lg text-sm text-[var(--ff-text-2)] bg-[var(--ff-sunken)]"
         >
           Cancel
         </button>
@@ -226,7 +226,7 @@ function ChallengeEditor({ initial, busy, onSave, onCancel }) {
           type="button"
           onClick={submit}
           disabled={busy}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] text-white text-sm"
         >
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Save
@@ -334,8 +334,8 @@ export default function ChallengesTab() {
         input: 'date',
         inputValue,
         showCancelButton: true,
-        confirmButtonColor: '#6366f1',
-        cancelButtonColor: '#64748b',
+        confirmButtonColor: 'var(--ff-primary)',
+        cancelButtonColor: 'var(--ff-text-2)',
         confirmButtonText: 'Assign',
       });
       if (!picked) return;
@@ -355,7 +355,7 @@ export default function ChallengesTab() {
       Swal.fire({
         title: 'Challenge Info',
         html: `${inputHtml}<p class="text-sm mt-2">${row.question}</p>`,
-        confirmButtonColor: '#6366f1',
+        confirmButtonColor: 'var(--ff-primary)',
         confirmButtonText: 'OK',
       });
     }
@@ -373,22 +373,22 @@ export default function ChallengesTab() {
 
   const getChallengeTypeBadge = (type) => {
     const badges = {
-      daily: 'bg-blue-50 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400',
-      weekly: 'bg-purple-50 text-purple-600 dark:bg-purple-900/40 dark:text-purple-400',
-      special: 'bg-orange-50 text-orange-600 dark:bg-orange-900/40 dark:text-orange-400'
+      daily: 'bg-[var(--ff-primary-soft)] text-[var(--ff-link)]',
+      weekly: 'bg-[var(--ff-primary-soft)] text-[var(--ff-link)]',
+      special: 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]'
     };
     
     return badges[type] || badges.daily;
   };
 
   return (
-    <div className="space-y-4">
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+    <div className="space-y-3">
+      <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-4">
           {creating ? (
             <>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">New challenge</h3>
+                <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">New challenge</h3>
               </div>
               <ChallengeEditor
                 initial={{
@@ -409,15 +409,15 @@ export default function ChallengesTab() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Challenges</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">Challenges</h3>
+                  <p className="text-xs text-[var(--ff-text-2)] mt-0.5">
                     Create daily, weekly, and special challenges with different scheduling options.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCreating(true)}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white text-sm"
                 >
                   <Plus className="w-4 h-4" /> New challenge
                 </button>
@@ -425,11 +425,11 @@ export default function ChallengesTab() {
               
               {/* Challenge Type Filter */}
               <div className="flex items-center gap-2">
-                <Filter className="w-4 h-4 text-slate-500" />
+                <Filter className="w-4 h-4 text-[var(--ff-text-2)]" />
                 <select
                   value={challengeTypeFilter}
                   onChange={(e) => setChallengeTypeFilter(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm"
+                  className="px-3 py-1.5 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
                 >
                   <option value="">All Types</option>
                   <option value="daily">Daily Challenges</option>
@@ -442,18 +442,18 @@ export default function ChallengesTab() {
         </CardContent>
       </Card>
 
-      <Card className="bg-white dark:bg-black border border-slate-100 dark:border-neutral-800">
+      <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className={`p-0 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
           {showSkeleton ? (
-            <div className="px-4 py-8 text-center text-sm text-slate-500">
+            <div className="px-4 py-8 text-center text-sm text-[var(--ff-text-2)]">
               <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> Loading…
             </div>
           ) : rows.length === 0 ? (
-            <div className="px-4 py-8 text-center text-sm text-slate-500">
+            <div className="px-4 py-8 text-center text-sm text-[var(--ff-text-2)]">
               No challenges yet.
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-neutral-800">
+            <ul className="divide-y divide-[var(--ff-border)]">
               {rows.map((row) => (
                 <li key={row.id} className="p-4">
                   {editingId === row.id ? (
@@ -471,16 +471,16 @@ export default function ChallengesTab() {
                             {row.challengeType?.toUpperCase() || 'DAILY'}
                           </span>
                         </div>
-                        <div className="text-sm font-medium text-slate-900 dark:text-white">
+                        <div className="text-sm font-medium text-[var(--ff-text-1)]">
                           {row.question}
                         </div>
-                        <ol className="mt-1 text-xs text-slate-500 dark:text-slate-400 list-decimal list-inside space-y-0.5">
+                        <ol className="mt-1 text-xs text-[var(--ff-text-2)] list-decimal list-inside space-y-0.5">
                           {row.options.map((opt, idx) => (
                             <li
                               key={idx}
                               className={
                                 idx === row.correctOptionIndex
-                                  ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                                  ? 'text-[var(--ff-profit)] font-semibold'
                                   : ''
                               }
                             >
@@ -489,31 +489,31 @@ export default function ChallengesTab() {
                           ))}
                         </ol>
                         {row.explanation && (
-                          <p className="mt-1 text-xs italic text-slate-500 dark:text-slate-400">
+                          <p className="mt-1 text-xs italic text-[var(--ff-text-2)]">
                             Explanation: {row.explanation}
                           </p>
                         )}
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[var(--ff-text-2)]">
                           <span>
                             Reward:{' '}
-                            <span className="text-slate-900 dark:text-white font-semibold">
+                            <span className="text-[var(--ff-text-1)] font-semibold">
                               {row.rewardCoins} coins
                             </span>
                           </span>
                           <span>•</span>
                           <span>
                             Schedule:{' '}
-                            <span className="text-slate-900 dark:text-white">
+                            <span className="text-[var(--ff-text-1)]">
                               {getChallengeTypeDisplay(row)}
                             </span>
                           </span>
                           <span>•</span>
                           {row.isActive ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]">
                               Active
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500 dark:bg-neutral-800 dark:text-slate-400">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--ff-sunken)] text-[var(--ff-text-2)]">
                               Inactive
                             </span>
                           )}
@@ -523,14 +523,14 @@ export default function ChallengesTab() {
                         <button
                           type="button"
                           onClick={() => setEditingId(row.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-200 text-xs"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ff-sunken)] text-[var(--ff-text-1)] text-xs"
                         >
                           <Edit2 className="w-3 h-3" /> Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => handleAssign(row)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-sky-50 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400 text-xs"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ff-primary-soft)] text-[var(--ff-link)] text-xs"
                         >
                           <Calendar className="w-3 h-3" /> 
                           {row.challengeType === 'daily' ? 'Assign' : 'Info'}
@@ -551,18 +551,18 @@ export default function ChallengesTab() {
             type="button"
             disabled={skip === 0 || loading}
             onClick={() => load(Math.max(0, skip - PAGE_SIZE))}
-            className="text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+            className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
           >
             Previous
           </button>
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-[var(--ff-text-2)]">
             {skip + 1}–{Math.min(skip + PAGE_SIZE, total)} of {total}
           </div>
           <button
             type="button"
             disabled={skip + PAGE_SIZE >= total || loading}
             onClick={() => load(skip + PAGE_SIZE)}
-            className="text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+            className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
           >
             Next
           </button>

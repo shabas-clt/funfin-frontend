@@ -1,3 +1,4 @@
+import { roleColors } from '@/lib/roleColors';
 import { Pie } from 'react-chartjs-2';
 import { useTheme } from '@/context/ThemeContext';
 import {
@@ -23,12 +24,12 @@ export default function StatusPieChart({ analytics }) {
       {
         data: [successfulReferrals, pendingReferrals],
         backgroundColor: [
-          '#10B981', // emerald-500
-          '#F59E0B'  // amber-500
+          roleColors(isDark).series1, // successful
+          roleColors(isDark).series2, // pending
         ],
         borderColor: [
-          isDark ? '#000000' : '#ffffff',
-          isDark ? '#000000' : '#ffffff'
+          roleColors(isDark).surface,
+          roleColors(isDark).surface
         ],
         borderWidth: 2
       }
@@ -44,7 +45,7 @@ export default function StatusPieChart({ analytics }) {
         labels: {
           padding: 20,
           usePointStyle: true,
-          color: isDark ? '#94a3b8' : '#64748b',
+          color: roleColors(isDark).text2,
           font: {
             family: 'Poppins',
             size: 12
@@ -65,9 +66,9 @@ export default function StatusPieChart({ analytics }) {
 
   if (totalReferrals === 0) {
     return (
-      <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] p-6">
-        <h3 className="text-[16px] font-bold text-slate-900 dark:text-white mb-4">Referral Status Distribution</h3>
-        <div className="flex items-center justify-center h-64 text-slate-400 dark:text-slate-500">
+      <div className="ff-card rounded-2xl p-6">
+        <h3 className="text-[16px] font-bold text-[var(--ff-text-1)] mb-4">Referral Status Distribution</h3>
+        <div className="flex items-center justify-center h-64 text-[var(--ff-text-3)]">
           <p>No referral data available</p>
         </div>
       </div>
@@ -75,21 +76,21 @@ export default function StatusPieChart({ analytics }) {
   }
 
   return (
-    <div className="bg-white dark:bg-neutral-950 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] p-6">
-      <h3 className="text-[16px] font-bold text-slate-900 dark:text-white mb-4">Referral Status Distribution</h3>
+    <div className="ff-card rounded-2xl p-6">
+      <h3 className="text-[16px] font-bold text-[var(--ff-text-1)] mb-4">Referral Status Distribution</h3>
       <div className="h-64">
         <Pie data={data} options={options} />
       </div>
       <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
         <div className="text-center">
-          <p className="text-slate-500 dark:text-slate-400">Success Rate</p>
-          <p className="text-lg font-semibold text-emerald-600 dark:text-emerald-400">
+          <p className="text-[var(--ff-text-2)]">Success Rate</p>
+          <p className="text-lg font-semibold text-[var(--ff-profit)]">
             {totalReferrals > 0 ? ((successfulReferrals / totalReferrals) * 100).toFixed(1) : 0}%
           </p>
         </div>
         <div className="text-center">
-          <p className="text-slate-500 dark:text-slate-400">Pending Rate</p>
-          <p className="text-lg font-semibold text-amber-600 dark:text-amber-400">
+          <p className="text-[var(--ff-text-2)]">Pending Rate</p>
+          <p className="text-lg font-semibold text-[var(--ff-on-warning-soft)]">
             {totalReferrals > 0 ? ((pendingReferrals / totalReferrals) * 100).toFixed(1) : 0}%
           </p>
         </div>

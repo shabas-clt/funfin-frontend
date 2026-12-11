@@ -17,6 +17,7 @@ import { formatShortDate } from '@/lib/format';
 import FieldError from '@/components/shared/FieldError';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import PageIcon from '@/components/console/PageIcon';
 
 const STATUS_FILTER_OPTIONS = ['All', 'Active', 'Inactive'];
 
@@ -118,7 +119,7 @@ export default function MentorManagement() {
       text: 'This creates a mentor panel account.',
       icon: 'question',
       showCancelButton: true,
-      confirmButtonColor: '#4f46e5',
+      confirmButtonColor: 'var(--ff-primary)',
       confirmButtonText: 'Create',
     });
     if (!confirm.isConfirmed) return;
@@ -170,8 +171,8 @@ export default function MentorManagement() {
       text: 'This action cannot be undone.',
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#64748b',
+      confirmButtonColor: 'var(--ff-loss-fill)',
+      cancelButtonColor: 'var(--ff-text-2)',
       confirmButtonText: 'Delete',
       cancelButtonText: 'Cancel',
     });
@@ -187,31 +188,31 @@ export default function MentorManagement() {
     }
   };
 
-  const inputClass = 'dark:bg-neutral-900 dark:border-neutral-800 dark:text-white mt-1';
+  const inputClass = ' mt-1';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-semibold text-[#1e1b4b] dark:text-white">Mentor Management</h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-sm mt-1">Admins and superadmins can add, edit, view, and delete mentor accounts</p>
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Mentor Management</h1>
+          <p className="text-[var(--ff-text-2)] text-sm mt-1">Admins and superadmins can add, edit, view, and delete mentor accounts</p>
         </div>
-        <Button onClick={openAddModal} className="bg-[#6366f1] hover:bg-indigo-600 text-white shadow-sm flex items-center gap-2 px-4 h-10 w-full sm:w-auto justify-center">
+        <Button onClick={openAddModal} className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white shadow-sm flex items-center gap-2 px-4 h-10 w-full sm:w-auto justify-center">
           <Plus className="w-4 h-4" /> Add Mentor
         </Button>
       </div>
 
-      <Card className="border-0 shadow-[0_2px_10px_rgba(0,0,0,0.04)] bg-white dark:bg-neutral-950 rounded-2xl overflow-hidden pb-4">
+      <Card className="border-0 ff-card rounded-2xl overflow-hidden pb-4">
         <CardContent className="p-0">
           <div className="p-4 sm:p-5 flex flex-col md:flex-row md:justify-between md:items-center gap-3">
             <div className="relative w-full md:w-[340px]">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />
               <input
                 type="text"
                 placeholder="Search by name or email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 text-[13px] bg-[#f8fafc] dark:bg-neutral-900 border border-transparent dark:border-neutral-800 focus:border-slate-200 dark:focus:border-neutral-700 focus:bg-white dark:focus:bg-neutral-950 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-100 dark:focus:ring-neutral-800 transition-all placeholder:text-slate-400 dark:text-slate-300"
+                className="w-full pl-10 pr-4 py-2.5 text-[13px] bg-[var(--ff-surface)] border border-transparent focus:border-[var(--ff-border)] focus:bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--ff-border)] transition-all placeholder:text-[var(--ff-text-3)]"
               />
             </div>
             <div className="flex items-center gap-3 w-full md:w-auto">
@@ -224,35 +225,35 @@ export default function MentorManagement() {
             {showSkeleton ? (
               <div className="space-y-2">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-20 bg-slate-100 dark:bg-neutral-900 rounded-xl animate-pulse" />
+                  <div key={i} className="h-20 bg-[var(--ff-sunken)] rounded-xl animate-pulse" />
                 ))}
               </div>
             ) : mentors.length === 0 ? (
-              <p className="p-6 text-center text-slate-400 dark:text-slate-500 text-sm">No mentors found</p>
+              <p className="p-6 text-center text-[var(--ff-text-3)] text-sm">No mentors found</p>
             ) : mentors.map((person) => {
               const badgeClass = person.isActive
-                ? 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'
-                : 'bg-rose-100/70 text-rose-500 dark:bg-rose-900/40 dark:text-rose-400';
+                ? 'bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]'
+                : 'bg-[var(--ff-loss-soft)] text-[var(--ff-loss)]';
               return (
-                <div key={person.id} className="rounded-xl border border-slate-100 dark:border-neutral-800 p-3 flex items-center gap-3">
+                <div key={person.id} className="rounded-xl border border-[var(--ff-border)] p-3 flex items-center gap-3">
                   <img
                     src={`https://ui-avatars.com/api/?name=${encodeURIComponent(person.fullName || 'Mentor')}&background=6366f1&color=fff&rounded=true`}
                     alt="avatar"
                     className="w-10 h-10 rounded-full shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">{person.fullName}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{person.email}</p>
+                    <p className="font-semibold text-[var(--ff-text-1)] truncate">{person.fullName}</p>
+                    <p className="text-xs text-[var(--ff-text-2)] truncate">{person.email}</p>
                     <div className="mt-1.5">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeClass}`}>{person.isActive ? 'Active' : 'Inactive'}</span>
                     </div>
                   </div>
                   <div className="flex flex-col gap-1 shrink-0">
-                    <button onClick={() => openEditModal(person)} className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 flex items-center justify-center" aria-label="Edit">
-                      <Edit className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+                    <button onClick={() => openEditModal(person)} className="w-8 h-8 rounded-lg bg-[var(--ff-profit-soft)] flex items-center justify-center" aria-label="Edit">
+                      <Edit className="w-3.5 h-3.5 text-[var(--ff-profit)]" />
                     </button>
-                    <button onClick={() => handleDelete(person.id)} className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/40 flex items-center justify-center" aria-label="Delete">
-                      <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                    <button onClick={() => handleDelete(person.id)} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center" aria-label="Delete">
+                      <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                     </button>
                   </div>
                 </div>
@@ -263,30 +264,30 @@ export default function MentorManagement() {
           <div className="hidden md:block overflow-x-auto px-2">
             <table className="w-full text-[13px] text-left whitespace-nowrap">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-neutral-800">
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Name</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Email</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Joined</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">Status</th>
-                  <th className="px-5 py-4 font-semibold text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400 text-right">Action</th>
+                <tr className="border-b border-[var(--ff-border)]">
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Name</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Email</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Joined</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">Status</th>
+                  <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] text-right font-medium">Action</th>
                 </tr>
               </thead>
-              <tbody className={`divide-y divide-slate-50 dark:divide-neutral-800/70 text-slate-600 dark:text-slate-300 font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+              <tbody className={`divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton ? (
                   <TableSkeleton rows={5} cols={5} />
                 ) : mentors.length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="p-10 text-center text-slate-400 dark:text-slate-500">No mentors found</td>
+                    <td colSpan="5" className="p-10 text-center text-[var(--ff-text-3)]">No mentors found</td>
                   </tr>
                 ) : mentors.map((person) => {
                   const statusText = person.isActive ? 'Active' : 'Inactive';
                   const badgeClass = person.isActive
-                    ? 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'
-                    : 'bg-rose-100/70 text-rose-500 dark:bg-rose-900/40 dark:text-rose-400';
+                    ? 'bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]'
+                    : 'bg-[var(--ff-loss-soft)] text-[var(--ff-loss)]';
 
                   return (
-                    <tr key={person.id} className="hover:bg-slate-50/80 dark:hover:bg-neutral-900/70 group transition-colors">
-                      <td className="px-5 py-3.5">
+                    <tr key={person.id} className="hover:bg-[var(--ff-hover)] group transition-colors">
+                      <td className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
                           <img
                             src={`https://ui-avatars.com/api/?name=${person.fullName}&background=6366f1&color=fff&rounded=true`}
@@ -294,26 +295,26 @@ export default function MentorManagement() {
                             className="w-9 h-9 rounded-full shadow-sm"
                           />
                           <div>
-                            <p className="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">{person.fullName}</p>
-                            <p className="text-[11px] text-slate-400 font-normal">#{person.id}</p>
+                            <p className="font-semibold text-[var(--ff-text-1)] group-hover:text-[var(--ff-link)] transition-colors">{person.fullName}</p>
+                            <p className="text-[11px] text-[var(--ff-text-3)] font-normal">#{person.id}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-slate-500 dark:text-slate-400">{person.email}</td>
-                      <td className="px-5 py-3.5">{formatShortDate(person.createdAt)}</td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-4 py-2.5 text-[var(--ff-text-2)]">{person.email}</td>
+                      <td className="px-4 py-2.5">{formatShortDate(person.createdAt)}</td>
+                      <td className="px-4 py-2.5">
                         <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${badgeClass}`}>{statusText}</span>
                       </td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <button onClick={() => openViewModal(person)} className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors flex items-center justify-center">
-                            <Eye className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                          <button onClick={() => openViewModal(person)} className="w-7 h-7 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center">
+                            <Eye className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                           </button>
-                          <button onClick={() => openEditModal(person)} className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors flex items-center justify-center">
-                            <Edit className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+                          <button onClick={() => openEditModal(person)} className="w-7 h-7 rounded-lg bg-[var(--ff-profit-soft)] hover:bg-[var(--ff-profit-soft)] transition-colors flex items-center justify-center">
+                            <Edit className="w-3.5 h-3.5 text-[var(--ff-profit)]" />
                           </button>
-                          <button onClick={() => handleDelete(person.id)} className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-900/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors flex items-center justify-center">
-                            <Trash className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+                          <button onClick={() => handleDelete(person.id)} className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center">
+                            <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                           </button>
                         </div>
                       </td>
@@ -325,7 +326,7 @@ export default function MentorManagement() {
           </div>
           {!showSkeleton && total > PAGE_SIZE && (
             <div className="px-5 pt-2 flex items-center justify-between">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[var(--ff-text-2)]">
                 Showing {skip + 1}-{Math.min(skip + PAGE_SIZE, total)} of {total}
               </p>
               <div className="flex items-center gap-2">
@@ -333,16 +334,16 @@ export default function MentorManagement() {
                   type="button"
                   disabled={skip <= 0 || isLoading}
                   onClick={() => fetchMentors(Math.max(0, skip - PAGE_SIZE))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-neutral-700 text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
-                <span className="text-xs text-slate-500 dark:text-slate-400">{Math.floor(skip / PAGE_SIZE) + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
+                <span className="text-xs text-[var(--ff-text-2)]">{Math.floor(skip / PAGE_SIZE) + 1} / {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
                 <button
                   type="button"
                   disabled={skip + PAGE_SIZE >= total || isLoading}
                   onClick={() => fetchMentors(skip + PAGE_SIZE)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-neutral-700 text-xs text-slate-600 dark:text-slate-300 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -355,27 +356,27 @@ export default function MentorManagement() {
       <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Mentor">
         <form onSubmit={addForm.handleSubmit(submitAdd)} noValidate className="space-y-4">
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Full Name</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full Name</label>
             <Input {...addForm.register('fullName')} className={inputClass} />
             <FieldError error={addForm.formState.errors.fullName} />
           </div>
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Email</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Email</label>
             <Input type="email" {...addForm.register('email')} className={inputClass} />
             <FieldError error={addForm.formState.errors.email} />
           </div>
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Temporary Password</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Temporary Password</label>
             <Input type="password" {...addForm.register('password')} className={inputClass} />
             <FieldError error={addForm.formState.errors.password} />
           </div>
           <div className="flex items-center gap-2">
-            <input type="checkbox" id="mentorIsActiveAdd" className="accent-indigo-500" {...addForm.register('isActive')} />
-            <label htmlFor="mentorIsActiveAdd" className="text-sm dark:text-slate-300">Account Active</label>
+            <input type="checkbox" id="mentorIsActiveAdd" className="accent-[var(--ff-primary)]" {...addForm.register('isActive')} />
+            <label htmlFor="mentorIsActiveAdd" className="text-sm">Account Active</label>
           </div>
-          <div className="flex justify-end gap-2 pt-4 border-t dark:border-neutral-800">
+          <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={addForm.formState.isSubmitting} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            <Button type="submit" disabled={addForm.formState.isSubmitting} className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white">
               {addForm.formState.isSubmitting ? 'Creating...' : 'Create'}
             </Button>
           </div>
@@ -388,34 +389,34 @@ export default function MentorManagement() {
           <p><span className="font-semibold">Email:</span> {currentRow?.email || '-'}</p>
           <p><span className="font-semibold">Status:</span> {currentRow?.isActive ? 'Active' : 'Inactive'}</p>
           <p><span className="font-semibold">Joined:</span> {formatShortDate(currentRow?.createdAt)}</p>
-          <p className="text-xs text-slate-500">Password is hidden for security and cannot be viewed.</p>
+          <p className="text-xs text-[var(--ff-text-2)]">Password is hidden for security and cannot be viewed.</p>
         </div>
       </Modal>
 
       <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit Mentor">
         <form onSubmit={editForm.handleSubmit(submitEdit)} noValidate className="space-y-4">
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Full Name</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full Name</label>
             <Input {...editForm.register('fullName')} className={inputClass} />
             <FieldError error={editForm.formState.errors.fullName} />
           </div>
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Email</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Email</label>
             <Input type="email" {...editForm.register('email')} className={inputClass} />
             <FieldError error={editForm.formState.errors.email} />
           </div>
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Set New Password (Optional)</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Set New Password (Optional)</label>
             <Input type="password" placeholder="Leave blank to keep current" className={inputClass} {...editForm.register('password')} />
             <FieldError error={editForm.formState.errors.password} />
           </div>
           <div className="flex items-center gap-2">
-            <input type="checkbox" id="mentorIsActiveEdit" className="accent-indigo-500" {...editForm.register('isActive')} />
-            <label htmlFor="mentorIsActiveEdit" className="text-sm dark:text-slate-300">Account Active</label>
+            <input type="checkbox" id="mentorIsActiveEdit" className="accent-[var(--ff-primary)]" {...editForm.register('isActive')} />
+            <label htmlFor="mentorIsActiveEdit" className="text-sm">Account Active</label>
           </div>
-          <div className="flex justify-end gap-2 pt-4 border-t dark:border-neutral-800">
+          <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={editForm.formState.isSubmitting} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            <Button type="submit" disabled={editForm.formState.isSubmitting} className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white">
               {editForm.formState.isSubmitting ? 'Saving...' : 'Save'}
             </Button>
           </div>

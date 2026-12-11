@@ -4,10 +4,10 @@ import { formatShortDate, formatShortDateTime } from '@/lib/format';
 
 function Row({ label, value, mono }) {
   return (
-    <div className="flex justify-between gap-4 py-2 border-b border-slate-50 dark:border-neutral-800 last:border-0">
-      <span className="text-sm text-slate-500 dark:text-slate-400">{label}</span>
+    <div className="flex justify-between gap-4 py-2 border-b border-[var(--ff-border)] last:border-0">
+      <span className="text-sm text-[var(--ff-text-2)]">{label}</span>
       <span
-        className={`text-sm text-right text-slate-900 dark:text-slate-100 ${
+        className={`text-sm text-right text-[var(--ff-text-1)] ${
           mono ? 'font-mono' : 'font-medium'
         }`}
       >
@@ -29,10 +29,10 @@ export default function CertificateDetailsModal({ certificate, onClose }) {
             <span
               className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                 c.revoked
-                  ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                  ? 'bg-[var(--ff-loss-soft)] text-[var(--ff-loss)]'
                   : c.expired
-                    ? 'bg-amber-100/70 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400'
-                    : 'bg-emerald-100/70 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'
+                    ? 'bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]'
+                    : 'bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]'
               }`}
             >
               {c.revoked ? 'Revoked' : c.expired ? 'Expired' : 'Active'}
@@ -62,7 +62,7 @@ export default function CertificateDetailsModal({ certificate, onClose }) {
             href={c.pdfUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--ff-primary)] text-white rounded-lg hover:bg-[var(--ff-primary-pressed)] transition-colors text-sm font-medium"
           >
             <Download className="w-4 h-4" />
             Download PDF
@@ -72,7 +72,7 @@ export default function CertificateDetailsModal({ certificate, onClose }) {
           href={c.verifyUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-neutral-700 transition-colors text-sm font-medium"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--ff-sunken)] text-[var(--ff-text-1)] rounded-lg hover:bg-[var(--ff-hover)] transition-colors text-sm font-medium"
         >
           <ShieldCheck className="w-4 h-4" />
           Verify page
