@@ -10,8 +10,8 @@ import { PageHeader, C, Empty, Kpi, Panel, PillToggle, ShareList, num } from '..
 import { Donut, RankBars } from '../analytics/charts';
 
 /**
- * Management → By role: FunFin's people by what they do. Staff accounts by role (and whether they
- * use two-factor sign-in), mentors and the courses they teach, and learners by app role.
+ * Management → By role: FunFin's people by what they do. Staff accounts by role, mentors and the
+ * courses they teach, and learners by app role.
  * One read-only endpoint: GET /management/by-role.
  */
 
@@ -64,17 +64,9 @@ export default function ByRole() {
           {tab === 'staff' && (
             <>
               <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
-                <Rise className="xl:col-span-5">
+                <Rise className="xl:col-span-12">
                   <Panel className="h-full" title="Staff accounts" sub={`${num(staff.total)} in total`}>
                     <Donut rows={staffRoles().map((r) => ({ name: r.label, value: staff.counts[r.key] || 0, color: r.color }))} centre={[num(staff.total), 'staff']} />
-                  </Panel>
-                </Rise>
-                <Rise className="xl:col-span-7">
-                  <Panel className="h-full" title="Two-factor sign-in" sub="Accounts that use an authenticator app">
-                    <ShareList rows={[
-                      { name: 'With two-factor', value: staff.accounts.filter((a) => a.twoFactor).length, color: C.sapphire },
-                      { name: 'Password only', value: staff.accounts.filter((a) => !a.twoFactor).length, color: C.violet },
-                    ]} total={staff.total} />
                   </Panel>
                 </Rise>
               </div>
@@ -87,7 +79,6 @@ export default function ByRole() {
                           <tr className="border-b border-[var(--ff-border)] text-left text-[12px] text-[var(--ff-text-2)]">
                             <th className="px-5 py-2.5 font-medium">Name</th>
                             <th className="px-3 py-2.5 font-medium">Role</th>
-                            <th className="px-3 py-2.5 font-medium">Two-factor</th>
                             <th className="px-3 py-2.5 font-medium">Status</th>
                             <th className="px-5 py-2.5 font-medium">Added</th>
                           </tr>
@@ -100,7 +91,6 @@ export default function ByRole() {
                                 <p className="text-[12px] text-[var(--ff-text-2)]">{a.email}</p>
                               </td>
                               <td className="px-3 py-2.5 capitalize text-[var(--ff-text-2)]">{a.role}</td>
-                              <td className="px-3 py-2.5">{a.twoFactor ? <span className="text-[var(--ff-text-1)]">On</span> : <span className="text-[var(--ff-text-3)]">Off</span>}</td>
                               <td className="px-3 py-2.5">{a.isActive ? 'Active' : <span className="text-[var(--ff-text-3)]">Inactive</span>}</td>
                               <td className="px-5 py-2.5 text-[var(--ff-text-2)]">{fmtDate(a.createdAt)}</td>
                             </tr>

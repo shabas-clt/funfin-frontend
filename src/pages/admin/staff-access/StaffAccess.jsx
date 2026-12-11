@@ -253,7 +253,6 @@ export default function StaffAccess() {
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Name</th>
                   <th className="px-4 py-2.5 font-medium">Role</th>
-                  <th className="whitespace-nowrap px-4 py-2.5 font-medium">Two-factor</th>
                   <th className="px-4 py-2.5 font-medium">Password</th>
                   <th className="whitespace-nowrap px-4 py-2.5 font-medium">Last changed</th>
                   <th className="px-4 py-2.5 text-right font-medium">Actions</th>
@@ -272,7 +271,6 @@ export default function StaffAccess() {
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-[var(--ff-text-2)]">{ROLE_LABELS[a.role] || a.role}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[var(--ff-text-2)]">{a.twoFactorEnabled ? 'On' : 'Off'}</td>
                     <td className="px-4 py-2.5">
                       <PasswordCell account={a} enabled={data.passwordViewEnabled} shown={shown[a.id]} onShow={() => reveal(a)} onHide={() => hide(a.id)} />
                     </td>
