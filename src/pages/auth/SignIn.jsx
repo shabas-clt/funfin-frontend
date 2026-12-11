@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Check, Eye, EyeOff, Loader2, Moon, ShieldCheck, Sun, TriangleAlert } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, Moon, ShieldCheck, Sun, TriangleAlert } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useAuth } from '@/context/AuthContext';
@@ -17,8 +17,7 @@ import '@/components/console/console.css';
 /**
  * Staff sign-in, laid out like CLT Connect's: FunFin's market backdrop behind everything, what the
  * console is for on the left, and a frosted card on the right. Wrong details shake the card once;
- * a right password with 2FA on swaps the fields for the code; success draws a ring and a tick,
- * then the boot screen opens the console. Colours and type are DESIGN.md's roles, in either theme.
+ * success draws a ring and a tick, then the boot screen opens the console. Colours and type are DESIGN.md's roles, in either theme.
  */
 
 const FIELD = cn(
@@ -31,7 +30,7 @@ const LABEL = 'text-[13px] font-semibold text-[var(--ff-text-1)]';
 const POINTS = [
   'Courses, learners and payments, team by team',
   'Live market data and the practice simulator',
-  'Every staff sign-in protected by two-factor',
+  'Staff access by team, with every change logged',
 ];
 
 export default function SignIn() {
@@ -44,12 +43,8 @@ export default function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
   const [caps, setCaps] = useState(false);
   const [serverError, setServerError] = useState('');
-  // Second step: the password was right and the account uses 2FA.
-  const [needsCode, setNeedsCode] = useState(false);
-  const [code, setCode] = useState('');
   const [succeeded, setSucceeded] = useState(false);
   const card = useRef(null);
-  const codeEl = useRef(null);
 
   const from = location.state?.from?.pathname;
 
@@ -59,8 +54,6 @@ export default function SignIn() {
     defaultValues: { email: '', password: '' },
   });
   const { register, handleSubmit, formState: { errors, isSubmitting }, clearErrors } = form;
-
-  useEffect(() => { if (needsCode) codeEl.current?.focus(); }, [needsCode]);
 
   // The card shakes its head once; restarted even when the same mistake is made twice.
   const shake = () => {
@@ -87,20 +80,10 @@ export default function SignIn() {
     setServerError('');
     clearErrors('root');
     try {
-      const body = needsCode ? { ...values, code: code.trim() } : values;
-      const res = await api.post('/admin-auth/login', body);
-      if (res.twoFactorRequired) {
-        setNeedsCode(true);
-        return;
-      }
-      if (res.twoFactorSetupRequired) {
-        login(res.token, res.admin, { setupRequired: true });
-        navigate('/auth/2fa-setup', { replace: true });
-        return;
-      }
+      const res = await api.post('/admin-auth/login', values);
       finish(res);
     } catch (err) {
-      const fallback = applyServerErrors(form, err, needsCode ? 'That code didn’t work' : 'Invalid email or password');
+      const fallback = applyServerErrors(form, err, 'Invalid email or password');
       if (fallback) setServerError(fallback);
       shake();
     }
@@ -162,13 +145,11 @@ export default function SignIn() {
           <div className={cn(swap, succeeded && 'pointer-events-none -translate-y-2 opacity-0 blur-[3px]')}>
             <p className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--ff-link)]">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--ff-primary)]" aria-hidden="true" />
-              {needsCode ? 'Two-factor sign-in' : 'Welcome back'}
+              Welcome back
             </p>
-            <h1 className="text-[28px] font-semibold leading-tight tracking-tight">{needsCode ? 'Enter your code' : 'Sign in'}</h1>
+            <h1 className="text-[28px] font-semibold leading-tight tracking-tight">Sign in</h1>
             <p className="mt-2 text-[14px] leading-relaxed text-[var(--ff-text-2)]">
-              {needsCode
-                ? 'Open your authenticator app and type the 6-digit code for FunFin. Lost your phone? A recovery code works too.'
-                : 'Use your FunFin staff email and password.'}
+              Use your FunFin staff email and password.
             </p>
           </div>
 
@@ -179,8 +160,7 @@ export default function SignIn() {
           )}
 
           <form onSubmit={(e) => handleSubmit(onSubmit)(e)} noValidate className={cn('mt-7 space-y-5', swap, succeeded && 'pointer-events-none translate-y-2 opacity-0 blur-[3px]')}>
-            {/* The email and password stay mounted under the code step, so the form still sends them. */}
-            <div className={cn('space-y-5', needsCode && 'hidden')}>
+            <div className="space-y-5">
               <div className="space-y-2">
                 <label htmlFor="email" className={LABEL}>Email</label>
                 <input
@@ -230,26 +210,9 @@ export default function SignIn() {
               </div>
             </div>
 
-            {needsCode && (
-              <div className="space-y-2">
-                <label htmlFor="code" className={LABEL}>Authentication code</label>
-                <input
-                  id="code"
-                  ref={codeEl}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={32}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder="123 456"
-                  className={cn(FIELD, 'text-center font-mono text-[20px] tracking-[0.35em] placeholder:tracking-[0.35em]')}
-                />
-              </div>
-            )}
-
             <button
               type="submit"
-              disabled={busy || (needsCode && code.trim().length < 6)}
+              disabled={busy}
               className={cn(
                 'flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--ff-primary)] text-[14px] font-semibold text-white transition-colors hover:bg-[var(--ff-primary-pressed)]',
                 'disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]',
@@ -259,19 +222,9 @@ export default function SignIn() {
               {succeeded ? (
                 <><Check className="h-4 w-4" aria-hidden="true" /> Signed in</>
               ) : isSubmitting ? (
-                <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {needsCode ? 'Checking' : 'Signing in'}</>
-              ) : needsCode ? 'Verify and sign in' : 'Sign in'}
+                <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Signing in</>
+              ) : 'Sign in'}
             </button>
-
-            {needsCode && (
-              <button
-                type="button"
-                onClick={() => { setNeedsCode(false); setCode(''); setServerError(''); }}
-                className="mx-auto flex items-center gap-1.5 text-[13px] font-medium text-[var(--ff-link)] hover:underline"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Use a different account
-              </button>
-            )}
 
             <p className="border-t border-[var(--ff-divider)] pt-5 text-center text-[12px] leading-relaxed text-[var(--ff-text-2)]">
               Forgot your password? A super admin can set a new one for you from Staff access.

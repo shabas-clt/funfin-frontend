@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Activity, AlertTriangle, Archive, BookOpen, CheckCircle2, Clock, Coins, CreditCard, GraduationCap, KeyRound, ShieldAlert, ShieldCheck, Star, TrendingUp, Users, Wallet, Layers } from 'lucide-react';
+  Activity, AlertTriangle, Archive, BookOpen, CheckCircle2, Clock, Coins, CreditCard, GraduationCap, ShieldAlert, ShieldCheck, Star, TrendingUp, Users, Wallet, Layers } from 'lucide-react';
 import { api } from '@/api/axios';
 import { useCachedState } from '@/lib/pageCache';
 import { departmentById } from '@/constants/departments';
@@ -102,7 +102,6 @@ export default function ByModule() {
   const modTotal = mod ? (mod.pending || 0) + (mod.reviewing || 0) + (mod.actioned || 0) + (mod.dismissed || 0) : 0;
   const staff = data?.people?.staff;
   const learners = data?.people?.learners;
-  const twoFactor = staff?.accounts ? staff.accounts.filter((a) => a.twoFactor).length : undefined;
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-3 pb-6 pt-1">
@@ -153,7 +152,6 @@ export default function ByModule() {
             <>
               <Grid>
                 <Rise><Kpi id="m-staff" icon={ShieldCheck} label="Staff accounts" value={staff?.total} sub={staff ? `${num(staff.counts?.superadmin)} super admins · ${num(staff.counts?.admin)} admins` : 'Staff list unavailable'} kind="none" className="h-full" /></Rise>
-                <Rise><Kpi id="m-2fa" icon={KeyRound} label="Two-factor on" value={twoFactor} sub={staff?.total ? `${num(staff.total - (twoFactor || 0))} use a password only` : 'No staff yet'} kind="none" className="h-full" /></Rise>
                 <Rise><Kpi id="m-learners" icon={Users} label="Learner accounts" value={learners?.total} sub={`${num(learners?.newIn30Days)} new in 30 days`} kind="none" className="h-full" /></Rise>
                 <Rise><Kpi id="m-archived" icon={Archive} label="Archived learners" value={learners?.archived} sub="Closed or removed accounts" kind="none" className="h-full" /></Rise>
               </Grid>

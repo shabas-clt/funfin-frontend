@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Edit, Trash, Eye, KeyRound, Plus, ChevronLeft, ChevronRight, ShieldOff, ShieldCheck } from 'lucide-react';
+import { Search, Edit, Trash, Eye, KeyRound, Plus, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Card, CardContent } from '@/components/ui/card';
@@ -252,29 +252,6 @@ export default function AdminManagement() {
     }
   };
 
-  // Lost phone: clears the person's 2FA and signs them out. They set it up
-  // again at their next sign-in.
-  const handleTwoFactorReset = async (row) => {
-    if (!canManage || !canTouch(row)) return;
-    const result = await Swal.fire({
-      title: `Reset two-factor sign-in for ${row.fullName}?`,
-      text: 'Use this when they lost their phone. They are signed out and must set up 2FA again at their next sign-in.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: 'var(--ff-primary)',
-      cancelButtonColor: 'var(--ff-text-2)',
-      confirmButtonText: 'Reset 2FA',
-    });
-    if (!result.isConfirmed) return;
-    try {
-      await api.post(`/admin-auth/2fa/reset/${row.id}`);
-      fetchAdmins();
-      toast.success('Two-factor sign-in reset');
-    } catch (error) {
-      toast.error(typeof error === 'string' ? error : 'Failed to reset 2FA');
-    }
-  };
-
   const handleDelete = async (id) => {
     if (!canManage) {
       toast.error('Only admins and super admins can delete staff accounts');
@@ -430,14 +407,6 @@ export default function AdminManagement() {
                       <td className="px-4 py-2.5">{formatShortDate(person.createdAt)}</td>
                       <td className="px-4 py-2.5">
                         <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${badgeClass}`}>{statusText}</span>
-                        <span
-                          className={`ml-1.5 px-2 py-1 rounded-full text-[11px] font-semibold ${person.twoFactorEnabled
-                            ? 'bg-[var(--ff-primary-soft)] text-[var(--ff-link)]'
-                            : 'bg-[var(--ff-sunken)] text-[var(--ff-text-2)]'}`}
-                          title={person.twoFactorEnabled ? 'Two-factor sign-in is on' : 'Two-factor sign-in not set up yet'}
-                        >
-                          2FA {person.twoFactorEnabled ? 'on' : 'off'}
-                        </span>
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
@@ -452,11 +421,6 @@ export default function AdminManagement() {
                           {canManage && canTouch(person) && (
                             <button onClick={() => handlePasswordReset(person)} className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
                               <KeyRound className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          {canManage && canTouch(person) && person.twoFactorEnabled && person.id !== currentAdmin?.id && (
-                            <button onClick={() => handleTwoFactorReset(person)} title="Reset 2FA (lost phone)" className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
-                              <ShieldOff className="w-3.5 h-3.5" />
                             </button>
                           )}
                           {canManage && canTouch(person) && (
