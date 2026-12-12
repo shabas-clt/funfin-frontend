@@ -36,7 +36,14 @@ const responseInterceptor = (response) => response.data;
 const errorInterceptor = (error) => {
   reportApiError(error);
   const status = error.response?.status;
-  const detail = error.response?.data?.detail || error.response?.data || error.message;
+  // No answer at all (offline, server down, refused, timed out): say so in plain words instead of
+  // axios's "Network Error". A cancelled request keeps its own message so callers can ignore it.
+  const unreachable = !error.response && error.code !== 'ERR_CANCELED';
+  const detail = unreachable
+    ? (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT'
+      ? 'The server took too long to answer. Try again.'
+      : 'Couldn’t reach the server. Check your connection and try again.')
+    : error.response?.data?.detail || error.response?.data || error.message;
 
   // On 401, actively clear auth state and notify AuthContext to avoid stale UI state.
   if (status === 401) {

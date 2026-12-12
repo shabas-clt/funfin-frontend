@@ -12,6 +12,7 @@ import DeleteMemeDialog from '../../../components/admin/memes/DeleteMemeDialog';
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import PageIcon from '@/components/console/PageIcon';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
 
 export default function MemesList() {
   const navigate = useNavigate();
@@ -30,10 +31,15 @@ export default function MemesList() {
     sortBy: 'latest'
   });
   const debouncedSearch = useDebouncedValue(filters.search);
+  // Set when the last list load failed; cleared once a load succeeds. While a
+  // retry runs the error panel stays up with its own "Trying again" state.
+  const [loadError, setLoadError] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   // Skeleton only when there is nothing to show yet; a refresh keeps the
   // current rows on screen (dimmed).
-  const showSkeleton = loading && !hasCached('memes:rows');
-  const isRefreshing = loading && !showSkeleton;
+  const showSkeleton = loading && !loadError && !hasCached('memes:rows');
+  // Not while the error panel is up: it shows its own retry progress.
+  const isRefreshing = loading && !showSkeleton && !(loadError && memes.length === 0);
   const request = useLatestRequest();
   const [selectedMeme, setSelectedMeme] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -45,7 +51,8 @@ export default function MemesList() {
   const loadMemes = async (isRefresh = false) => {
     if (!isAuthenticated) return;
     const id = request.begin();
-    if (!isRefresh) setLoading(true);
+    // A retry after a failure shows its progress on the error panel.
+    if (!isRefresh || loadError) setLoading(true);
 
     try {
       const params = {
@@ -61,10 +68,10 @@ export default function MemesList() {
       if (!request.isLatest(id)) return;
       setMemes(data.memes || []);
       setTotal(data.total || 0);
+      setLoadError(false);
     } catch (error) {
       if (!request.isLatest(id)) return;
-      const message = typeof error === 'string' ? error : 'Failed to load memes';
-      toast.error(message);
+      setLoadError(true);
       console.error('Memes fetch error:', error);
     } finally {
       if (request.isLatest(id)) setLoading(false);
@@ -91,8 +98,9 @@ export default function MemesList() {
   };
 
   const handleDeleteConfirm = async () => {
-    if (!memeToDelete) return;
+    if (!memeToDelete || deleting) return;
 
+    setDeleting(true);
     try {
       await api.delete(`/admin/memes/${memeToDelete.id}`);
       toast.success('Meme deleted successfully');
@@ -102,15 +110,23 @@ export default function MemesList() {
     } catch (error) {
       const message = typeof error === 'string' ? error : 'Failed to delete meme';
       toast.error(message);
+    } finally {
+      setDeleting(false);
     }
   };
 
   const totalPages = Math.ceil(total / limit);
+  const q = filters.search.trim();
+  const anyFilter = Boolean(filters.category || filters.postingCategory || q);
+  const clearFilters = () => {
+    setFilters((prev) => ({ ...prev, category: '', postingCategory: '', search: '' }));
+    setPage(1);
+  };
 
   const tabs = [
-    { name: 'All Memes', path: '/admin/memes', icon: MessageSquare },
-    { name: 'Posting Categories', path: '/admin/memes/posting-categories', icon: Tag },
-    { name: 'Content Categories', path: '/admin/memes/content-categories', icon: FolderOpen },
+    { name: 'All memes', path: '/admin/memes', icon: MessageSquare },
+    { name: 'Posting categories', path: '/admin/memes/posting-categories', icon: Tag },
+    { name: 'Content categories', path: '/admin/memes/content-categories', icon: FolderOpen },
   ];
 
   const currentTab = tabs.find(tab => tab.path === location.pathname) || tabs[0];
@@ -143,7 +159,7 @@ export default function MemesList() {
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Memes Management</h1>
+          <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />Memes management</h1>
           <p className="text-[var(--ff-text-2)] text-sm mt-1">View and moderate user-posted memes</p>
         </div>
         <button
@@ -157,6 +173,8 @@ export default function MemesList() {
       </div>
 
       <MemeFilters filters={filters} setFilters={setFilters} setPage={setPage} />
+
+      {loadError && memes.length > 0 && <StaleNote onRetry={handleRefresh} />}
 
       {showSkeleton ? (
         <div className="ff-card rounded-2xl p-6">
@@ -173,10 +191,26 @@ export default function MemesList() {
             ))}
           </div>
         </div>
+      ) : loadError && memes.length === 0 ? (
+        <ErrorState card what="the memes" onRetry={handleRefresh} retrying={loading} />
+      ) : memes.length === 0 && page > 1 ? (
+        <StatePanel
+          card
+          art="results"
+          title="Nothing on this page"
+          text="This page is past the end of the list. Go back to the first page."
+          action={{ label: 'Go to first page', onClick: () => setPage(1) }}
+        />
+      ) : memes.length === 0 && !anyFilter ? (
+        <StatePanel card art="box" title="No memes yet" text="Memes that learners post in the app will show here." />
       ) : memes.length === 0 ? (
-        <div className="ff-card rounded-2xl p-12 text-center">
-          <p className="text-[var(--ff-text-3)]">No memes found</p>
-        </div>
+        <StatePanel
+          card
+          art="results"
+          title="No meme matches"
+          text={q ? `Nothing matches “${q}”. Try another word or clear the filters.` : 'Nothing in this filter. Try another one.'}
+          secondary={{ label: 'Clear filters', onClick: clearFilters }}
+        />
       ) : (
         <div className={`transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
           <MemesTable
@@ -223,6 +257,7 @@ export default function MemesList() {
         <DeleteMemeDialog
           meme={memeToDelete}
           onConfirm={handleDeleteConfirm}
+          busy={deleting}
           onCancel={() => {
             setShowDeleteDialog(false);
             setMemeToDelete(null);

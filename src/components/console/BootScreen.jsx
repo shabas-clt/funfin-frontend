@@ -70,7 +70,7 @@ function BootOverlay({ done, onGone }) {
             />
           ))}
         </div>
-        <img className="ff-boot-logo" src="/branding/wordmark-dark.png" alt="" draggable="false" />
+        <img className="ff-boot-logo" src="/branding/wordmark-light.png" alt="" draggable="false" />
         <p className="ff-boot-tag">Learn finance. Play the markets.</p>
         <p className="ff-boot-count"><b ref={count} style={{ fontWeight: 'inherit' }}>000</b><small>%</small></p>
         <div className="ff-boot-words">

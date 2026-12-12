@@ -3,6 +3,7 @@ import { Search, Filter, RefreshCw, TrendingUp, TrendingDown, Clock } from 'luci
 import { simulationApi, US_STOCK_LIST, INDIAN_STOCK_LIST, UK_STOCK_LIST, TRADE_STATUS } from '../../../api/simulationApi';
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
 import PageIcon from '@/components/console/PageIcon';
+import { ErrorState, StaleNote, StatePanel, TableState } from '@/components/console/StatePanel';
 
 // Combined stock list
 const ALL_STOCKS = [...US_STOCK_LIST, ...INDIAN_STOCK_LIST, ...UK_STOCK_LIST];
@@ -56,11 +57,14 @@ const SimulationTrades = () => {
     loadTrades();
   }, [filters, page]);
 
+  // A new filter starts from the first page, so a later page never reads as "no match".
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
+    setPage(1);
   };
 
   const handleSearch = () => {
+    setPage(1);
     if (searchTerm.trim()) {
       setFilters((prev) => ({ ...prev, user_id: searchTerm.trim() }));
     } else {
@@ -79,8 +83,10 @@ const SimulationTrades = () => {
   const totalPages = Math.ceil(total / limit);
 
   const formatDate = (dateString) => {
-    if (!dateString) return '-';
-    return new Date(dateString).toLocaleString('en-IN', {
+    if (!dateString) return '—';
+    const d = new Date(dateString);
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleString('en-IN', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -90,9 +96,23 @@ const SimulationTrades = () => {
   };
 
   const formatCurrency = (value) => {
-    if (value === null || value === undefined) return '-';
-    return value.toFixed(2);
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
+    return Number(value).toFixed(2);
   };
+  const money = (value) => (formatCurrency(value) === '—' ? '—' : `$${formatCurrency(value)}`);
+  const coins = (value) => (value == null || !Number.isFinite(Number(value)) ? '—' : `${Number(value).toLocaleString()} coins`);
+
+  // States, in order: couldn't load with nothing cached, nothing matches the filters, no trades.
+  const filtered = Boolean(filters.status || filters.stock || filters.user_id);
+  const loadFailed = Boolean(error) && !hasCached('simulation-trades:rows');
+  const stale = Boolean(error) && !loadFailed;
+  const listState = loadFailed ? (
+    <ErrorState what="the trades" onRetry={loadTrades} retrying={loading} />
+  ) : filteredTrades.length > 0 ? null : filtered ? (
+    <StatePanel art="results" title="No trade matches" text="Nothing matches these filters. Try another status, stock or user ID." secondary={{ label: 'Clear filters', onClick: clearFilters }} />
+  ) : (
+    <StatePanel art="data" title="No trades yet" text="Practice trades show here once learners place them." />
+  );
 
   return (
     <div className="space-y-3 pb-6 pt-1">
@@ -100,8 +120,8 @@ const SimulationTrades = () => {
       <div>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
-              Simulation Trades
+            <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />
+              Simulation trades
             </h1>
             <p className="text-sm text-[var(--ff-text-2)]">
               Monitor all simulation trading activity
@@ -110,7 +130,7 @@ const SimulationTrades = () => {
           <button
             onClick={loadTrades}
             disabled={loading}
-            className="flex items-center gap-2 rounded-lg bg-[var(--ff-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+            className="flex h-9 items-center gap-2 rounded-lg bg-[var(--ff-primary)] px-4 text-sm font-medium text-white hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -123,15 +143,17 @@ const SimulationTrades = () => {
           <div className="flex gap-2">
             <input
               type="text"
-              placeholder="Search by User ID"
+              placeholder="Search by user ID"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-              className="flex-1 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] px-3 py-2 text-sm text-[var(--ff-text-1)] placeholder:text-[var(--ff-text-3)] focus:border-[var(--ff-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--ff-focus)]"
+              className="h-9 flex-1 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] px-3 text-sm text-[var(--ff-text-1)] placeholder:text-[var(--ff-text-3)] focus:border-[var(--ff-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--ff-focus)]"
             />
             <button
+              type="button"
+              aria-label="Search"
               onClick={handleSearch}
-              className="rounded-lg bg-[var(--ff-sunken)] px-3 py-2 text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)]"
+              className="flex h-9 items-center rounded-lg bg-[var(--ff-sunken)] px-3 text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)]"
             >
               <Search className="h-4 w-4" />
             </button>
@@ -141,9 +163,9 @@ const SimulationTrades = () => {
           <select
             value={filters.status}
             onChange={(e) => handleFilterChange('status', e.target.value)}
-            className="rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] px-3 py-2 text-sm text-[var(--ff-text-1)] focus:border-[var(--ff-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--ff-focus)]"
+            className="h-9 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] px-3 text-sm text-[var(--ff-text-1)] focus:border-[var(--ff-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--ff-focus)]"
           >
-            <option value="">All Status</option>
+            <option value="">All status</option>
             <option value={TRADE_STATUS.OPEN}>Open</option>
             <option value={TRADE_STATUS.CLOSED}>Closed</option>
           </select>
@@ -152,9 +174,9 @@ const SimulationTrades = () => {
           <select
             value={filters.stock}
             onChange={(e) => handleFilterChange('stock', e.target.value)}
-            className="rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] px-3 py-2 text-sm text-[var(--ff-text-1)] focus:border-[var(--ff-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--ff-focus)]"
+            className="h-9 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] px-3 text-sm text-[var(--ff-text-1)] focus:border-[var(--ff-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--ff-focus)]"
           >
-            <option value="">All Stocks</option>
+            <option value="">All stocks</option>
             {ALL_STOCKS.map((stock) => (
               <option key={stock.symbol} value={stock.symbol}>
                 {stock.symbol} - {stock.name}
@@ -165,18 +187,14 @@ const SimulationTrades = () => {
           {/* Clear Filters */}
           <button
             onClick={clearFilters}
-            className="flex items-center justify-center gap-2 rounded-lg bg-[var(--ff-sunken)] px-4 py-2 text-sm font-medium text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)]"
+            className="flex h-9 items-center justify-center gap-2 rounded-lg bg-[var(--ff-sunken)] px-4 text-sm font-medium text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)]"
           >
             <Filter className="h-4 w-4" />
-            Clear Filters
+            Clear filters
           </button>
         </div>
 
-        {error && (
-          <div className="mt-4 rounded-lg bg-[var(--ff-loss-soft)] p-3 text-sm text-[var(--ff-loss)]">
-            {error}
-          </div>
-        )}
+        {stale && <StaleNote className="mt-3" onRetry={loadTrades} what="the last list" />}
       </div>
 
       {/* Trades Table */}
@@ -204,7 +222,7 @@ const SimulationTrades = () => {
                   Leverage
                 </th>
                 <th className="px-4 py-2.5 text-right text-xs text-[var(--ff-text-2)] font-medium">
-                  Entry Price
+                  Entry price
                 </th>
                 <th className="px-4 py-2.5 text-right text-xs text-[var(--ff-text-2)] font-medium">
                   Exit / Current
@@ -216,23 +234,21 @@ const SimulationTrades = () => {
                   Status
                 </th>
                 <th className="px-4 py-2.5 text-left text-xs text-[var(--ff-text-2)] font-medium">
-                  Opened At
+                  Opened at
                 </th>
               </tr>
             </thead>
             <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
               {showSkeleton ? (
-                <tr>
-                  <td colSpan="11" className="px-4 py-8 text-center text-sm text-[var(--ff-text-2)]">
-                    Loading trades...
-                  </td>
-                </tr>
-              ) : filteredTrades.length === 0 ? (
-                <tr>
-                  <td colSpan="11" className="px-4 py-8 text-center text-sm text-[var(--ff-text-2)]">
-                    No trades found
-                  </td>
-                </tr>
+                Array.from({ length: 6 }, (_, i) => (
+                  <tr key={i} aria-busy="true">
+                    {Array.from({ length: 11 }, (__, j) => (
+                      <td key={j} className="px-4 py-3"><div className={`h-4 animate-pulse rounded bg-[var(--ff-sunken)] ${j === 1 ? 'w-24' : 'w-14'}`} /></td>
+                    ))}
+                  </tr>
+                ))
+              ) : listState ? (
+                <TableState colSpan={11}>{listState}</TableState>
               ) : (
                 filteredTrades.map((trade) => {
                   const pnl = trade.profitLoss || 0;
@@ -254,7 +270,7 @@ const SimulationTrades = () => {
                         {trade.username || 'Unknown'}
                       </td>
                       <td className="px-4 py-3 text-sm font-semibold text-[var(--ff-text-1)]">
-                        {trade.stockSymbol}
+                        {trade.stockSymbol || '—'}
                       </td>
                       <td className="px-4 py-3 text-sm">
                         <span
@@ -265,28 +281,28 @@ const SimulationTrades = () => {
                           }`}
                         >
                           {trade.direction === 'buy' ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                          {trade.direction.toUpperCase()}
+                          {String(trade.direction || '—').toUpperCase()}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right text-sm font-medium text-[var(--ff-text-1)]">
-                        {trade.stakeCoins} coins
+                        {coins(trade.stakeCoins)}
                       </td>
                       <td className="px-4 py-3 text-right text-sm text-[var(--ff-text-2)]">
-                        {trade.leverage}
+                        {trade.leverage ?? '—'}
                       </td>
                       <td className="px-4 py-3 text-right text-sm text-[var(--ff-text-1)]">
-                        ${formatCurrency(trade.entryPrice)}
+                        {money(trade.entryPrice)}
                       </td>
                       <td className="px-4 py-3 text-right text-sm text-[var(--ff-text-1)]">
                         {trade.exitPrice ? (
-                          `$${formatCurrency(trade.exitPrice)}`
+                          money(trade.exitPrice)
                         ) : hasLivePnl ? (
                           <span className="inline-flex flex-col items-end leading-tight">
-                            <span>${formatCurrency(trade.currentPrice)}</span>
+                            <span>{money(trade.currentPrice)}</span>
                             <span className="text-[11px] text-[var(--ff-text-2)]">{priceNote}</span>
                           </span>
                         ) : (
-                          '-'
+                          '—'
                         )}
                       </td>
                       <td className={`px-4 py-3 text-right text-sm font-semibold ${pnlColor}`}>
@@ -306,11 +322,11 @@ const SimulationTrades = () => {
                             </span>
                             <span className="text-[11px] font-medium opacity-80">
                               {(trade.profitLossPercentage ?? 0) >= 0 ? '+' : ''}
-                              {(trade.profitLossPercentage ?? 0).toFixed(2)}% · live
+                              {Number(trade.profitLossPercentage ?? 0).toFixed(2)}% · live
                             </span>
                           </span>
                         ) : (
-                          <span className="text-[var(--ff-text-3)]" title="No live price right now">-</span>
+                          <span className="text-[var(--ff-text-3)]" title="No live price right now">—</span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-sm">
@@ -322,7 +338,7 @@ const SimulationTrades = () => {
                           }`}
                         >
                           {trade.status === TRADE_STATUS.OPEN && <Clock className="h-3 w-3" />}
-                          {trade.status.toUpperCase()}
+                          {String(trade.status || '—').toUpperCase()}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-sm text-[var(--ff-text-2)]">
@@ -347,7 +363,7 @@ const SimulationTrades = () => {
                 <button
                   onClick={() => setPage(page - 1)}
                   disabled={page === 1}
-                  className="rounded-lg border border-[var(--ff-border-strong)] bg-[var(--ff-surface)] px-3 py-1 text-sm font-medium text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed"
+                  className="h-8 rounded-lg border border-[var(--ff-border-strong)] bg-[var(--ff-surface)] px-3 text-sm font-medium text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed"
                 >
                   Previous
                 </button>
@@ -364,7 +380,7 @@ const SimulationTrades = () => {
                         <button
                           key={pageNum}
                           onClick={() => setPage(pageNum)}
-                          className={`rounded-lg px-3 py-1 text-sm font-medium ${
+                          className={`h-8 rounded-lg px-3 text-sm font-medium ${
                             page === pageNum
                               ? 'bg-[var(--ff-primary)] text-white'
                               : 'border border-[var(--ff-border-strong)] bg-[var(--ff-surface)] text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)]'
@@ -382,7 +398,7 @@ const SimulationTrades = () => {
                 <button
                   onClick={() => setPage(page + 1)}
                   disabled={page === totalPages}
-                  className="rounded-lg border border-[var(--ff-border-strong)] bg-[var(--ff-surface)] px-3 py-1 text-sm font-medium text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed"
+                  className="h-8 rounded-lg border border-[var(--ff-border-strong)] bg-[var(--ff-surface)] px-3 text-sm font-medium text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed"
                 >
                   Next
                 </button>

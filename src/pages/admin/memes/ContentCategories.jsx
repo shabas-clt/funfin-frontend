@@ -10,6 +10,7 @@ import AddCategoryDialog from '../../../components/admin/memes/AddCategoryDialog
 import EditCategoryDialog from '../../../components/admin/memes/EditCategoryDialog';
 import { useCachedState, hasCached } from '@/lib/pageCache';
 import PageIcon from '@/components/console/PageIcon';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
 
 export default function ContentCategories() {
   const navigate = useNavigate();
@@ -19,22 +20,27 @@ export default function ContentCategories() {
   // Cached, so coming back to this page shows the last list at once and
   // refreshes it in the background.
   const [categories, setCategories] = useCachedState('meme-content-categories:rows', []);
-  const showSkeleton = loading && !hasCached('meme-content-categories:rows');
-  const isRefreshing = loading && !showSkeleton;
+  // Set when the last list load failed; cleared once a load succeeds. While a
+  // retry runs the error panel stays up with its own "Trying again" state.
+  const [loadError, setLoadError] = useState(false);
+  const showSkeleton = loading && !loadError && !hasCached('meme-content-categories:rows');
+  // Not while the error panel is up: it shows its own retry progress.
+  const isRefreshing = loading && !showSkeleton && !(loadError && categories.length === 0);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [categoryToEdit, setCategoryToEdit] = useState(null);
 
   const loadCategories = async (isRefresh = false) => {
     if (!isAuthenticated) return;
-    if (!isRefresh) setLoading(true);
+    // A retry after a failure shows its progress on the error panel.
+    if (!isRefresh || loadError) setLoading(true);
 
     try {
       const data = await api.get('/admin/memes/content-categories');
       setCategories(data || []);
+      setLoadError(false);
     } catch (error) {
-      const message = typeof error === 'string' ? error : 'Failed to load categories';
-      toast.error(message);
+      setLoadError(true);
       console.error('Categories fetch error:', error);
     } finally {
       setLoading(false);
@@ -103,9 +109,9 @@ export default function ContentCategories() {
   };
 
   const tabs = [
-    { name: 'All Memes', path: '/admin/memes', icon: MessageSquare },
-    { name: 'Posting Categories', path: '/admin/memes/posting-categories', icon: Tag },
-    { name: 'Content Categories', path: '/admin/memes/content-categories', icon: FolderOpen },
+    { name: 'All memes', path: '/admin/memes', icon: MessageSquare },
+    { name: 'Posting categories', path: '/admin/memes/posting-categories', icon: Tag },
+    { name: 'Content categories', path: '/admin/memes/content-categories', icon: FolderOpen },
   ];
 
   return (
@@ -136,7 +142,7 @@ export default function ContentCategories() {
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Content Categories</h1>
+          <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />Content categories</h1>
           <p className="text-[var(--ff-text-2)] text-sm mt-1">Manage meme content categories (crypto/stock/trading)</p>
         </div>
         <div className="flex gap-2">
@@ -153,7 +159,7 @@ export default function ContentCategories() {
             className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--ff-primary)] text-white rounded-lg hover:bg-[var(--ff-primary-pressed)] transition-colors text-sm font-medium"
           >
             <Plus className="w-4 h-4" />
-            Add Category
+            Add category
           </button>
         </div>
       </div>
@@ -174,9 +180,22 @@ export default function ContentCategories() {
           </div>
         </div>
       ) : (
-        <div className={`transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+        <div className={`space-y-3 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+          {loadError && categories.length > 0 && <StaleNote onRetry={() => loadCategories(true)} />}
           <CategoriesTable
             categories={categories}
+            empty={
+              loadError ? (
+                <ErrorState what="the content categories" onRetry={() => loadCategories(true)} retrying={loading} />
+              ) : (
+                <StatePanel
+                  art="box"
+                  title="No content categories yet"
+                  text="Add the first one. Memes are filed under these categories."
+                  action={{ label: 'Add category', icon: Plus, onClick: () => setShowAddDialog(true) }}
+                />
+              )
+            }
             onDelete={handleDelete}
             onEdit={handleEdit}
             onToggleActive={handleToggleActive}
@@ -186,7 +205,7 @@ export default function ContentCategories() {
 
       {showAddDialog && (
         <AddCategoryDialog
-          title="Add Content Category"
+          title="Add content category"
           onSave={handleAdd}
           onCancel={() => setShowAddDialog(false)}
         />

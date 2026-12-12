@@ -88,16 +88,18 @@ export default function MemesTable({ memes, onViewDetails, onDelete }) {
                 <td className="px-4 py-2.5 text-right">
                   <div className="flex items-center justify-end gap-2">
                     <button
+                      type="button"
                       onClick={() => onViewDetails(meme)}
-                      className="w-7 h-7 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center"
+                      className="w-8 h-8 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center"
                       title="View details"
-                      aria-label="View"
+                      aria-label="View details"
                     >
                       <Eye className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => onDelete(meme)}
-                      className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center"
+                      className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center"
                       title="Delete"
                       aria-label="Delete"
                     >

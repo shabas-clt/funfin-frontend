@@ -1,27 +1,37 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { BookOpen, LayoutDashboard, UserPlus, Users, Wallet } from 'lucide-react';
+import { LayoutDashboard } from 'lucide-react';
 import { useCachedState } from '@/lib/pageCache';
 import { api } from '@/api/axios';
 import { PaymentInstrument } from '@/components/shared/PaymentInstrument';
-import { formatInr, formatUsd, formatShortDateTime } from '@/lib/format';
-import { Rise, stagger } from '@/components/console/motion';
-import { C, Empty, Kpi, PageHeader, Panel, PillToggle, money, num } from '../analytics/kit';
-import { StackedBars, TrendChart } from '../analytics/charts';
+import { formatInr, formatUsd, formatShortDateTime, parseServerDate } from '@/lib/format';
+import { CountUp, Rise, stagger } from '@/components/console/motion';
+import { PageHeader, Panel, PillToggle, cx, num } from '../analytics/kit';
+import { ErrorState, StaleNote, StatePanel } from '@/components/console/StatePanel';
+import UserStats from './UserStats';
+import { CURRENCIES, PERIODS, periodText, useCurrency, useGrowth, usePeriod } from '../growth/useGrowth';
+import {
+  Change, CompareCard, GrowthStale, GrowthState, Movers, PlatformCards, Record, SectionHead, TRACKED, TrackingNote,
+} from '../growth/parts';
+import { exploreTo } from '../growth/metrics';
 
 /**
- * Management → Overview: the state of FunFin for a chosen window. Learners, courses, new sign-ups
- * and revenue at the top, revenue by product and sign-ups by day in the middle, the latest purchases
- * below. Laid out the CLT Connect way (page header, 12 px gaps, report panels) in DESIGN.md colours.
+ * Management → Overview, in two tabs listed under it in the sidebar: Dashboard and Users
+ * (UserStats.jsx).
  *
- * Each section loads on its own (summary, timeseries, recent transactions) and is cached, so coming
- * back shows the last figures at once while they refresh.
+ * Dashboard is how FunFin is doing right now, laid out like the Google Play Console statistics:
+ * today against yesterday, the headline figures with this period drawn over the previous one, what
+ * moved most (falls first), each app platform on its own, all-time records, the catalogue and the
+ * latest purchases. Growth figures come from GET /dashboard/growth (one read); the catalogue and the
+ * purchases keep their own endpoints. Everything is cached, so coming back shows the last figures at
+ * once while they refresh.
  */
 
-const WINDOWS = [
-  { key: 7, label: '7 days' },
-  { key: 30, label: '30 days' },
-  { key: 90, label: '90 days' },
+// The page's two tabs, listed under Overview in the sidebar (`?tab=`).
+const TABS = [
+  { key: 'dashboard', label: 'Dashboard' },
+  { key: 'users', label: 'Users' },
 ];
 
 const initials = (name = '') => {
@@ -30,92 +40,211 @@ const initials = (name = '') => {
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 };
 
-function useLoad(path, params, key, fallback = null) {
+const ago = (value) => {
+  const d = parseServerDate(value);
+  if (!d) return null;
+  const s = Math.max(0, (Date.now() - d.getTime()) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  const days = Math.floor(s / 86400);
+  return days === 1 ? 'yesterday' : `${days} days ago`;
+};
+
+/**
+ * One cached read for a panel: [data, loading, error, reload]. A failed read keeps the last data
+ * (if any) and sets `error`, so the panel can say it couldn't load instead of showing zeros.
+ */
+function useLoad(path, params, key) {
   const [data, setData] = useCachedState(key, null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setError(false);
     api.get(path, { params })
       .then((res) => { if (!cancelled) setData(res); })
-      .catch(() => { if (!cancelled) setData((d) => d ?? fallback); })
+      .catch(() => { if (!cancelled) setError(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
     // params identity changes every render; key carries what matters
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, key, setData]);
-  return [data, loading];
+  }, [path, key, tick, setData]);
+  const reload = useCallback(() => setTick((t) => t + 1), []);
+  return [data, loading, error, reload];
 }
 
+const platformSplit = (bucket) => TRACKED.map((p) => ({ key: p.key, value: bucket?.[p.key] || 0 })).concat([{ key: 'unknown', value: bucket?.unknown || 0 }]);
+
 export default function Dashboard() {
-  const [days, setDays] = useCachedState('dashboard:windowDays', 30);
-  const [summary] = useLoad('/dashboard/summary', { windowDays: days }, `dashboard:summary:${days}`);
-  const [series] = useLoad('/dashboard/timeseries', { days }, `dashboard:timeseries:${days}`);
-  const [recent, recentLoading] = useLoad('/dashboard/recent-transactions', { limit: 10 }, 'dashboard:recent', { transactions: [] });
-
-  const d = useMemo(() => {
-    const points = series?.points || [];
-    const usd = (summary?.revenueUsd?.total ?? 0) > 0 || points.some((p) => (p.totalRevenueUsd ?? 0) > 0);
-    const rev = usd ? summary?.revenueUsd : summary?.revenueInr;
-    const k = (base) => `${base}${usd ? 'Usd' : 'Inr'}`;
-    return {
-      usd,
-      fm: (v) => money(v, usd),
-      rev,
-      revenueDaily: points.map((p) => ({
-        date: p.date,
-        course: p[k('courseRevenue')] || 0,
-        funcoin: p[k('funcoinRevenue')] || 0,
-        signal: p[k('signalRevenue')] || 0,
-      })),
-      revenueSeries: points.map((p) => p[k('totalRevenue')] || 0),
-      signupDaily: points.map((p) => ({ date: p.date, signups: p.signups || 0 })),
-      signups: points.map((p) => p.signups || 0),
-    };
-  }, [summary, series]);
-
-  const users = summary?.users;
-  const courses = summary?.courses;
-  const transactions = recent?.transactions || [];
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'dashboard';
+  const setTab = (k) => setParams((p) => { p.set('tab', k); return p; }, { replace: true });
+  const [period, setPeriod] = usePeriod();
+  const [currency, setCurrency] = useCurrency();
+  const t = periodText(period);
+  const span = `${t.span}${t.against ? `, ${t.against}` : ''}.`;
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-3 pb-6 pt-1">
-      <PageHeader title="Overview" icon={LayoutDashboard} description="The state of FunFin: learners, courses and money.">
-        <PillToggle label="Time range" options={WINDOWS} value={days} onChange={setDays} />
+    <div className="w-full space-y-3 pb-6 pt-1">
+      <PageHeader
+        title="Overview"
+        icon={LayoutDashboard}
+        description={tab === 'users' ? `Who uses FunFin, on which app, and who comes back. ${span}` : `How FunFin is doing: money, users and each app. ${span}`}
+      >
+        <PillToggle label="View" options={TABS} value={tab} onChange={setTab} />
+        {tab !== 'users' && <PillToggle label="Currency" options={CURRENCIES} value={currency} onChange={setCurrency} />}
+        <PillToggle label="Period" options={PERIODS} value={period} onChange={setPeriod} />
       </PageHeader>
+      {tab === 'users' ? <UserStats period={period} currency={currency} /> : <Pulse period={period} currency={currency} />}
+    </div>
+  );
+}
 
-      <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Rise><Kpi id="ov-learners" icon={Users} label="Learners" value={users?.total} sub={`+${num(users?.newInWindow)} in ${days} days`} kind="ring" pct={users?.total ? (users.newInWindow / users.total) * 100 : 0} layout="split" artH={72} color={C.sapphire} className="h-full" /></Rise>
-        <Rise><Kpi id="ov-courses" icon={BookOpen} label="Courses" value={courses?.total} sub={`${num(courses?.published)} published · ${num(courses?.draft)} draft`} kind="none" className="h-full" /></Rise>
-        <Rise><Kpi id="ov-signups" icon={UserPlus} label="New sign-ups" value={users?.newInWindow} sub={`In the last ${days} days`} kind="area" series={d.signups} color={C.sapphire} artH={52} className="h-full" /></Rise>
-        <Rise><Kpi id="ov-revenue" icon={Wallet} label="Revenue" value={d.rev?.total} format={d.fm} sub={`Courses ${d.fm(d.rev?.course || 0)} · FunCoin ${d.fm(d.rev?.funcoin || 0)} · Signals ${d.fm(d.rev?.signal || 0)}`} kind="step" series={d.revenueSeries} color={C.sapphire} artH={52} className="h-full" /></Rise>
-      </motion.div>
+// Days for the endpoints that still take a window (summary and catalogue).
+const WINDOW_DAYS = { day: 1, week: 7, month: 30, all: 90 };
 
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
-        <Rise className="xl:col-span-7">
-          <Panel className="h-full" title="Revenue by day" sub="Paid purchases, by product" minHeight={260}>
-            <StackedBars
-              data={d.revenueDaily}
-              keys={[{ key: 'course', name: 'Courses', color: C.sapphire }, { key: 'funcoin', name: 'FunCoin packs', color: C.teal }, { key: 'signal', name: 'Pro signals', color: C.violet }]}
-              format={d.fm}
-            />
-          </Panel>
-        </Rise>
-        <Rise className="xl:col-span-5">
-          <Panel className="h-full" title="New sign-ups" sub="Accounts created each day" minHeight={260}>
-            <TrendChart data={d.signupDaily} series={[{ key: 'signups', name: 'Sign-ups', color: C.sapphire }]} height={240} />
-          </Panel>
-        </Rise>
+function Pulse({ period, currency }) {
+  const { g, loading, error, stale, retrying, tries, reload } = useGrowth(period, currency);
+  const days = WINDOW_DAYS[period];
+  const [summary, summaryLoading, summaryError, reloadSummary] = useLoad('/dashboard/summary', { windowDays: days }, `dashboard:summary:${days}`);
+  const [catalogue, catalogueLoading, catalogueError, reloadCatalogue] = useLoad('/course-dashboard', { days }, `dashboard:courses:${days}`);
+  const [recent, recentLoading, recentError, reloadRecent] = useLoad('/dashboard/recent-transactions', { limit: 10 }, 'dashboard:recent');
+  // The catalogue panel reads two endpoints; it is an error only when neither has anything to show.
+  const catalogueFailed = (summaryError && !summary) && (catalogueError && !catalogue);
+  const reloadCatalogueBoth = () => { reloadSummary(); reloadCatalogue(); };
+  const transactions = recent?.transactions || [];
+  const courses = summary?.courses;
+
+  const movers = useMemo(() => {
+    if (!g?.previous) return [];
+    const n = g.now;
+    const p = g.previous;
+    const list = [
+      { label: 'Revenue', now: n.revenue.total, was: p.revenue.total, format: g.fm, to: exploreTo('revenue') },
+      { label: 'New users', now: n.signups.total, was: p.signups.total, to: exploreTo('signups') },
+      { label: 'Active users', now: n.active.total, was: p.active.total, to: exploreTo('active') },
+      { label: 'Paying users', now: n.payers, was: p.payers, to: exploreTo('payers') },
+      { label: 'Orders', now: n.orders, was: p.orders, to: exploreTo('orders') },
+      { label: 'Refunds', now: n.refunds, was: p.refunds, invert: true, to: exploreTo('refunds') },
+    ];
+    TRACKED.forEach((pl) => {
+      list.push({ label: `${pl.label} revenue`, now: n.revenue[pl.key], was: p.revenue[pl.key], format: g.fm, to: exploreTo('revenue', { app: pl.key }) });
+      list.push({ label: `${pl.label} new users`, now: n.signups[pl.key], was: p.signups[pl.key], to: exploreTo('signups', { app: pl.key }) });
+      list.push({ label: `${pl.label} active users`, now: n.active[pl.key], was: p.active[pl.key], to: exploreTo('active', { app: pl.key }) });
+    });
+    return list;
+  }, [g]);
+
+  if (!g) return <GrowthState loading={loading} error={error} reload={reload} retrying={retrying} tries={tries} />;
+
+  const today = g.today.now;
+  const yesterday = g.today.yesterday;
+  const line = (pick) => g.cur.map((r) => ({ date: r.date, v: pick(r) }));
+  const prevLine = (pick) => g.prev.map((r) => ({ date: r.date, v: pick(r) }));
+  const best = g.lifetime.bestRevenueDay;
+  const bestSignup = g.lifetime.bestSignupDay;
+  const inPeriod = (d) => d && d >= String(g.cur[0]?.date || '').slice(0, 10);
+  const lastSale = transactions.find((t) => (t.amountUsd || t.amountInr) && !t.testPurchase);
+
+  return (
+    <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-3">
+      <GrowthStale stale={stale} reload={reload} />
+      {/* ── Today (Daily already shows today in full) ── */}
+      {period !== 'day' && <Rise>
+        <section className="ff-card grid grid-cols-2 overflow-hidden rounded-2xl md:grid-cols-5">
+          {[
+            ['Revenue today', today.revenue, yesterday.revenue, g.fm, 'revenue'],
+            ['New users today', today.signups, yesterday.signups, num, 'signups'],
+            ['Active today', today.active, yesterday.active, num, 'active'],
+            ['Orders today', today.orders, yesterday.orders, num, 'orders'],
+          ].map(([label, v, was, f, metric], i) => (
+            <Link key={label} to={exploreTo(metric, { period: 'day' })} className={cx('flex min-w-0 flex-col gap-0.5 px-5 py-4 transition-colors hover:bg-[var(--ff-hover)]', i % 2 === 1 && 'border-l border-[var(--ff-divider)]', i > 1 && 'border-t border-[var(--ff-divider)] md:border-t-0', i > 0 && 'md:border-l')}>
+              <span className="text-[12px] font-medium text-[var(--ff-text-2)]">{label}</span>
+              <span className="text-[24px] font-bold leading-8 tracking-tight tabular-nums text-[var(--ff-text-1)]"><CountUp value={v ?? 0} format={f} /></span>
+              <Change now={v} was={was} label="vs. yesterday at this time" className="text-[11.5px]" />
+            </Link>
+          ))}
+          <div className="col-span-2 flex min-w-0 flex-col gap-0.5 border-t border-[var(--ff-divider)] bg-[var(--ff-panel-head)] px-5 py-4 md:col-span-1 md:border-l md:border-t-0">
+            <span className="text-[12px] font-medium text-[var(--ff-text-2)]">Last sale</span>
+            <span className="truncate text-[18px] font-bold leading-8 tabular-nums text-[var(--ff-text-1)]">{(lastSale && ago(lastSale.createdAt)) || '—'}</span>
+            <span className="truncate text-[11.5px] text-[var(--ff-text-3)]">{lastSale ? `${g.fmTx(lastSale)} · ${lastSale.type === 'course' ? 'Course' : lastSale.type === 'funcoin' ? 'FunCoin pack' : 'Pro signals'}` : recentError && !recent ? 'Couldn’t load purchases' : !recent ? 'Loading…' : 'No paid purchase yet'}</span>
+          </div>
+        </section>
+      </Rise>}
+
+      {/* ── How are your KPIs? ── */}
+      <SectionHead title="How are your KPIs?" note={g.text.chart} />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
+        <Rise className="flex"><CompareCard label={g.label} vs={g.text.vs} names={g.text.names} title="Revenue" help="Paid purchases across courses, FunCoin packs and Pro signals. Bar: share by app." value={g.now.revenue.total} was={g.previous?.revenue.total} format={g.fm} cur={line((r) => r.revenue.total)} prev={prevLine((r) => r.revenue.total)} split={platformSplit(g.now.revenue)} explore={{ to: exploreTo('revenue') }} /></Rise>
+        <Rise className="flex"><CompareCard label={g.label} vs={g.text.vs} names={g.text.names} title="New users" help="App accounts created. Bar: share by the app they signed up on." value={g.now.signups.total} was={g.previous?.signups.total} cur={line((r) => r.signups.total)} prev={prevLine((r) => r.signups.total)} split={platformSplit(g.now.signups)} explore={{ to: exploreTo('signups') }} /></Rise>
+        <Rise className="flex"><CompareCard label={g.label} vs={g.text.vs} names={g.text.names} title="Active users" help={`Different people who used the app in the period. The chart is active users per ${g.unit}.`} value={g.now.active.total} was={g.previous?.active.total} valueNote={`${num(g.now.avgDailyActive)} a day on average`} cur={line((r) => r.active.total)} prev={prevLine((r) => r.active.total)} split={platformSplit(g.now.active)} explore={{ to: exploreTo('active') }} /></Rise>
+        <Rise className="flex"><CompareCard label={g.label} vs={g.text.vs} names={g.text.names} title="Paying users" help={`Different people who paid in the period. The chart is payers per ${g.unit}.`} value={g.now.payers} was={g.previous?.payers} valueNote={g.now.payers ? `${g.fm(g.now.revenue.total / g.now.payers)} each on average` : 'No payers yet this period'} cur={line((r) => r.payers)} prev={prevLine((r) => r.payers)} explore={{ to: exploreTo('payers') }} /></Rise>
       </div>
 
+      {/* ── What moved ── */}
+      {g.previous && (
+        <>
+          <SectionHead title="What moved" note={`Biggest changes ${g.text.against}. Falls come first.`} />
+          <Rise><Movers items={movers} /></Rise>
+        </>
+      )}
+
+      {/* ── Apps ── */}
+      <SectionHead title="By app" note="Android, iOS and web side by side" link={{ to: '/admin/analytics?tab=revenue', label: 'Revenue details' }} />
+      <Rise><PlatformCards g={g} /></Rise>
+
+      {/* ── Records ── */}
+      <SectionHead title="All time" note="Since FunFin started taking payments" />
       <Rise>
-        <Panel title="Recent transactions" sub={`${num(transactions.length)} shown, newest first`} bodyClass="p-0" minHeight={160}>
+        <section className="ff-card grid grid-cols-1 gap-4 rounded-2xl p-5 md:grid-cols-4">
+          <div className="min-w-0">
+            <p className="text-[11.5px] text-[var(--ff-text-2)]">Lifetime revenue</p>
+            <p className="text-[30px] font-bold leading-10 tracking-tight tabular-nums text-[var(--ff-text-1)]"><CountUp value={g.lifetime.revenue.total} format={g.fm} /></p>
+            <p className="text-[11px] text-[var(--ff-text-3)]">{[...TRACKED, { key: 'unknown', label: 'Other' }].filter((p) => p.key !== 'unknown' || g.lifetime.revenue.unknown).map((p) => `${p.label} ${g.fm(g.lifetime.revenue[p.key])}`).join(' · ')}</p>
+          </div>
+          <Record label="Best revenue day ever" value={g.fm(best.amount)} date={best.date} inPeriod={inPeriod(best.date) && best.amount > 0} />
+          <Record label="Most sign-ups in a day" value={num(bestSignup.count)} date={bestSignup.date} inPeriod={inPeriod(bestSignup.date)} />
+          <Record label="Paying customers, all time" value={num(g.lifetime.payers)} note="People who paid at least once" />
+        </section>
+      </Rise>
+
+      {/* ── Catalogue ── */}
+      <SectionHead title="Catalogue" note="Courses learners can find in the app" link={{ to: '/admin/courses', label: 'View courses' }} />
+      <Rise>
+        {catalogueFailed ? (
+          <div className="ff-card rounded-2xl"><ErrorState compact what="the catalogue" onRetry={reloadCatalogueBoth} retrying={summaryLoading || catalogueLoading} /></div>
+        ) : (
+        <div className="ff-card grid grid-cols-2 overflow-hidden rounded-2xl md:grid-cols-4">
+          {[
+            ['Courses live', courses?.published, 'Visible to learners'],
+            ['In draft', courses?.draft, 'Not yet published'],
+            ['Lessons', catalogue?.catalogue?.lessons, catalogue?.catalogue?.hours != null ? `${Number(catalogue.catalogue.hours).toFixed(1)} hours of video` : 'Hours of video'],
+            ['Lesson rating', catalogue?.ratings?.average, catalogue?.ratings?.count != null ? `${num(catalogue.ratings.count)} reviews` : 'Reviews', (v) => v.toFixed(1)],
+          ].map(([label, v, sub, f], i) => (
+            <div key={label} className={cx('flex flex-col gap-1 px-5 py-4', i > 0 && 'md:border-l md:border-[var(--ff-divider)]', i % 2 === 1 && 'border-l border-[var(--ff-divider)]', i > 1 && 'border-t border-[var(--ff-divider)] md:border-t-0')}>
+              <span className="text-[12.5px] font-medium text-[var(--ff-text-2)]">{label}</span>
+              <span className="text-[24px] font-bold leading-8 tracking-tight tabular-nums text-[var(--ff-text-1)]">{v == null || !Number.isFinite(Number(v)) ? '—' : f ? f(Number(v)) : num(v)}</span>
+              <span className="text-[11.5px] text-[var(--ff-text-3)]">{sub}</span>
+            </div>
+          ))}
+        </div>
+        )}
+      </Rise>
+
+      <Rise>
+        <Panel title="Latest purchases" sub={`${num(transactions.length)} shown, newest first`} action={<Link to="/admin/payments" state={{ department: 'superadmin' }} className="text-[12px] font-semibold text-[var(--ff-link)] hover:underline">All payments</Link>} bodyClass="p-0" minHeight={160}>
           {recentLoading && !recent ? (
             <div className="space-y-2 p-4">{[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded-lg bg-[var(--ff-sunken)]" />)}</div>
+          ) : recentError && !recent ? (
+            <ErrorState compact what="the latest purchases" onRetry={reloadRecent} retrying={recentLoading} />
           ) : transactions.length === 0 ? (
-            <Empty>No transactions yet.</Empty>
+            <StatePanel compact art="payments" title="No purchases yet" text="Paid purchases show here as they come in." />
           ) : (
             <div className="overflow-x-auto">
+              {recentError && <StaleNote onRetry={reloadRecent} what="the last purchases" className="px-4 pt-3" />}
               <table className="w-full min-w-[720px] text-sm">
                 <thead>
                   <tr className="border-b border-[var(--ff-divider)] text-left text-xs text-[var(--ff-text-2)]">
@@ -155,6 +284,7 @@ export default function Dashboard() {
           )}
         </Panel>
       </Rise>
-    </div>
+      <TrackingNote g={g} />
+    </motion.div>
   );
 }

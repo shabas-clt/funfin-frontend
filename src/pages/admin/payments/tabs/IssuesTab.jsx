@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Card, CardContent } from '@/components/ui/card';
 import { paymentsApi, errorText } from '@/api/paymentsApi';
 import { formatNumber, formatShortDateTime } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import ActionDialog from '@/components/admin/payments/ActionDialog';
-import { Pager } from '@/components/admin/payments/PurchaseTable';
+import { Pager, SkeletonRows } from '@/components/admin/payments/PurchaseTable';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 import { ChannelBadge, refundReasonLabel, selectClass } from '@/components/admin/payments/badges';
 
 const PAGE_SIZE = 20;
@@ -23,6 +23,9 @@ export default function IssuesTab({ onOpenUser }) {
   const [skip, setSkip] = useCachedState('payments-issues:skip', 0);
   const [loading, setLoading] = useState(true);
   const [action, setAction] = useState(null);
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
   const showSkeleton = loading && !hasCached('payments-issues:rows');
   const isRefreshing = loading && !showSkeleton;
   const { begin: beginRequest, isLatest } = useLatestRequest();
@@ -35,12 +38,22 @@ export default function IssuesTab({ onOpenUser }) {
       try {
         const res = await paymentsApi.issues({ state, skip: nextSkip, limit: PAGE_SIZE });
         if (!isLatest(id)) return;
-        setRows(res.issues || []);
-        setTotal(res.total || 0);
+        const list = res.issues || [];
+        const count = res.total || 0;
+        // Resolving the last issue on a page leaves it empty: go to the last real page.
+        if (!list.length && nextSkip > 0 && count > 0) {
+          load(Math.floor((count - 1) / PAGE_SIZE) * PAGE_SIZE);
+          return;
+        }
+        setRows(list);
+        setTotal(count);
         setSkip(nextSkip);
+        setLoadError(false);
       } catch (err) {
         if (!isLatest(id)) return;
-        toast.error(errorText(err, 'Failed to load refund issues'));
+        setLoadError(true);
+        setTries((n) => n + 1);
+        toast.error(errorText(err, 'Couldn’t load refund issues'));
       } finally {
         if (isLatest(id)) setLoading(false);
       }
@@ -85,6 +98,34 @@ export default function IssuesTab({ onOpenUser }) {
     });
   };
 
+  const retry = () => load(skip);
+
+  // What the table shows with no rows: the load failed, nothing is open (the
+  // default view), nothing at all, or nothing in the resolved filter.
+  let emptyState;
+  if (loadError) {
+    emptyState = <ErrorState compact what="the refund issues" onRetry={retry} retrying={loading} tries={tries} />;
+  } else if (state === 'resolved') {
+    emptyState = (
+      <StatePanel
+        compact
+        art="results"
+        title="No resolved issues"
+        text="Nothing in this filter. Try another one."
+        secondary={{ label: 'Show open issues', onClick: () => setState('open') }}
+      />
+    );
+  } else {
+    emptyState = (
+      <StatePanel
+        compact
+        art="clear"
+        title={state === 'open' ? 'No open payment issues' : 'No payment issues'}
+        text="A refunded coin purchase whose coins were already spent shows up here."
+      />
+    );
+  }
+
   return (
     <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4 space-y-3">
@@ -100,6 +141,7 @@ export default function IssuesTab({ onOpenUser }) {
           </select>
         </div>
 
+        {loadError && rows.length > 0 && <StaleNote onRetry={retry} />}
         <div className="overflow-x-auto -mx-4">
           <table className="min-w-full text-sm">
             <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
@@ -114,21 +156,8 @@ export default function IssuesTab({ onOpenUser }) {
               </tr>
             </thead>
             <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-              {showSkeleton && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
-                    <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                    Loading…
-                  </td>
-                </tr>
-              )}
-              {!showSkeleton && rows.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
-                    {state === 'open' ? 'No open refund issues.' : 'Nothing here.'}
-                  </td>
-                </tr>
-              )}
+              {showSkeleton && !loadError && <SkeletonRows cols={7} />}
+              {(!showSkeleton || loadError) && rows.length === 0 && <TableState colSpan={7}>{emptyState}</TableState>}
               {!showSkeleton &&
                 rows.map((row) => (
                   <tr key={row.id} className="align-top">
@@ -163,14 +192,14 @@ export default function IssuesTab({ onOpenUser }) {
                             disabled={row.walletBalance <= 0}
                             title={row.walletBalance <= 0 ? 'The user has no coins right now' : undefined}
                             onClick={() => open(row, 'recover')}
-                            className="px-2 py-1 rounded-md text-xs font-medium text-[var(--ff-loss)] hover:bg-[var(--ff-loss-soft)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                            className="h-8 px-2.5 rounded-md text-xs font-medium text-[var(--ff-loss)] hover:bg-[var(--ff-loss-soft)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                           >
                             Recover
                           </button>
                           <button
                             type="button"
                             onClick={() => open(row, 'dismiss')}
-                            className="px-2 py-1 rounded-md text-xs font-medium text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]"
+                            className="h-8 px-2.5 rounded-md text-xs font-medium text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]"
                           >
                             Dismiss
                           </button>

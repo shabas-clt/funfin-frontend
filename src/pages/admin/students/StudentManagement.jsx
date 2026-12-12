@@ -11,6 +11,7 @@ import { formatShortDate, parseServerDate } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import PageIcon from '@/components/console/PageIcon';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 
 const FILTER_OPTIONS = ['All', 'user', 'mentor', 'it'];
 const PAGE_SIZE = 12;
@@ -50,12 +51,12 @@ function GraceBadge({ student }) {
   );
 }
 
-function RecoverButton({ student, onRecover, size }) {
+function RecoverButton({ student, onRecover, size, busy = false }) {
   const info = graceInfo(student);
   return (
     <button
       onClick={() => onRecover(student.id)}
-      disabled={!info.canRecover}
+      disabled={!info.canRecover || busy}
       title={info.canRecover ? 'Restore account' : 'Past the 30-day restore window'}
       className={`${size} rounded-lg bg-[var(--ff-profit-soft)] hover:bg-[var(--ff-profit-soft)] transition-colors flex items-center justify-center disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed`}
       aria-label="Recover"
@@ -104,9 +105,19 @@ export default function StudentManagement() {
   const isRefreshing = isLoading && !showSkeleton;
   const request = useLatestRequest();
   const restorePage = usePageRestore();
+  // A failed load: with rows on screen they stay (a stale note says so); with none, an error state.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
+  // Row whose erase or restore is in flight, so its buttons can't be pressed twice.
+  const [busyId, setBusyId] = useState(null);
+  // The filters behind the rows on screen. A failed load for other filters clears the rows rather
+  // than leave a list that doesn't match them; a failed refresh or page turn keeps them.
+  const filterKey = [debouncedSearch, filterRole, sortBy, view].join('|');
+  const [shownKey, setShownKey] = useCachedState('students:shownKey', null);
 
   const fetchStudents = async (nextSkip = skip) => {
     const id = request.begin();
+    const key = filterKey;
     try {
       setIsLoading(true);
       const sortMap = {
@@ -129,14 +140,26 @@ export default function StudentManagement() {
           };
       const res = await api.get(endpoint, { params });
       if (!request.isLatest(id)) return;
-      setStudents(res.students || []);
-      setTotal(res.total || 0);
+      const rows = res.students || [];
+      const count = res.total || 0;
+      // A page left empty (its last row was erased or restored): show the last page that has rows.
+      if (!rows.length && nextSkip > 0) {
+        fetchStudents(count > 0 ? Math.floor((count - 1) / PAGE_SIZE) * PAGE_SIZE : 0);
+        return;
+      }
+      setStudents(rows);
+      setTotal(count);
       setSkip(nextSkip);
+      setLoadError(false);
+      setShownKey(key);
     } catch {
       if (!request.isLatest(id)) return;
-      setStudents([]);
-      setTotal(0);
-      toast.error('Failed to load students');
+      if (shownKey !== key) {
+        setStudents([]);
+        setTotal(0);
+        setShownKey(key);
+      }
+      setLoadError(true);
     } finally {
       if (request.isLatest(id)) setIsLoading(false);
     }
@@ -148,6 +171,32 @@ export default function StudentManagement() {
     fetchStudents(restorePage(skip, [debouncedSearch, filterRole, sortBy, view]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, filterRole, sortBy, view]);
+
+  const retry = () => {
+    setTries((t) => t + 1);
+    fetchStudents();
+  };
+  const filtersActive = Boolean(debouncedSearch || (!isArchived && filterRole));
+  const resetAllFilters = () => {
+    setSearchQuery('');
+    setFilterRole('');
+  };
+  const q = debouncedSearch.trim();
+  // The state that stands in for the list (or null when there are rows to show).
+  const listState = students.length > 0 ? null : loadError ? (
+    <ErrorState what="the students" onRetry={retry} retrying={isLoading} tries={tries} />
+  ) : filtersActive ? (
+    <StatePanel
+      art="results"
+      title={isArchived ? 'No deleted account matches' : 'No student matches'}
+      text={q ? `Nothing matches “${q}”. Try another word or clear the filters.` : 'Nothing in this filter. Try another one.'}
+      secondary={{ label: 'Clear filters', onClick: resetAllFilters }}
+    />
+  ) : isArchived ? (
+    <StatePanel art="clear" title="No deleted accounts" text="Accounts you erase stay here for 30 days, so you can restore them." />
+  ) : (
+    <StatePanel art="people" title="No students yet" text="Learners appear here when they sign up in the app." />
+  );
 
   const [savingItRole, setSavingItRole] = useState(false);
 
@@ -178,12 +227,15 @@ export default function StudentManagement() {
       confirmButtonText: 'Yes, recover',
     });
     if (!result.isConfirmed) return;
+    setBusyId(id);
     try {
       await api.post(`/students/${id}/recover`);
       fetchStudents();
       toast.success('Account recovered');
     } catch (error) {
       toast.error(typeof error === 'string' ? error : 'Failed to recover account');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -201,12 +253,15 @@ export default function StudentManagement() {
 
     if (!result.isConfirmed) return;
 
+    setBusyId(id);
     try {
       await api.delete(`/students/${id}`);
       fetchStudents();
       toast.success('Student account erased');
     } catch (error) {
       toast.error(typeof error === 'string' ? error : 'Failed to erase student');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -214,7 +269,7 @@ export default function StudentManagement() {
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Students</h1>
+          <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />Students</h1>
           <p className="text-[var(--ff-text-2)] text-sm mt-1">
             Student accounts are created through client-side signup. Admins can review, inspect, and erase them here. Deleted accounts can be restored for 30 days.
           </p>
@@ -236,6 +291,8 @@ export default function StudentManagement() {
           ))}
         </div>
       </div>
+
+      {loadError && students.length > 0 && <StaleNote onRetry={retry} />}
 
       <Card className="border-0 ff-card rounded-2xl overflow-hidden pb-4">
         <CardContent className="p-0">
@@ -274,8 +331,8 @@ export default function StudentManagement() {
                   <div key={i} className="h-20 bg-[var(--ff-sunken)] rounded-xl animate-pulse" />
                 ))}
               </div>
-            ) : students.length === 0 ? (
-              <p className="p-6 text-center text-[var(--ff-text-3)] text-sm">No students found</p>
+            ) : listState ? (
+              listState
             ) : students.map((student) => {
               const role = primaryRole(student.roles);
               const roleClass = roleBadgeClass(role);
@@ -291,7 +348,7 @@ export default function StudentManagement() {
                   />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-[var(--ff-text-1)] truncate">
-                      {student.fullName || 'Unknown User'}
+                      {student.fullName || 'Unknown user'}
                     </p>
                     <p className="text-xs text-[var(--ff-text-2)] truncate">{student.email || '-'}</p>
                     <div className="flex items-center gap-2 mt-1.5">
@@ -309,11 +366,12 @@ export default function StudentManagement() {
                       <Eye className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                     </button>
                     {isArchived ? (
-                      <RecoverButton student={student} onRecover={handleRecover} size="w-8 h-8" />
+                      <RecoverButton student={student} onRecover={handleRecover} busy={busyId === student.id} size="w-8 h-8" />
                     ) : (
                       <button
                         onClick={() => handleDelete(student.id)}
-                        className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center"
+                        disabled={busyId === student.id}
+                        className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center disabled:opacity-50"
                         aria-label="Delete"
                       >
                         <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
@@ -340,10 +398,8 @@ export default function StudentManagement() {
               <tbody className={`divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton ? (
                   <TableSkeleton rows={6} cols={6} />
-                ) : students.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="p-10 text-center text-[var(--ff-text-3)]">No students found</td>
-                  </tr>
+                ) : listState ? (
+                  <TableState colSpan={6}>{listState}</TableState>
                 ) : students.map((student) => {
                   const role = primaryRole(student.roles);
                   const roleClass = roleBadgeClass(role);
@@ -358,7 +414,7 @@ export default function StudentManagement() {
                             className="w-9 h-9 rounded-full shadow-sm"
                           />
                           <div>
-                            <p className="font-semibold text-[var(--ff-text-1)] group-hover:text-[var(--ff-link)] transition-colors">{student.fullName || 'Unknown User'}</p>
+                            <p className="font-semibold text-[var(--ff-text-1)] group-hover:text-[var(--ff-link)] transition-colors">{student.fullName || 'Unknown user'}</p>
                             <p className="text-[11px] text-[var(--ff-text-3)] font-normal">#{student.id}</p>
                             {isArchived && <div className="mt-1"><GraceBadge student={student} /></div>}
                           </div>
@@ -372,20 +428,19 @@ export default function StudentManagement() {
                       <td className="px-4 py-2.5 hidden lg:table-cell">{formatShortDate(student.createdAt)}</td>
                       <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <button
+                          <button aria-label="View" title="View"
                             onClick={() => setSelectedStudent(student)}
-                            className="w-7 h-7 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center"
-                            aria-label="View"
+                            className="w-8 h-8 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center"
                           >
                             <Eye className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                           </button>
                           {isArchived ? (
-                            <RecoverButton student={student} onRecover={handleRecover} size="w-7 h-7" />
+                            <RecoverButton student={student} onRecover={handleRecover} busy={busyId === student.id} size="w-8 h-8" />
                           ) : (
-                            <button
+                            <button aria-label="Delete" title="Delete"
                               onClick={() => handleDelete(student.id)}
-                              className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center"
-                              aria-label="Delete"
+                              disabled={busyId === student.id}
+                              className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center disabled:opacity-50"
                             >
                               <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                             </button>
@@ -409,7 +464,7 @@ export default function StudentManagement() {
                   type="button"
                   disabled={skip <= 0 || isLoading}
                   onClick={() => fetchStudents(Math.max(0, skip - PAGE_SIZE))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                  className="inline-flex h-8 items-center gap-1 px-2.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
@@ -418,7 +473,7 @@ export default function StudentManagement() {
                   type="button"
                   disabled={skip + PAGE_SIZE >= total || isLoading}
                   onClick={() => fetchStudents(skip + PAGE_SIZE)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                  className="inline-flex h-8 items-center gap-1 px-2.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -428,9 +483,9 @@ export default function StudentManagement() {
         </CardContent>
       </Card>
 
-      <Modal isOpen={Boolean(selectedStudent)} onClose={() => setSelectedStudent(null)} title="Student Details">
+      <Modal isOpen={Boolean(selectedStudent)} onClose={() => setSelectedStudent(null)} title="Student details">
         <div className="space-y-2 text-sm">
-          <p><span className="font-semibold">Full Name:</span> {selectedStudent?.fullName || '-'}</p>
+          <p><span className="font-semibold">Full name:</span> {selectedStudent?.fullName || '-'}</p>
           <p><span className="font-semibold">Email:</span> {selectedStudent?.email || '-'}</p>
           <p><span className="font-semibold">Phone:</span> {selectedStudent?.phone || '-'}</p>
           <p><span className="font-semibold">Country:</span> {selectedStudent?.country || '-'}</p>

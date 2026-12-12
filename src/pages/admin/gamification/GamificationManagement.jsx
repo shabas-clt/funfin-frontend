@@ -24,7 +24,7 @@ export default function GamificationManagement() {
   return (
     <div className="space-y-3">
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
+        <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />
           Gamification
         </h1>
         <p className="text-sm text-[var(--ff-text-2)] mt-1">

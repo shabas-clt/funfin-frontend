@@ -5,11 +5,13 @@ import { referralApi } from '@/api/referralApi';
 import { useAuth } from '../../../context/AuthContext';
 import ConfigForm from '../../../components/admin/referrals/ConfigForm';
 import PageIcon from '@/components/console/PageIcon';
+import { ErrorState } from '@/components/console/StatePanel';
 
 export default function ReferralConfig() {
   const { isAuthenticated } = useAuth();
   const [loading, setLoading] = useState(true);
   const [config, setConfig] = useState(null);
+  const [tries, setTries] = useState(0);
 
   const loadConfig = async () => {
     if (!isAuthenticated) return;
@@ -19,7 +21,8 @@ export default function ReferralConfig() {
       const data = await referralApi.getConfig();
       setConfig(data);
     } catch (error) {
-      const message = typeof error === 'string' ? error : 'Failed to load config';
+      setTries((n) => n + 1);
+      const message = typeof error === 'string' ? error : 'Couldn’t load the referral settings';
       toast.error(message);
       console.error('Config fetch error:', error);
     } finally {
@@ -47,12 +50,12 @@ export default function ReferralConfig() {
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Referral System Configuration</h1>
+          <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />Referral system configuration</h1>
           <p className="text-[var(--ff-text-2)] text-sm mt-1">Manage referral system settings and rewards</p>
         </div>
       </div>
 
-      {loading ? (
+      {loading && !(config === null && tries > 0) ? (
         <div className="space-y-5">
           <div className="ff-card rounded-2xl p-6">
             <Skeleton className="h-6 w-48 mb-4" />
@@ -79,9 +82,7 @@ export default function ReferralConfig() {
       ) : config ? (
         <ConfigForm config={config} onSave={handleSave} />
       ) : (
-        <div className="ff-card rounded-2xl p-12 text-center">
-          <p className="text-[var(--ff-text-3)]">Failed to load configuration</p>
-        </div>
+        <ErrorState card what="the referral settings" onRetry={loadConfig} retrying={loading} tries={tries} />
       )}
     </div>
   );

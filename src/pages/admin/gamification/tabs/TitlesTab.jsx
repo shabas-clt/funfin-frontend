@@ -1,13 +1,14 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { Loader2, Plus, Save, Edit2, X, Crown, Search } from 'lucide-react';
+import { Loader2, Plus, Save, Edit2, X, Search } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { api } from '@/api/axios';
 import { toast } from 'react-toastify';
 import FieldError from '@/components/shared/FieldError';
 import { titleCreateSchema } from '@/lib/validation/schemas';
 import { useCachedState, hasCached } from '@/lib/pageCache';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 
 function CreateForm({ onCreated }) {
   const {
@@ -171,16 +172,21 @@ export default function TitlesTab() {
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [searchQuery, setSearchQuery] = useCachedState('gamification-titles:search', '');
-  const showSkeleton = loading && !hasCached('gamification-titles:rows');
-  const isRefreshing = loading && !showSkeleton;
+  // Set when the last list load failed; cleared once a load succeeds. While a
+  // retry runs the error panel stays up with its own "Trying again" state.
+  const [loadError, setLoadError] = useState(false);
+  const showSkeleton = loading && !loadError && !hasCached('gamification-titles:rows');
+  // Not while the error panel is up: it shows its own retry progress.
+  const isRefreshing = loading && !showSkeleton && !(loadError && rows.length === 0);
 
   const load = useCallback(async () => {
     try {
       setLoading(true);
       const res = await api.get('/admin/gamification/titles');
       setRows(res.titles || []);
+      setLoadError(false);
     } catch {
-      toast.error('Failed to load titles');
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -200,6 +206,8 @@ export default function TitlesTab() {
     );
   }, [rows, searchQuery]);
 
+  const q = searchQuery.trim();
+
   return (
     <div className="space-y-3">
       <CreateForm onCreated={(t) => setRows((prev) => [...prev, t])} />
@@ -216,6 +224,7 @@ export default function TitlesTab() {
                 className="w-full pl-9 pr-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
               />
             </div>
+            {loadError && rows.length > 0 && <StaleNote onRetry={load} className="mt-2" />}
           </div>
           <table className="min-w-full text-sm">
             <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
@@ -228,19 +237,35 @@ export default function TitlesTab() {
               </tr>
             </thead>
             <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-              {showSkeleton && (
-                <tr>
-                  <td colSpan={5} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                    <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> Loading…
-                  </td>
-                </tr>
+              {showSkeleton &&
+                [0, 1, 2, 3, 4].map((i) => (
+                  <tr key={i} aria-hidden="true">
+                    {['w-20', 'w-28', 'w-40', 'w-14', 'w-10'].map((w) => (
+                      <td key={w} className="px-3 py-3">
+                        <div className={`h-3.5 ${w} animate-pulse rounded bg-[var(--ff-sunken)]`} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              {!showSkeleton && loadError && rows.length === 0 && (
+                <TableState colSpan={5}>
+                  <ErrorState what="the titles" onRetry={load} retrying={loading} />
+                </TableState>
               )}
-              {!showSkeleton && filteredRows.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                    <Crown className="w-5 h-5 inline mr-1 opacity-50" /> No titles yet.
-                  </td>
-                </tr>
+              {!showSkeleton && !loadError && rows.length === 0 && (
+                <TableState colSpan={5}>
+                  <StatePanel art="box" title="No titles yet" text="Create the first title above." />
+                </TableState>
+              )}
+              {!showSkeleton && rows.length > 0 && filteredRows.length === 0 && (
+                <TableState colSpan={5}>
+                  <StatePanel
+                    art="results"
+                    title="No title matches"
+                    text={`Nothing matches “${q}”. Try another word or clear the search.`}
+                    secondary={{ label: 'Clear search', onClick: () => setSearchQuery('') }}
+                  />
+                </TableState>
               )}
               {!showSkeleton &&
                 filteredRows.map((title) =>

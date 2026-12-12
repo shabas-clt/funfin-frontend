@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Card, CardContent } from '@/components/ui/card';
 import { paymentsApi, errorText } from '@/api/paymentsApi';
 import { formatNumber, formatShortDateTime } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
-import { Pager } from '@/components/admin/payments/PurchaseTable';
+import { Pager, SkeletonRows } from '@/components/admin/payments/PurchaseTable';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 import { KIND_LABELS } from '@/components/admin/payments/badges';
 
 const PAGE_SIZE = 30;
@@ -32,10 +32,12 @@ function detailText(entry) {
   switch (entry.action) {
     case 'grant':
       if (entry.kind === 'course') return d.courseTitle;
-      if (entry.kind === 'pro_signal') return `${d.days} days`;
+      if (entry.kind === 'pro_signal') return d.days != null ? `${formatNumber(d.days)} days` : null;
       return `${formatNumber(d.coins)} coins`;
     case 'refund':
-      return d.amount != null ? `${(d.amount / 100).toFixed(2)} ${String(d.currency || '').toUpperCase()}` : null;
+      return d.amount != null && Number.isFinite(Number(d.amount))
+        ? `${(Number(d.amount) / 100).toFixed(2)} ${String(d.currency || '').toUpperCase()}`
+        : null;
     case 'recover_shortfall':
       return `${formatNumber(d.recovered)} coins, ${formatNumber(d.remaining)} left`;
     case 'dismiss_shortfall':
@@ -52,6 +54,9 @@ export default function AuditTab({ onOpenUser }) {
   const [total, setTotal] = useCachedState('payments-audit:total', 0);
   const [skip, setSkip] = useCachedState('payments-audit:skip', 0);
   const [loading, setLoading] = useState(true);
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
   const showSkeleton = loading && !hasCached('payments-audit:rows');
   const isRefreshing = loading && !showSkeleton;
   const { begin: beginRequest, isLatest } = useLatestRequest();
@@ -67,9 +72,12 @@ export default function AuditTab({ onOpenUser }) {
         setRows(res.entries || []);
         setTotal(res.total || 0);
         setSkip(nextSkip);
+        setLoadError(false);
       } catch (err) {
         if (!isLatest(id)) return;
-        toast.error(errorText(err, 'Failed to load audit log'));
+        setLoadError(true);
+        setTries((n) => n + 1);
+        toast.error(errorText(err, 'Couldn’t load the audit log'));
       } finally {
         if (isLatest(id)) setLoading(false);
       }
@@ -83,9 +91,12 @@ export default function AuditTab({ onOpenUser }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
+  const retry = () => load(skip);
+
   return (
     <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4 space-y-3">
+        {loadError && rows.length > 0 && <StaleNote onRetry={retry} />}
         <div className="overflow-x-auto -mx-4">
           <table className="min-w-full text-sm">
             <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
@@ -98,20 +109,20 @@ export default function AuditTab({ onOpenUser }) {
               </tr>
             </thead>
             <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-              {showSkeleton && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
-                    <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                    Loading…
-                  </td>
-                </tr>
-              )}
-              {!showSkeleton && rows.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
-                    No admin actions yet.
-                  </td>
-                </tr>
+              {showSkeleton && !loadError && <SkeletonRows cols={5} />}
+              {(!showSkeleton || loadError) && rows.length === 0 && (
+                <TableState colSpan={5}>
+                  {loadError ? (
+                    <ErrorState compact what="the audit log" onRetry={retry} retrying={loading} tries={tries} />
+                  ) : (
+                    <StatePanel
+                      compact
+                      art="clear"
+                      title="No admin actions yet"
+                      text="Refunds, revokes, restores and grants are logged here with their reason."
+                    />
+                  )}
+                </TableState>
               )}
               {!showSkeleton &&
                 rows.map((e) => (
