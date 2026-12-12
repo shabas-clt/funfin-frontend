@@ -12,6 +12,7 @@ import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/l
 import RiskBadge from '../../../components/admin/referrals/RiskBadge';
 import PayoutDetailModal from '../../../components/admin/referrals/PayoutDetailModal';
 import PageIcon from '@/components/console/PageIcon';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 
 const PAGE_SIZE = 20;
 
@@ -55,6 +56,9 @@ export default function ReferralPayouts() {
   const { begin: beginRequest, isLatest: isLatestRequest } = useLatestRequest();
   const restorePage = usePageRestore();
   const [selectedId, setSelectedId] = useState(null);
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
 
   const fetchPayouts = useCallback(async (nextSkip = 0, nextStatus = status) => {
     if (!isAuthenticated) return;
@@ -67,14 +71,23 @@ export default function ReferralPayouts() {
         status: nextStatus || undefined,
       });
       if (!isLatestRequest(id)) return;
-      setPayouts(res.payouts || []);
-      setTotal(res.total || 0);
+      const list = res.payouts || [];
+      const count = res.total || 0;
+      // A page past the end: go to the last real page.
+      if (!list.length && nextSkip > 0 && count > 0) {
+        fetchPayouts(Math.floor((count - 1) / PAGE_SIZE) * PAGE_SIZE, nextStatus);
+        return;
+      }
+      setPayouts(list);
+      setTotal(count);
       setSkip(nextSkip);
+      setLoadError(false);
     } catch (error) {
       if (!isLatestRequest(id)) return;
-      setPayouts([]);
-      setTotal(0);
-      toast.error(typeof error === 'string' ? error : 'Failed to load payouts');
+      // Keep the rows already on screen; a failed refresh says so above the list.
+      setLoadError(true);
+      setTries((n) => n + 1);
+      toast.error(typeof error === 'string' ? error : 'Couldn’t load the payouts');
     } finally {
       if (isLatestRequest(id)) setIsLoading(false);
     }
@@ -92,11 +105,39 @@ export default function ReferralPayouts() {
     setPayouts((prev) => prev.map((p) => (p.id === updated.id ? { ...p, ...updated } : p)));
   };
 
+  const retry = () => fetchPayouts(skip, status);
+  const tabLabel = (STATUS_TABS.find((t) => t.value === status)?.label || '').toLowerCase();
+
+  // What the list shows when it has no rows: the load failed, nothing waits
+  // for review (the default tab), nothing at all, or nothing in this tab.
+  let emptyState;
+  if (loadError && payouts.length === 0) {
+    emptyState = <ErrorState compact what="the payouts" onRetry={retry} retrying={isLoading} tries={tries} />;
+  } else if (status === 'pending_review') {
+    emptyState = (
+      <StatePanel compact art="clear" title="No payouts to review" text="Withdrawal requests waiting for a decision show up here." />
+    );
+  } else if (status === '') {
+    emptyState = (
+      <StatePanel compact art="payments" title="No payouts yet" text="Referral withdrawals show up here once someone asks for one." />
+    );
+  } else {
+    emptyState = (
+      <StatePanel
+        compact
+        art="results"
+        title={`No ${tabLabel} payouts`}
+        text="Nothing in this filter. Try another one."
+        secondary={{ label: 'Show all payouts', onClick: () => setStatus('') }}
+      />
+    );
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Payout Review</h1>
+          <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />Payout review</h1>
           <p className="text-[var(--ff-text-2)] text-sm mt-1">
             Verify bank details, review fraud risk, and approve or reject referral withdrawals
           </p>
@@ -114,7 +155,7 @@ export default function ReferralPayouts() {
                 <button
                   key={tab.value || 'all'}
                   onClick={() => setStatus(tab.value)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
+                  className={`inline-flex h-8 items-center gap-1.5 px-3 rounded-lg text-[13px] font-medium transition-colors ${
                     active
                       ? 'bg-[var(--ff-primary)] text-white'
                       : 'bg-[var(--ff-sunken)] text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]'
@@ -125,19 +166,21 @@ export default function ReferralPayouts() {
                 </button>
               );
             })}
-            {!showSkeleton && (
+            {!showSkeleton && !(loadError && payouts.length === 0) && (
               <span className="ml-auto text-xs text-[var(--ff-text-2)]">{total} total</span>
             )}
           </div>
 
+          {loadError && payouts.length > 0 && <StaleNote onRetry={retry} className="px-4 sm:px-5 pt-3" />}
+
           {/* Mobile cards */}
           <div className={`md:hidden px-3 py-3 space-y-2 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-            {showSkeleton ? (
+            {showSkeleton && !loadError ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className="h-28 bg-[var(--ff-sunken)] rounded-xl animate-pulse" />
               ))
             ) : payouts.length === 0 ? (
-              <p className="p-6 text-center text-[var(--ff-text-3)] text-sm">No payouts found</p>
+              emptyState
             ) : payouts.map((p) => (
               <button
                 key={p.id}
@@ -180,12 +223,10 @@ export default function ReferralPayouts() {
                 </tr>
               </thead>
               <tbody className={`divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-                {showSkeleton ? (
+                {showSkeleton && !loadError ? (
                   <TableSkeleton rows={8} cols={7} />
                 ) : payouts.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="p-10 text-center text-[var(--ff-text-3)]">No payouts found</td>
-                  </tr>
+                  <TableState colSpan={7}>{emptyState}</TableState>
                 ) : payouts.map((p) => (
                   <tr
                     key={p.id}
@@ -241,7 +282,7 @@ export default function ReferralPayouts() {
                   type="button"
                   disabled={skip <= 0 || isLoading}
                   onClick={() => fetchPayouts(Math.max(0, skip - PAGE_SIZE), status)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                  className="inline-flex h-8 items-center gap-1 px-2.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
@@ -252,7 +293,7 @@ export default function ReferralPayouts() {
                   type="button"
                   disabled={skip + PAGE_SIZE >= total || isLoading}
                   onClick={() => fetchPayouts(skip + PAGE_SIZE, status)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                  className="inline-flex h-8 items-center gap-1 px-2.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>

@@ -1,6 +1,16 @@
+import { parseServerDate } from '@/lib/format';
 import { Trash2, Edit2, ToggleLeft, ToggleRight } from 'lucide-react';
+import { StatePanel, TableState } from '@/components/console/StatePanel';
 
-export default function CategoriesTable({ categories, onDelete, onEdit, onToggleActive }) {
+// Older API answers have no date; show a dash rather than "Invalid Date".
+const formatDay = (v) => {
+  const d = parseServerDate(v);
+  return d ? d.toLocaleDateString() : '—';
+};
+
+// `empty` is what the body shows when there are no rows: the page passes an
+// error panel when the list failed to load, or its own empty state.
+export default function CategoriesTable({ categories, onDelete, onEdit, onToggleActive, empty }) {
   return (
     <div className="ff-card rounded-2xl overflow-hidden">
       <div className="overflow-x-auto px-2">
@@ -17,7 +27,7 @@ export default function CategoriesTable({ categories, onDelete, onEdit, onToggle
                 Status
               </th>
               <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
-                Sort Order
+                Sort order
               </th>
               <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
                 Created
@@ -29,11 +39,9 @@ export default function CategoriesTable({ categories, onDelete, onEdit, onToggle
           </thead>
           <tbody className="divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium">
             {categories.length === 0 ? (
-              <tr>
-                <td colSpan="6" className="px-5 py-12 text-center text-[var(--ff-text-3)]">
-                  No categories found
-                </td>
-              </tr>
+              <TableState colSpan={6}>
+                {empty || <StatePanel art="box" title="No categories yet" text="Add the first category above." />}
+              </TableState>
             ) : (
               categories.map((category) => (
                 <tr key={category.id} className="hover:bg-[var(--ff-hover)] transition-colors">
@@ -60,13 +68,14 @@ export default function CategoriesTable({ categories, onDelete, onEdit, onToggle
                     {category.sortOrder}
                   </td>
                   <td className="px-4 py-2.5 text-[var(--ff-text-2)]">
-                    {new Date(category.createdAt).toLocaleDateString()}
+                    {formatDay(category.createdAt)}
                   </td>
                   <td className="px-4 py-2.5 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button
+                        type="button"
                         onClick={() => onToggleActive(category.id, !category.isActive)}
-                        className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] transition-colors flex items-center justify-center"
+                        className="w-8 h-8 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] transition-colors flex items-center justify-center"
                         title={category.isActive ? 'Disable' : 'Enable'}
                         aria-label={category.isActive ? 'Disable' : 'Enable'}
                       >
@@ -77,16 +86,18 @@ export default function CategoriesTable({ categories, onDelete, onEdit, onToggle
                         )}
                       </button>
                       <button
+                        type="button"
                         onClick={() => onEdit(category)}
-                        className="w-7 h-7 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center"
+                        className="w-8 h-8 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center"
                         title="Edit"
                         aria-label="Edit"
                       >
                         <Edit2 className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => onDelete(category.id)}
-                        className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center"
+                        className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center"
                         title="Delete"
                         aria-label="Delete"
                       >

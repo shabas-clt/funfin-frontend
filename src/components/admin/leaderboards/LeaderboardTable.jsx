@@ -1,11 +1,18 @@
-export default function LeaderboardTable({ leaderboard, title }) {
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
+
+// `loadError` is true when the board's last load failed: with no entries the
+// card shows the error and Try again; with older entries it keeps them and
+// adds a note. `emptyText` says when people will show up on an empty board.
+export default function LeaderboardTable({ leaderboard, title, loadError = false, onRetry, retrying = false, emptyText }) {
   if (!leaderboard || !leaderboard.entries || leaderboard.entries.length === 0) {
     return (
       <div className="ff-card rounded-2xl p-6">
-        <h3 className="text-[16px] font-bold text-[var(--ff-text-1)] mb-4">{title}</h3>
-        <div className="text-center py-8 text-[var(--ff-text-3)]">
-          <p>No leaderboard data available</p>
-        </div>
+        <h3 className="text-[16px] font-semibold text-[var(--ff-text-1)]">{title}</h3>
+        {loadError ? (
+          <ErrorState compact what="this leaderboard" onRetry={onRetry} retrying={retrying} />
+        ) : (
+          <StatePanel compact art="podium" title="No one on this board yet" text={emptyText} />
+        )}
       </div>
     );
   }
@@ -13,10 +20,11 @@ export default function LeaderboardTable({ leaderboard, title }) {
   return (
     <div className="ff-card rounded-2xl overflow-hidden">
       <div className="px-6 py-4 border-b border-[var(--ff-border)]">
-        <h3 className="text-[16px] font-bold text-[var(--ff-text-1)]">{title}</h3>
+        <h3 className="text-[16px] font-semibold text-[var(--ff-text-1)]">{title}</h3>
         <p className="text-sm text-[var(--ff-text-2)] mt-1">
           Top {leaderboard.entries.length} users • Total: {leaderboard.total}
         </p>
+        {loadError && <StaleNote onRetry={onRetry} what="the last board" className="mt-1" />}
       </div>
       
       <div className="overflow-x-auto px-2">
@@ -30,8 +38,8 @@ export default function LeaderboardTable({ leaderboard, title }) {
                 User
               </th>
               <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
-                {leaderboard.type === 'coins' ? 'Total Coins' : 
-                 leaderboard.type === 'simulation' ? 'Profit/Loss' : 'Win Rate'}
+                {leaderboard.type === 'coins' ? 'Total coins' : 
+                 leaderboard.type === 'simulation' ? 'Profit/Loss' : 'Win rate'}
               </th>
               {(leaderboard.type === 'win-rate' || leaderboard.type === 'simulation') && (
                 <>
@@ -39,7 +47,7 @@ export default function LeaderboardTable({ leaderboard, title }) {
                     {leaderboard.type === 'simulation' ? 'Trades' : 'Predictions'}
                   </th>
                   <th className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] font-medium">
-                    Win Rate
+                    Win rate
                   </th>
                 </>
               )}
@@ -79,7 +87,7 @@ export default function LeaderboardTable({ leaderboard, title }) {
                     </div>
                     <div>
                       <div className="font-semibold text-[var(--ff-text-1)]">
-                        {entry.fullName || entry.user?.fullName || 'Unknown User'}
+                        {entry.fullName || entry.user?.fullName || 'Unknown user'}
                       </div>
                       <div className="text-[11px] text-[var(--ff-text-3)] font-normal">
                         ID: {entry.userId}

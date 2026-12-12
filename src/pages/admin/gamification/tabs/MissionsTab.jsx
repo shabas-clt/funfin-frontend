@@ -9,6 +9,7 @@ import FieldError from '@/components/shared/FieldError';
 import { missionCreateSchema } from '@/lib/validation/schemas';
 import { formatNumber } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 
 const MISSION_TYPES = ['daily', 'weekly', 'special'];
 
@@ -265,8 +266,12 @@ export default function MissionsTab() {
   const [filter, setFilter] = useCachedState('gamification-missions:type', '');
   const [editingId, setEditingId] = useState(null);
   const [searchQuery, setSearchQuery] = useCachedState('gamification-missions:search', '');
-  const showSkeleton = loading && !hasCached('gamification-missions:rows');
-  const isRefreshing = loading && !showSkeleton;
+  // Set when the last list load failed; cleared once a load succeeds. While a
+  // retry runs the error panel stays up with its own "Trying again" state.
+  const [loadError, setLoadError] = useState(false);
+  const showSkeleton = loading && !loadError && !hasCached('gamification-missions:rows');
+  // Not while the error panel is up: it shows its own retry progress.
+  const isRefreshing = loading && !showSkeleton && !(loadError && rows.length === 0);
   // Stable functions; a slower response for an older filter is dropped.
   const { begin, isLatest } = useLatestRequest();
 
@@ -279,9 +284,10 @@ export default function MissionsTab() {
       const res = await api.get('/admin/gamification/missions', { params });
       if (!isLatest(id)) return;
       setRows(res.missions || []);
+      setLoadError(false);
     } catch {
       if (!isLatest(id)) return;
-      toast.error('Failed to load missions');
+      setLoadError(true);
     } finally {
       if (isLatest(id)) setLoading(false);
     }
@@ -300,6 +306,13 @@ export default function MissionsTab() {
       || (r.description || '').toLowerCase().includes(q),
     );
   }, [rows, searchQuery]);
+
+  const q = searchQuery.trim();
+  const anyFilter = Boolean(q || filter);
+  const clearFilters = () => {
+    setSearchQuery('');
+    setFilter('');
+  };
 
   return (
     <div className="space-y-3">
@@ -335,6 +348,7 @@ export default function MissionsTab() {
               </select>
             </div>
           </div>
+          {loadError && rows.length > 0 && <StaleNote onRetry={load} />}
 
           <div className="overflow-x-auto -mx-4">
             <table className="min-w-full text-sm">
@@ -350,19 +364,35 @@ export default function MissionsTab() {
                 </tr>
               </thead>
               <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-                {showSkeleton && (
-                  <tr>
-                    <td colSpan={7} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                      <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> Loading…
-                    </td>
-                  </tr>
+                {showSkeleton &&
+                  [0, 1, 2, 3, 4].map((i) => (
+                    <tr key={i} aria-hidden="true">
+                      {['w-20', 'w-36', 'w-14', 'w-10', 'w-12', 'w-14', 'w-10'].map((w, j) => (
+                        <td key={j} className="px-3 py-3">
+                          <div className={`h-3.5 ${w} animate-pulse rounded bg-[var(--ff-sunken)]`} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                {!showSkeleton && loadError && rows.length === 0 && (
+                  <TableState colSpan={7}>
+                    <ErrorState what="the missions" onRetry={load} retrying={loading} />
+                  </TableState>
                 )}
-                {!showSkeleton && filteredRows.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                      No missions.
-                    </td>
-                  </tr>
+                {!showSkeleton && !(loadError && rows.length === 0) && filteredRows.length === 0 && !anyFilter && (
+                  <TableState colSpan={7}>
+                    <StatePanel art="box" title="No missions yet" text="Create the first mission above." />
+                  </TableState>
+                )}
+                {!showSkeleton && !(loadError && rows.length === 0) && filteredRows.length === 0 && anyFilter && (
+                  <TableState colSpan={7}>
+                    <StatePanel
+                      art="results"
+                      title="No mission matches"
+                      text={q ? `Nothing matches “${q}”. Try another word or clear the filters.` : 'Nothing in this filter. Try another one.'}
+                      secondary={{ label: 'Clear filters', onClick: clearFilters }}
+                    />
+                  </TableState>
                 )}
                 {!showSkeleton &&
                   filteredRows.map((mission) =>

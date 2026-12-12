@@ -5,6 +5,7 @@ import { api } from '@/api/axios';
 import { toast } from 'react-toastify';
 import { formatNumber } from '@/lib/format';
 import { useCachedState, hasCached } from '@/lib/pageCache';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 
 // The tier editor stays fully controlled — easier than shoe-horning nested
 // arrays into react-hook-form, and we lean on the backend to reject invalid
@@ -132,7 +133,7 @@ function TierRow({ tier, onChange, onRemove, share }) {
         <button
           type="button"
           onClick={onRemove}
-          className="inline-flex items-center gap-1 text-xs text-[var(--ff-loss)] hover:underline"
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs text-[var(--ff-loss)] hover:bg-[var(--ff-loss-soft)]"
         >
           <Trash className="w-3 h-3" /> Remove
         </button>
@@ -155,7 +156,9 @@ export default function SpinConfigTab() {
   const markDirty = () => {
     dirty.current = true;
   };
-  const showSkeleton = loading && !hasCached('gamification-spin:config');
+  // Set when the last load failed; cleared once a load succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const showSkeleton = loading && !loadError && !hasCached('gamification-spin:config');
   const isRefreshing = loading && !showSkeleton;
 
   const load = useCallback(async () => {
@@ -163,12 +166,13 @@ export default function SpinConfigTab() {
       setLoading(true);
       const res = await api.get('/admin/gamification/spin-config');
       setConfig(res);
+      setLoadError(false);
       if (dirty.current) return;
       setDailyLimit(res.dailyLimit ?? 1);
       setMaxExtraSpinsPerDay(res.maxExtraSpinsPerDay ?? 1);
       setTiers(res.rewardTiers || []);
     } catch {
-      toast.error('Failed to load spin config');
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -253,8 +257,15 @@ export default function SpinConfigTab() {
     }
   };
 
+  // Nothing was ever loaded: show the error alone. The editor would otherwise
+  // offer default values, and saving them would overwrite the live config.
+  if (loadError && !config) {
+    return <ErrorState card what="the spin config" onRetry={load} retrying={loading} />;
+  }
+
   return (
     <div className="space-y-3">
+      {loadError && <StaleNote onRetry={load} what="the last saved config" />}
       <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-4 flex flex-col md:flex-row items-start md:items-center gap-3">
           <div>
@@ -340,19 +351,25 @@ export default function SpinConfigTab() {
                 </tr>
               </thead>
               <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-                {showSkeleton && (
-                  <tr>
-                    <td colSpan={10} className="px-4 py-6 text-center text-[var(--ff-text-2)] text-sm">
-                      <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> Loading…
-                    </td>
-                  </tr>
-                )}
+                {showSkeleton &&
+                  [0, 1, 2, 3].map((i) => (
+                    <tr key={i} aria-hidden="true">
+                      {Array.from({ length: 10 }, (_, j) => (
+                        <td key={j} className="px-3 py-3">
+                          <div className={`h-3.5 ${j === 0 ? 'w-20' : 'w-10'} animate-pulse rounded bg-[var(--ff-sunken)]`} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
                 {!showSkeleton && tiers.length === 0 && (
-                  <tr>
-                    <td colSpan={10} className="px-4 py-6 text-center text-[var(--ff-text-2)] text-sm">
-                      No tiers configured. Add at least one.
-                    </td>
-                  </tr>
+                  <TableState colSpan={10}>
+                    <StatePanel
+                      art="box"
+                      title="No reward tiers yet"
+                      text="Add at least one active tier, then save the config."
+                      action={{ label: 'Add tier', icon: Plus, onClick: addTier }}
+                    />
+                  </TableState>
                 )}
                 {!showSkeleton &&
                   tiers.map((tier, idx) => (

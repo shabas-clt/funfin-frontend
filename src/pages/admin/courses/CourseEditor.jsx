@@ -19,6 +19,7 @@ import { formatInr, formatUsd } from '@/lib/format';
 import { deleteObject } from '@/api/media';
 import { panelBasePath } from '@/lib/panel';
 import PageIcon from '@/components/console/PageIcon';
+import { ErrorState } from '@/components/console/StatePanel';
 
 const LEVELS = [
   { value: 'beginner', label: 'Beginner' },
@@ -98,12 +99,18 @@ export default function CourseEditor() {
   const isEdit = Boolean(id);
 
   const [initialLoading, setInitialLoading] = useState(isEdit);
+  const [loadError, setLoadError] = useState(false);
+  const [loadTick, setLoadTick] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [rate, setRate] = useState(null);
   const [course, setCourse] = useState(null);
   const [tagsDraft, setTagsDraft] = useState('');
   const [addOnFor, setAddOnFor] = useState([]);
   const [allCourses, setAllCourses] = useState([]);
+  const [coursesLoading, setCoursesLoading] = useState(true);
+  const [coursesError, setCoursesError] = useState(false);
+  const [coursesTick, setCoursesTick] = useState(0);
 
   const form = useForm({
     resolver: yupResolver(isEdit ? courseUpdateSchema : courseCreateSchema),
@@ -137,20 +144,26 @@ export default function CourseEditor() {
 
   useEffect(() => {
     (async () => {
+      setCoursesLoading(true);
+      setCoursesError(false);
       try {
         const res = await api.get('/courses', { params: { limit: 200 } });
         setAllCourses(res.courses || []);
       } catch {
-        // Non-fatal; the add-on picker just shows no options.
+        // Not fatal for the form: the add-on picker says it couldn't load, with Try again.
+        setCoursesError(true);
+      } finally {
+        setCoursesLoading(false);
       }
     })();
-  }, []);
+  }, [coursesTick]);
 
   useEffect(() => {
     if (!isEdit) return;
     (async () => {
       try {
         setInitialLoading(true);
+        setLoadError(false);
         const res = await api.get(`/courses/${id}`);
         const data = res.course || res;
         setCourse(data);
@@ -167,14 +180,14 @@ export default function CourseEditor() {
         });
         setTagsDraft((data.tags || []).join(', '));
         setAddOnFor(data.addOnFor || []);
-      } catch (err) {
-        toast.error(typeof err === 'string' ? err : 'Failed to load course');
-        navigate(`${basePath}/courses`);
+      } catch {
+        // Stay on the page and say so, with Try again, instead of leaving for the list.
+        setLoadError(true);
       } finally {
         setInitialLoading(false);
       }
     })();
-  }, [basePath, id, isEdit, navigate, reset]);
+  }, [id, isEdit, reset, loadTick]);
 
   const onSubmit = async (values) => {
     // Transform the comma-separated tag input into the array the backend
@@ -250,19 +263,49 @@ export default function CourseEditor() {
       confirmButtonColor: 'var(--ff-primary)',
     });
     if (!confirm.isConfirmed) return;
+    setPublishing(true);
     try {
       const res = await api.post(`/courses/${id}/${target}`);
       setCourse(res.course || res);
       toast.success(isPublished ? 'Moved to draft' : 'Published');
     } catch (err) {
       toast.error(typeof err === 'string' ? err : 'Failed to change state');
+    } finally {
+      setPublishing(false);
     }
   };
 
-  if (initialLoading) {
+  // Loading and couldn't load: the header stays, the form's place shows its shape or the error.
+  if (initialLoading || (loadError && !course)) {
     return (
-      <div className="p-10 flex items-center gap-2 text-[var(--ff-text-3)] text-sm">
-        <Loader2 className="w-4 h-4 animate-spin" /> Loading course...
+      <div className="space-y-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate(`${basePath}/courses`)}
+            className="w-9 h-9 rounded-lg bg-[var(--ff-surface)] border border-[var(--ff-border)] flex items-center justify-center"
+            aria-label="Back"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />
+            Edit course
+          </h1>
+        </div>
+        {initialLoading ? (
+          <div className="space-y-5" aria-busy="true" aria-label="Loading course">
+            {[4, 2, 3].map((rows, i) => (
+              <div key={i} className="ff-card space-y-4 rounded-2xl p-4 sm:p-6">
+                <div className="h-4 w-24 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                {Array.from({ length: rows }, (_, j) => (
+                  <div key={j} className="h-9 w-full animate-pulse rounded bg-[var(--ff-sunken)]" />
+                ))}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <ErrorState card what="the course" onRetry={() => setLoadTick((t) => t + 1)} retrying={initialLoading} tries={loadTick} />
+        )}
       </div>
     );
   }
@@ -283,8 +326,8 @@ export default function CourseEditor() {
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
-              {isEdit ? 'Edit Course' : 'Create New Course'}
+            <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />
+              {isEdit ? 'Edit course' : 'New course'}
             </h1>
             {isEdit ? (
               <p className="text-xs text-[var(--ff-text-2)]">
@@ -306,6 +349,7 @@ export default function CourseEditor() {
           <Button
             type="button"
             onClick={handlePublishToggle}
+            disabled={publishing}
             className={isPublished ? 'bg-[var(--ff-reward)] hover:bg-[var(--ff-reward)] text-white' : 'bg-[var(--ff-profit)] hover:bg-[var(--ff-profit)] text-white'}
           >
             {isPublished ? <><Archive className="w-4 h-4 mr-1" /> Unpublish</> : <><Send className="w-4 h-4 mr-1" /> Publish</>}
@@ -316,7 +360,7 @@ export default function CourseEditor() {
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         <Card className="border-0 bg-[var(--ff-surface)] rounded-2xl">
           <CardContent className="p-4 sm:p-6 space-y-4">
-            <h2 className="text-[15px] font-bold text-[var(--ff-text-1)]">Basics</h2>
+            <h2 className="text-[16px] font-semibold text-[var(--ff-text-1)]">Basics</h2>
             <div>
               <label className="text-sm font-medium text-[var(--ff-text-1)]">Title</label>
               <Input {...register('title')} className="mt-1" />
@@ -365,7 +409,7 @@ export default function CourseEditor() {
 
         <Card className="border-0 bg-[var(--ff-surface)] rounded-2xl">
           <CardContent className="p-4 sm:p-6 space-y-4">
-            <h2 className="text-[15px] font-bold text-[var(--ff-text-1)]">Pricing</h2>
+            <h2 className="text-[16px] font-semibold text-[var(--ff-text-1)]">Pricing</h2>
             <div className="grid gap-4 sm:grid-cols-2 max-w-2xl">
               <div>
                 <label className="text-sm font-medium text-[var(--ff-text-1)]">Price (USD) — canonical</label>
@@ -398,28 +442,34 @@ export default function CourseEditor() {
         <Card className="border-0 bg-[var(--ff-surface)] rounded-2xl">
           <CardContent className="p-4 sm:p-6 space-y-3">
             <div>
-              <h2 className="text-[15px] font-bold text-[var(--ff-text-1)]">Add-on for</h2>
+              <h2 className="text-[16px] font-semibold text-[var(--ff-text-1)]">Add-on for</h2>
               <p className="mt-1 text-xs text-[var(--ff-text-2)]">
                 Certificates are valid for 3 years. Students who own this course get the certificate of each
                 selected course extended to 5 years. Leave empty for a regular course.
               </p>
             </div>
-            <AddOnForPicker courseId={id} courses={allCourses} value={addOnFor} onChange={setAddOnFor} />
+            {coursesLoading && !allCourses.length ? (
+              <div className="space-y-2" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="h-9 animate-pulse rounded bg-[var(--ff-sunken)]" />)}</div>
+            ) : coursesError && !allCourses.length ? (
+              <ErrorState compact what="the other courses" onRetry={() => setCoursesTick((t) => t + 1)} retrying={coursesLoading} />
+            ) : (
+              <AddOnForPicker courseId={id} courses={allCourses} value={addOnFor} onChange={setAddOnFor} />
+            )}
           </CardContent>
         </Card>
 
         <Card className="border-0 bg-[var(--ff-surface)] rounded-2xl">
           <CardContent className="p-4 sm:p-6 space-y-4">
-            <h2 className="text-[15px] font-bold text-[var(--ff-text-1)]">Media</h2>
-            <p className="text-xs text-[var(--ff-text-2)]">Upload a cover image, a trailer video, or both. At least one is required.</p>
+            <h2 className="text-[16px] font-semibold text-[var(--ff-text-1)]">Media</h2>
+            <p className="text-xs text-[var(--ff-text-2)]">Upload a cover image, a trailer video, or both. At least one is required. Make the cover 16:9, 1280 × 720 or larger: the app and the course cards show it at that shape, so other shapes get cropped.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <ImageUploader
-                label="Cover Image"
+                label="Cover image"
                 value={photo}
                 onChange={(url) => setValue('photo', url, { shouldDirty: true })}
               />
               <VideoUploader
-                label="Trailer Video (optional)"
+                label="Trailer video (optional)"
                 value={videoUrl}
                 onChange={({ url }) => setValue('videoUrl', url, { shouldDirty: true })}
               />
@@ -445,7 +495,7 @@ export default function CourseEditor() {
             Cancel
           </Button>
           <Button type="submit" disabled={saving} className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white">
-            {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-1" /> Saving...</> : <><Save className="w-4 h-4 mr-1" /> {isEdit ? 'Save Changes' : 'Save Draft'}</>}
+            {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-1" /> Saving…</> : <><Save className="w-4 h-4 mr-1" /> {isEdit ? 'Save changes' : 'Save draft'}</>}
           </Button>
         </div>
       </form>
@@ -453,7 +503,7 @@ export default function CourseEditor() {
       {isEdit ? (
         <Card className="border-0 bg-[var(--ff-surface)] rounded-2xl">
           <CardContent className="p-4 sm:p-6 space-y-4">
-            <h2 className="text-[15px] font-bold text-[var(--ff-text-1)]">Modules &amp; Videos</h2>
+            <h2 className="text-[16px] font-semibold text-[var(--ff-text-1)]">Modules &amp; Videos</h2>
             <SyllabusEditor courseId={id} />
           </CardContent>
         </Card>

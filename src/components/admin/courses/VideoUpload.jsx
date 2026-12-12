@@ -11,6 +11,8 @@ export default function VideoUpload({
 }) {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  // The file whose upload failed, kept so Try again does not make the admin pick it again.
+  const [failedFile, setFailedFile] = useState(null);
   const fileInputRef = useRef(null);
 
   const formatFileSize = (bytes) => {
@@ -50,6 +52,7 @@ export default function VideoUpload({
 
     setUploading(true);
     setUploadProgress(0);
+    setFailedFile(null);
 
     try {
       // Step 1: Get presigned URL
@@ -86,10 +89,12 @@ export default function VideoUpload({
       
     } catch (error) {
       console.error('Upload error:', error);
-      toast.error(error.message || 'Failed to upload video');
+      setFailedFile(file);
     } finally {
       setUploading(false);
       setUploadProgress(0);
+      // Let the same file be picked again from the dialog.
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -125,17 +130,17 @@ export default function VideoUpload({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <label className="block text-xs font-medium text-[var(--ff-text-2)] uppercase tracking-wide">
-          Introduction Video
+        <label className="block text-sm font-medium text-[var(--ff-text-1)]">
+          Introduction video
         </label>
         {value && (
           <button
             type="button"
             onClick={handleRemove}
             disabled={disabled || uploading}
-            className="text-[var(--ff-loss)] hover:text-[var(--ff-loss)] text-sm disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors"
+            className="inline-flex h-8 items-center rounded-lg px-2.5 text-[var(--ff-loss)] hover:bg-[var(--ff-loss-soft)] text-sm disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors"
           >
-            <X className="w-4 h-4 inline mr-1" />
+            <X className="w-4 h-4 mr-1" />
             Remove
           </button>
         )}
@@ -151,7 +156,7 @@ export default function VideoUpload({
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-[var(--ff-text-1)]">Introduction Video</p>
+              <p className="text-sm font-medium text-[var(--ff-text-1)]">Introduction video</p>
               <p className="text-sm text-[var(--ff-text-2)]">Video uploaded successfully</p>
               <div className="mt-2">
                 <video
@@ -217,11 +222,27 @@ export default function VideoUpload({
         </div>
       )}
 
+      {failedFile && !uploading && !value && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ff-border)] bg-[var(--ff-loss-soft)] px-3 py-2">
+          <p className="min-w-0 text-sm text-[var(--ff-loss)]">
+            Couldn’t upload {failedFile.name}. Nothing was saved. Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => handleFileSelect(failedFile)}
+            disabled={disabled}
+            className="inline-flex h-8 shrink-0 items-center rounded-lg border border-[var(--ff-border)] bg-[var(--ff-surface)] px-3 text-sm font-semibold text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)] disabled:opacity-60"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
       <div className="bg-[var(--ff-primary-soft)] border border-[var(--ff-border)] rounded-lg p-3">
         <div className="flex items-start gap-2">
           <AlertCircle className="w-4 h-4 text-[var(--ff-link)] mt-0.5 flex-shrink-0" />
           <div className="text-sm text-[var(--ff-link)]">
-            <p className="font-medium">Introduction Video Guidelines:</p>
+            <p className="font-medium">Introduction video guidelines:</p>
             <ul className="mt-1 space-y-1 text-xs">
               <li>• This video will be accessible to all logged-in users without purchase</li>
               <li>• Maximum file size: {formatFileSize(maxSize)}</li>

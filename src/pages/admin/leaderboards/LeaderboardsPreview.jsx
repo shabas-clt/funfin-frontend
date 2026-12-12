@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { toast } from 'react-toastify';
 import { RefreshCw } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { clientApi } from '@/api/axios';
@@ -40,27 +39,36 @@ export default function LeaderboardsPreview() {
   const [loadingSimulation, setLoadingSimulation] = useState(true);
   const [coinsLeaderboard, setCoinsLeaderboard] = useCachedState('leaderboards-preview:coins', null);
   const [winRateLeaderboard, setWinRateLeaderboard] = useCachedState('leaderboards-preview:simulation', null);
+  // Set when a board's last load failed; cleared once it loads. The board
+  // shows the error itself (or a note above older entries).
+  const [coinsError, setCoinsError] = useState(false);
+  const [simulationError, setSimulationError] = useState(false);
   const loading = loadingCoins || loadingSimulation;
-  const showCoinsSkeleton = loadingCoins && !coinsLeaderboard;
-  const showSimulationSkeleton = loadingSimulation && !winRateLeaderboard;
+  const showCoinsSkeleton = loadingCoins && !coinsLeaderboard && !coinsError;
+  const showSimulationSkeleton = loadingSimulation && !winRateLeaderboard && !simulationError;
+  // Dim a board while it refreshes, but not its error panel during a retry.
+  const dimCoins = loadingCoins && !(coinsError && !coinsLeaderboard);
+  const dimSimulation = loadingSimulation && !(simulationError && !winRateLeaderboard);
 
-  // Note: These endpoints are on the client API but now accept both user and admin tokens
-  const loadCoins = async (isRefresh) => {
-    if (!isRefresh) setLoadingCoins(true);
+  // Note: These endpoints are on the client API but now accept both user and admin tokens.
+  // Loading is set on every load, refreshes included, so the Refresh button and
+  // Try again show progress; the skeleton still only shows with nothing cached.
+  const loadCoins = async () => {
+    setLoadingCoins(true);
     try {
       const coinsData = await clientApi.get('/leaderboard/all-time/coins', { params: { limit: 20 } });
       setCoinsLeaderboard({ ...coinsData, type: 'coins' });
+      setCoinsError(false);
     } catch (error) {
-      const message = typeof error === 'string' ? error : 'Failed to load coins leaderboard';
-      toast.error(message);
+      setCoinsError(true);
       console.error('Coins leaderboard fetch error:', error);
     } finally {
       setLoadingCoins(false);
     }
   };
 
-  const loadSimulation = async (isRefresh) => {
-    if (!isRefresh) setLoadingSimulation(true);
+  const loadSimulation = async () => {
+    setLoadingSimulation(true);
     try {
       const simulationData = await clientApi.get('/simulation/leaderboard/global', { params: { limit: 20, week: 'current' } });
 
@@ -82,19 +90,19 @@ export default function LeaderboardsPreview() {
       };
       
       setWinRateLeaderboard(transformedSimulation);
+      setSimulationError(false);
     } catch (error) {
-      const message = typeof error === 'string' ? error : 'Failed to load simulation leaderboard';
-      toast.error(message);
+      setSimulationError(true);
       console.error('Simulation leaderboard fetch error:', error);
     } finally {
       setLoadingSimulation(false);
     }
   };
 
-  const loadLeaderboards = (isRefresh = false) => {
+  const loadLeaderboards = () => {
     if (!isAuthenticated) return;
-    loadCoins(isRefresh);
-    loadSimulation(isRefresh);
+    loadCoins();
+    loadSimulation();
   };
 
   useEffect(() => {
@@ -102,14 +110,14 @@ export default function LeaderboardsPreview() {
   }, [isAuthenticated]);
 
   const handleRefresh = () => {
-    loadLeaderboards(true);
+    loadLeaderboards();
   };
 
   return (
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Leaderboards Preview</h1>
+          <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />Leaderboards preview</h1>
           <p className="text-[var(--ff-text-2)] text-sm mt-1">View all-time leaderboards for coins and win rates</p>
         </div>
         <button
@@ -126,30 +134,38 @@ export default function LeaderboardsPreview() {
         {showCoinsSkeleton ? (
           <BoardSkeleton />
         ) : (
-          <div className={`transition-opacity ${loadingCoins ? 'opacity-60' : ''}`}>
-            <LeaderboardTable 
-              leaderboard={coinsLeaderboard} 
-              title="All-Time Coins Earned" 
+          <div className={`transition-opacity ${dimCoins ? 'opacity-60' : ''}`}>
+            <LeaderboardTable
+              leaderboard={coinsLeaderboard}
+              title="All-time coins earned"
+              loadError={coinsError}
+              onRetry={loadCoins}
+              retrying={loadingCoins}
+              emptyText="Learners show here once they earn coins."
             />
           </div>
         )}
         {showSimulationSkeleton ? (
           <BoardSkeleton />
         ) : (
-          <div className={`transition-opacity ${loadingSimulation ? 'opacity-60' : ''}`}>
-            <LeaderboardTable 
-              leaderboard={winRateLeaderboard} 
-              title="Simulation Trading Leaderboard (Current Week)" 
+          <div className={`transition-opacity ${dimSimulation ? 'opacity-60' : ''}`}>
+            <LeaderboardTable
+              leaderboard={winRateLeaderboard}
+              title="Simulation trading leaderboard (current week)"
+              loadError={simulationError}
+              onRetry={loadSimulation}
+              retrying={loadingSimulation}
+              emptyText="Learners show here once they trade in the simulator this week."
             />
           </div>
         )}
       </div>
 
       <div className="bg-[var(--ff-primary-soft)] border border-[var(--ff-border)] rounded-2xl p-5">
-        <h3 className="text-sm font-semibold text-[var(--ff-link)] mb-2">Calculation Methods</h3>
+        <h3 className="text-sm font-semibold text-[var(--ff-link)] mb-2">Calculation methods</h3>
         <div className="text-sm text-[var(--ff-link)] space-y-1">
-          <p><strong>Coins Leaderboard:</strong> Total coins earned across all activities</p>
-          <p><strong>Simulation Trading Leaderboard:</strong> Ranked by total profit/loss in the current week. Win rate = (Profitable trades ÷ Total trades) × 100</p>
+          <p><strong>Coins leaderboard:</strong> Total coins earned across all activities</p>
+          <p><strong>Simulation trading leaderboard:</strong> Ranked by total profit/loss in the current week. Win rate = (Profitable trades ÷ Total trades) × 100</p>
         </div>
       </div>
     </div>

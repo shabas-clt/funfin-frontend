@@ -86,7 +86,7 @@ export default function CertificatesTable({ certificates, onViewDetails, onDelet
                   <div className="flex items-center justify-end gap-2">
                     <button
                       onClick={() => onViewDetails(cert)}
-                      className="w-7 h-7 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center"
+                      className="w-8 h-8 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center"
                       title="View details"
                       aria-label="View"
                     >
@@ -97,7 +97,7 @@ export default function CertificatesTable({ certificates, onViewDetails, onDelet
                         href={cert.pdfUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-7 h-7 rounded-lg bg-[var(--ff-profit-soft)] hover:bg-[var(--ff-profit-soft)] transition-colors flex items-center justify-center"
+                        className="w-8 h-8 rounded-lg bg-[var(--ff-profit-soft)] hover:bg-[var(--ff-profit-soft)] transition-colors flex items-center justify-center"
                         title="Download PDF"
                         aria-label="Download PDF"
                       >
@@ -108,7 +108,7 @@ export default function CertificatesTable({ certificates, onViewDetails, onDelet
                       href={cert.verifyUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] transition-colors flex items-center justify-center"
+                      className="w-8 h-8 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] transition-colors flex items-center justify-center"
                       title="Open verification page"
                       aria-label="Verify"
                     >
@@ -116,7 +116,7 @@ export default function CertificatesTable({ certificates, onViewDetails, onDelet
                     </a>
                     <button
                       onClick={() => onDelete(cert)}
-                      className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center"
+                      className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center"
                       title="Delete certificate"
                       aria-label="Delete"
                     >

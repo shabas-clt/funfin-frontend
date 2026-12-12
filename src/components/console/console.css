@@ -330,8 +330,8 @@
    a light runs round rings and gauges, the gauge needle idles, sparklines carry a sheen. Nothing
    here carries data, and all of it is transform / opacity / stroke offset. */
 @keyframes an-bar { from { transform: scaleY(0); } to { transform: none; } }
-@keyframes an-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.93); } }
-.an-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: an-bar 750ms cubic-bezier(0.22, 1, 0.36, 1) both, an-breathe 4s ease-in-out 1.2s infinite; }
+/* The bars grow in once; nothing on the console loops forever. */
+.an-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: an-bar 750ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .an-bar-h { transform-box: fill-box; transform-origin: 0 50%; animation: art-grow-x 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes an-needle { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
 .an-needle { transform-box: view-box; animation: an-needle 3.6s ease-in-out infinite; }
@@ -382,3 +382,667 @@
   caret-color: var(--ff-text-1);
   transition: background-color 9999s ease-out 0s;
 }
+
+/* ── Team pictures (launcher/TeamArt.jsx): each part plays twice when the tile appears, loops while
+   the tile is hovered, and holds still under reduced motion. Longhand properties only, so the
+   iteration count set here is never reset by a shorthand. ─────────────────────────────────────── */
+.ffa { --ffa-n: 2; overflow: visible; }
+.ff-tile:hover .ffa, a:hover > .ffa, .ffa:hover { --ffa-n: infinite; }
+.ffa .a {
+  transform-box: fill-box;
+  animation-iteration-count: var(--ffa-n);
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ffa .grow { transform-origin: bottom; animation-name: ffa-grow; animation-duration: 2.6s; }
+.ffa .draw { stroke-dasharray: 100 200; animation-name: ffa-draw; animation-duration: 2.6s; }
+.ffa .bob { animation-name: ffa-bob; animation-duration: 2.4s; animation-timing-function: ease-in-out; }
+.ffa .swing { transform-origin: top left; animation-name: ffa-swing; animation-duration: 2.4s; animation-timing-function: ease-in-out; }
+.ffa .blink { animation-name: ffa-blink; animation-duration: 1.2s; animation-timing-function: steps(2, jump-none); }
+.ffa .pop { transform-origin: center; animation-name: ffa-pop; animation-duration: 2.6s; }
+.ffa .wave { transform-origin: left center; animation-name: ffa-wave; animation-duration: 1.6s; animation-timing-function: ease-in-out; }
+.ffa .flip { transform-origin: left center; animation-name: ffa-flip; animation-duration: 2.8s; animation-timing-function: ease-in-out; }
+.ffa .click { animation-name: ffa-click; animation-duration: 2.6s; }
+.ffa .ring { transform-origin: center; animation-name: ffa-ring; animation-duration: 2.2s; animation-timing-function: ease-out; }
+.ffa .rise { animation-name: ffa-rise; animation-duration: 2.6s; }
+.ffa .fill { transform-origin: left center; animation-name: ffa-fill; animation-duration: 3s; animation-timing-function: ease-in-out; }
+.ffa .slide { animation-name: ffa-slide; animation-duration: 2.6s; }
+.ffa .spin { transform-origin: center; animation-name: ffa-spin; animation-duration: 2.8s; animation-timing-function: ease-in-out; }
+@keyframes ffa-spin { 0% { transform: rotate(0deg); } 70%, 100% { transform: rotate(90deg); } }
+
+@keyframes ffa-grow { 0% { transform: scaleY(0.15); } 35%, 100% { transform: scaleY(1); } }
+@keyframes ffa-draw { 0% { stroke-dashoffset: 100; } 45%, 100% { stroke-dashoffset: 0; } }
+@keyframes ffa-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes ffa-swing { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes ffa-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes ffa-pop { 0% { transform: scale(0.6); opacity: 0; } 25% { transform: scale(1.08); opacity: 1; } 35%, 100% { transform: scale(1); opacity: 1; } }
+@keyframes ffa-wave { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.2; transform: scale(0.9); } }
+@keyframes ffa-flip { 0%, 20% { transform: scaleX(1); } 60%, 100% { transform: scaleX(-1); } }
+@keyframes ffa-click { 0% { transform: translate(8px, 8px); } 40% { transform: translate(0, 0); } 50% { transform: scale(0.85); } 60%, 100% { transform: scale(1); } }
+@keyframes ffa-ring { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes ffa-rise { 0% { transform: translateY(8px); opacity: 0; } 30%, 100% { transform: none; opacity: 1; } }
+@keyframes ffa-fill { 0% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); } }
+@keyframes ffa-slide { 0% { transform: translateY(8px); opacity: 0; } 35%, 100% { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ffa .a { animation: none !important; }
+}
+
+/* ── Team pictures' palette (launcher/TeamArt.jsx). Light: dark ink outlines on white, soft blue
+   fills. Night: filled shapes a step lighter than the cards with a muted blue outline, so they read
+   as objects and never glare white on the dark page. ─────────────────────────────────────────── */
+:root {
+  --art-ink: #19222f;
+  --art-deep: #19222f;
+  --art-paper: #ffffff;
+  --art-soft: #e3f1ff;
+  --art-main: #005494;
+  --art-mid: #4b90d5;
+  --art-up: #079982;
+  --art-down: #f2575c;
+  --art-halo: rgba(227, 241, 255, 0.7);
+  --art-shadow: rgba(25, 34, 47, 0.08);
+}
+.dark {
+  --art-ink: #7f9fc4;
+  --art-deep: #2c527c;
+  --art-paper: #203755;
+  --art-soft: #2b4d75;
+  --art-main: #4b90d5;
+  --art-mid: #86b8ea;
+  --art-up: #4fae99;
+  --art-down: #d97b78;
+  --art-halo: rgba(43, 77, 117, 0.4);
+  --art-shadow: rgba(0, 0, 0, 0.35);
+}
+
+/* ── Home screen on night (Launcher.jsx, `.ff-launch`). Easy on the eyes: text a step down from
+   pure white, cards a soft blue-grey a little above the page, hairline borders, no bright edges
+   and no glows. Hover only changes the border. Pills and the design switcher share it. */
+.dark .ff-launch {
+  --ff-text-1: #e2e9f2;
+  --ff-text-2: #a7b3c2;
+  --ff-text-3: #8794a4;
+  --ff-divider: #1f3047;
+  --ff-panel-head: rgba(134, 184, 234, 0.04);
+  --ff-primary-soft: #1d3653;
+  --ff-on-primary-soft: #b9d8f7;
+}
+.dark .ff-launch .ff-card {
+  background: #12223a;
+  border-color: #1f3350;
+  box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.7);
+}
+.dark .ff-launch .ff-tile:hover {
+  background: #152843;
+  border-color: #3f78b5;
+}
+.dark .ff-launch .ff-card.rounded-lg:hover { border-color: #3f78b5; }
+/* The one sapphire hero, calmer on night so its white text does not glare. */
+.dark .ff-launch-hero {
+  background: linear-gradient(135deg, #1a4675 0%, #14375e 100%);
+  border: 1px solid #23507f;
+  color: #e8eff7;
+}
+.dark .ff-launch-hero a { background: #173f69; }
+.dark .ff-launch-hero a:hover { background: #1b4a7a; }
+/* Board's inner tiles on night. */
+.dark .ff-launch .dark\:bg-\[var\(--ff-raised\)\] { background: #172b45; }
+
+/* ── Home header touches (launcher/homeHeader.jsx). Each plays once when the page opens, so the
+   header feels alive without pulling the eye from the team tiles. ──────────────────────────────── */
+.ff-launch .ff-word { display: inline-block; animation: ff-word-in 640ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes ff-word-in { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.ff-launch .ff-num { animation: ff-num-in 700ms 250ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes ff-num-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Lucide icons draw their strokes in. Every path in them is shorter than 100 user units. */
+.ff-launch .ff-fig svg :is(path, circle, line, rect, polyline) { stroke-dasharray: 100; stroke-dashoffset: 100; animation: ff-icon-draw 1100ms 350ms ease-out forwards; }
+@keyframes ff-icon-draw { to { stroke-dashoffset: 0; } }
+/* Figures lift a touch on hover and their icon nudges up. */
+.ff-launch .ff-fig { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+.ff-launch .ff-fig:hover { transform: translateY(-1px); }
+.ff-launch .ff-fig svg { transition: transform 200ms ease; }
+.ff-launch .ff-fig:hover svg { transform: translateY(-1px) scale(1.08); }
+/* The greeting's time-of-day picture: rays turn in, the sun settles, stars twinkle twice. */
+.ffg-rays { animation: ffg-rays 1400ms 150ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes ffg-rays { from { transform: rotate(-60deg) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.ffg-sun, .ffg-moon { transform-box: fill-box; transform-origin: center; animation: ffg-pop 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes ffg-pop { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: none; } }
+.ffg-star { transform-box: fill-box; transform-origin: center; animation: ffg-twinkle 1200ms ease-in-out 2 both; }
+@keyframes ffg-twinkle { 0%, 100% { opacity: 1; transform: none; } 50% { opacity: 0.25; transform: scale(0.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .ff-launch .ff-word, .ff-launch .ff-num, .ffg-rays, .ffg-sun, .ffg-moon, .ffg-star { animation: none !important; }
+  .ff-launch .ff-fig svg :is(path, circle, line, rect, polyline) { animation: none !important; stroke-dashoffset: 0; }
+  .ff-launch .ff-fig, .ff-launch .ff-fig svg { transition: none; }
+  .ff-launch .ff-fig:hover, .ff-launch .ff-fig:hover svg { transform: none; }
+}
+/* A figure still loading: a soft bar with a slow sheen, only for as long as it loads. */
+.ff-skel { background: linear-gradient(90deg, var(--ff-sunken) 25%, var(--ff-divider) 50%, var(--ff-sunken) 75%); background-size: 200% 100%; animation: ff-skel 1.4s ease-in-out infinite; }
+.dark .ff-skel { background: linear-gradient(90deg, #172b45 25%, #1f3657 50%, #172b45 75%); background-size: 200% 100%; }
+@keyframes ff-skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* The team tiles arrive just after the header. */
+.ff-launch .ff-tiles-in { animation: ff-tiles-in 520ms 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes ff-tiles-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ff-skel, .ff-launch .ff-tiles-in { animation: none !important; }
+}
+
+/* ── Home screen on large displays. Sizes are tuned for ~1280–1920 px wide; on 2K and 4K screens
+   (at 100% scaling) the home screen and its top bar scale up in steps, so the tiles, type and gaps
+   keep their proportions instead of shrinking into the middle of a huge canvas. The minimum
+   height is divided by the same factor so the zoomed page still fills exactly one screen. */
+@media (min-width: 2200px) { .ff-console { --ff-home-z: 1.15; } }
+@media (min-width: 2560px) { .ff-console { --ff-home-z: 1.35; } }
+@media (min-width: 3000px) { .ff-console { --ff-home-z: 1.6; } }
+@media (min-width: 3400px) { .ff-console { --ff-home-z: 1.8; } }
+@media (min-width: 3800px) { .ff-console { --ff-home-z: 2; } }
+@media (min-width: 2200px) {
+  /* The page container is scaled, not the launcher inside it, so the 1600 px cap scales too and
+     the content stays centred. */
+  .ff-console .ff-home-page,
+  .ff-console .ff-home-bar { zoom: var(--ff-home-z); }
+  .ff-console .ff-launch { min-height: calc((100dvh - 64px * var(--ff-home-z) - 3rem) / var(--ff-home-z)); }
+}
+
+/* ── FunFin's mark on the home tiles: on hover a small price line draws along the tile's bottom
+   edge, left to right, like a chart filling in. Sapphire only; hidden under reduced motion. ───── */
+.ff-launch .ff-tile { position: relative; }
+.ff-launch .ff-tile::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 4px;
+  height: 8px;
+  background: var(--ff-focus);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpolyline points='0,6 12,5 20,6.5 31,3.5 40,4.5 52,2.5 61,5 72,3 83,3.8 100,1' fill='none' stroke='black' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpolyline points='0,6 12,5 20,6.5 31,3.5 40,4.5 52,2.5 61,5 72,3 83,3.8 100,1' fill='none' stroke='black' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.ff-launch .ff-tile:hover::after, .ff-launch .ff-tile:focus-visible::after { clip-path: inset(0); }
+@media (prefers-reduced-motion: reduce) { .ff-launch .ff-tile::after { display: none; } }
+
+/* Backdrop colours for the home screen (launcher/backdrops.jsx), as "h s% l%" for hsl(var() / a). */
+:root { --bd-sky: 211 94% 79%; --bd-deep: 210 77% 23%; --bd-sap: 206 100% 29%; --bd-night: #0b1729; }
+
+/* Home design "The wheel": turns into place once when the page opens. */
+.ff-wheel { transform-origin: center; animation: ff-wheel-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes ff-wheel-in { from { transform: rotate(-40deg) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ff-wheel { animation: none; } }
+
+
+/* Home design "Lines": a team's line colour (day and night), its stops, and the line drawing in. */
+.ff-line { --line: var(--line-day); }
+.dark .ff-line { --line: var(--line-night); }
+.ff-line-bar { transform-origin: left center; animation: ff-line-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes ff-line-in { from { transform: scaleX(0); } to { transform: none; } }
+.ff-stop:hover .ff-stop-dot, .ff-stop:focus-visible .ff-stop-dot { background: var(--line); transform: translateX(-50%) scale(1.25); }
+.ff-stop:hover > span:first-child, .ff-stop:focus-visible > span:first-child { color: var(--ff-text-1); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .ff-line-bar { animation: none; } }
+
+/* Home design "The hand": on wide screens the team cards fan out; the one you point at rises,
+   straightens and comes forward. Below lg they are a plain grid. */
+@media (min-width: 1024px) {
+  .ff-hand-card {
+    width: 236px;
+    height: 330px;
+    margin: 0 -22px;
+    transform: translateY(var(--drop)) rotate(var(--rot));
+    transform-origin: 50% 120%;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, border-color 200ms ease;
+    animation: ff-deal 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i) * 90ms);
+    box-shadow: 0 18px 30px -18px rgba(0, 0, 0, 0.45);
+  }
+  .ff-hand-card:hover, .ff-hand-card:focus-visible {
+    transform: translateY(-34px) rotate(0deg) scale(1.04);
+    z-index: 20 !important;
+    border-color: var(--ff-primary);
+    box-shadow: 0 30px 44px -20px rgba(0, 0, 0, 0.55);
+  }
+  /* The deal animates `translate`, not `transform`, so the finished animation does not hold the
+     transform and the hover lift still applies. */
+  @keyframes ff-deal {
+    from { opacity: 0; translate: 0 120px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .ff-hand-card { animation: none !important; transition: none !important; } }
+
+/* Home design "Select screen": a stat bar fills once when its team comes on stage. */
+.ff-stat { transform-origin: left center; animation: ff-line-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .ff-stat { animation: none; } }
+
+/* ══ FunFin's signature on the inner pages (2026-12-11) ═════════════════════════════════════════
+   What sets the console apart from the CLT Connect layout it started from. Seven marks (the first
+   four here, tables, buttons and forms further down), all taken from the home screen's
+   "Learning curve" and the logo:
+     1. the curve      a short rising stroke, sapphire into gold, under every page title
+     2. the steps      the breadcrumb as numbered steps on a line (team 1, page 2)
+     3. the tricolour  a small sapphire / gold / green tick before every panel and card title,
+                       in the logo's proportions; panels lose the grey title bar
+     4. the rail       the current page in the sidebar is a soft chip with a sapphire-to-gold bar
+   The three brand colours as fixed roles, so the marks do not depend on the home theme. */
+:root { --mix-1: #005494; --mix-2: #fec400; --mix-3: #079982; }
+.dark { --mix-1: #4b90d5; --mix-2: #fec400; --mix-3: #52b8a2; }
+
+/* 1. Page titles: plain, as on CLT Connect (24 px semibold, set on each page). The curve that
+   used to sit under them is kept here, switched off, in case a page wants it back. */
+.ff-console main h1 { position: relative; }
+.ff-console main h1.ff-h1-curve { padding-bottom: 12px; }
+.ff-console main h1:not(.ff-h1-curve)::after { content: none; }
+.ff-console main h1.ff-h1-curve::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 76px;
+  height: 9px;
+  background: linear-gradient(90deg, var(--mix-1) 0%, var(--mix-1) 62%, var(--mix-2) 100%);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 9' preserveAspectRatio='none'%3E%3Cpath d='M1.5 7.5 C 14 7.5 18 4.6 30 4.9 S 48 6 58 3.2 S 70 1.5 74.5 1.5' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 9' preserveAspectRatio='none'%3E%3Cpath d='M1.5 7.5 C 14 7.5 18 4.6 30 4.9 S 48 6 58 3.2 S 70 1.5 74.5 1.5' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.ff-console main .ff-launch h1 { padding-bottom: 0; }
+.ff-console main .ff-launch h1::after { content: none; }
+
+/* 2. The steps in the top bar. */
+.ff-step {
+  display: inline-flex;
+  height: 20px;
+  width: 20px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1.5px solid var(--ff-border-strong);
+  background: var(--ff-surface);
+  color: var(--ff-text-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ff-step-on { border-color: var(--mix-1); background: var(--mix-1); color: #fff; }
+.dark .ff-step-on { color: #06101d; }
+.ff-step-line { margin: 0 8px; height: 2px; width: 22px; flex-shrink: 0; border-radius: 2px; background: linear-gradient(90deg, var(--ff-border-strong), var(--mix-1)); }
+
+/* 3. The tricolour tick before panel and card titles; the title bar loses its grey fill. */
+.ff-console .ff-panel-head { background: transparent; }
+.ff-console .ff-panel-title::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  height: 4px;
+  margin-right: 8px;
+  border-radius: 2px;
+  vertical-align: middle;
+  position: relative;
+  top: -1px;
+  background: linear-gradient(90deg, var(--mix-1) 0 60%, var(--mix-2) 60% 80%, var(--mix-3) 80% 100%);
+}
+
+/* 4. The rail's current page: a sapphire-to-gold bar on the chip's left edge. */
+.ff-rail-chip::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3.5px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--mix-1) 0 65%, var(--mix-2) 100%);
+}
+
+/* ── 5. Tables: a ledger. Column heads in CLT Connect's style (13 px medium, sentence case, muted)
+   over a sapphire-to-gold rule, hairline rows, tabular figures, and the row you point at marked
+   with a sapphire bar on its left edge. ─────────────────────────────────────────────────────────── */
+.ff-console main table { font-variant-numeric: tabular-nums; }
+.ff-console main table thead { background: transparent; }
+.ff-console main table thead tr {
+  background: linear-gradient(90deg, var(--mix-1) 0%, var(--mix-1) 70%, var(--mix-2) 100%) left bottom / 100% 2px no-repeat;
+}
+.ff-console main table thead th {
+  padding-top: 11px;
+  padding-bottom: 11px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ff-text-2);
+  white-space: nowrap;
+}
+.ff-console main table tbody tr { transition: background-color 120ms ease; }
+.ff-console main table tbody tr > :is(td, th) { border-top: 1px solid var(--ff-divider); }
+.ff-console main table tbody tr:first-child > :is(td, th) { border-top-color: transparent; }
+.ff-console main table tbody tr:hover { background: var(--ff-hover); }
+.ff-console main table tbody tr:hover > :first-child { box-shadow: inset 3px 0 0 var(--mix-1); }
+
+/* ── 6. Buttons: the main action is a sapphire key with a gold edge along its base, like the rim
+   of a coin. It lifts a pixel on hover and sits back down when pressed. ────────────────────────── */
+.ff-console :is(button, a):is(.bg-primary, [class*="bg-[var(--ff-primary)]"]):not([class*="rounded-full"]):not(:disabled) {
+  border-radius: 10px;
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--mix-2), 0 6px 14px -8px rgba(0, 84, 148, 0.55);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, background-color 160ms ease;
+}
+.ff-console :is(button, a):is(.bg-primary, [class*="bg-[var(--ff-primary)]"]):not([class*="rounded-full"]):not(:disabled):hover {
+  transform: translateY(-1px);
+  background-color: var(--ff-primary-pressed);
+  box-shadow: inset 0 -2px 0 var(--mix-2), 0 10px 18px -8px rgba(0, 84, 148, 0.6);
+}
+.ff-console :is(button, a):is(.bg-primary, [class*="bg-[var(--ff-primary)]"]):not([class*="rounded-full"]):not(:disabled):active {
+  transform: translateY(0);
+  box-shadow: inset 0 -1px 0 var(--mix-2);
+}
+.dark .ff-console :is(button, a):is(.bg-primary, [class*="bg-[var(--ff-primary)]"]):not([class*="rounded-full"]):not(:disabled) {
+  box-shadow: inset 0 -2px 0 var(--mix-2);
+}
+/* Outlined and quiet buttons take the sapphire edge on hover. */
+.ff-console main button[class*="border-[var(--ff-border"]:not(:disabled):hover { border-color: var(--mix-1); }
+
+/* ── 7. Forms: fields with a little more corner, and a sapphire-to-gold line that draws along the
+   base of the field you are typing in. Ticks and radios in sapphire. ───────────────────────────── */
+.ff-console main :is(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']), textarea) {
+  border-radius: 10px;
+  background-image: linear-gradient(90deg, var(--mix-1) 0%, var(--mix-1) 70%, var(--mix-2) 100%);
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 0 2px;
+  transition: background-size 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease;
+}
+.ff-console main :is(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']), textarea):focus {
+  background-size: 100% 2px;
+  border-color: var(--mix-1);
+}
+.ff-console main select { border-radius: 10px; }
+.ff-console main select:focus { border-color: var(--mix-1); }
+.ff-console main :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--mix-1); }
+.ff-console main label { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  .ff-console :is(button, a):is(.bg-primary, [class*="bg-[var(--ff-primary)]"]) { transition: none; }
+  .ff-console main :is(input, textarea) { transition: none; }
+}
+
+/* ── Team card silhouettes (home design "Learning curve"). Each team's card is carved to say what
+   the team does. Cuts are clip-paths and masks on the card; the wrapper's drop-shadow draws the
+   outline along the cut edges, which a border cannot follow. ──────────────────────────────────── */
+.ff-carve-wrap {
+  filter: drop-shadow(0 0 0.75px var(--ff-border-strong)) drop-shadow(0 10px 16px rgba(15, 23, 42, 0.07));
+}
+.dark .ff-carve-wrap { filter: drop-shadow(0 0 0.75px var(--ff-border-strong)); }
+.ff-launch .ff-carve { box-shadow: none; }
+.ff-carve-wrap:hover { filter: drop-shadow(0 0 1px var(--ff-primary)) drop-shadow(0 14px 22px rgba(15, 23, 42, 0.12)); }
+.dark .ff-carve-wrap:hover { filter: drop-shadow(0 0 1px var(--ff-focus)); }
+
+/* Marketing: a coupon. Round bites out of both sides where the perforated line runs. */
+.ff-carve-coupon, .ff-team-coupon {
+  -webkit-mask:
+    radial-gradient(circle 10px at left calc(100% - 46px), #0000 97%, #000 100%) left / 51% 100% no-repeat,
+    radial-gradient(circle 10px at right calc(100% - 46px), #0000 97%, #000 100%) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 10px at left calc(100% - 46px), #0000 97%, #000 100%) left / 51% 100% no-repeat,
+    radial-gradient(circle 10px at right calc(100% - 46px), #0000 97%, #000 100%) right / 51% 100% no-repeat;
+}
+
+/* ── Figures as objects (launcher/FigureObjects.jsx). ─────────────────────────────────────────── */
+/* Learners: a student ID card. A lanyard clip stands above it, through a slot in the card. The
+   clip overhangs the top edge, so the card stays level with the other four. */
+.ff-obj-clip {
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 16px;
+  height: 13px;
+  transform: translateX(-50%);
+  border-radius: 4px 4px 2px 2px;
+  border: 1.5px solid var(--ff-border-strong);
+  background: var(--ff-sunken);
+  z-index: 1;
+}
+.ff-obj-clip::after { content: ''; position: absolute; left: 3px; right: 3px; bottom: 2px; height: 2px; border-radius: 2px; background: var(--ff-border-strong); }
+.ff-obj-barcode {
+  width: 26px;
+  height: 12px;
+  opacity: 0.35;
+  background: repeating-linear-gradient(90deg, var(--ff-text-1) 0 1.5px, transparent 1.5px 3px, var(--ff-text-1) 3px 5px, transparent 5px 6.5px, var(--ff-text-1) 6.5px 7px, transparent 7px 9px);
+}
+/* New sign-ups: a ruled registration form with a margin line and a folded corner. */
+.ff-obj-form {
+  background-image:
+    linear-gradient(90deg, transparent 13px, color-mix(in srgb, var(--mix-1) 35%, transparent) 13px 14.5px, transparent 14.5px),
+    repeating-linear-gradient(180deg, transparent 0 13px, var(--ff-divider) 13px 14px);
+  background-position: 0 0, 0 16px;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+.ff-obj-form::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  border-bottom-left-radius: 3px;
+  background: linear-gradient(to bottom left, transparent 50%, color-mix(in srgb, var(--ff-border-strong) 80%, var(--ff-surface)) 50%);
+  box-shadow: -2px 2px 3px rgba(15, 23, 42, 0.12);
+}
+/* Revenue: a banknote. Cut corners, an inner gold frame and a fine engraved pattern. */
+.ff-obj-note {
+  background-image:
+    repeating-radial-gradient(circle at 18% 50%, transparent 0 5px, color-mix(in srgb, var(--mix-1) 4%, transparent) 5px 6px);
+  -webkit-mask:
+    radial-gradient(circle 7px at 0 0, #0000 95%, #000) top left / 51% 51% no-repeat,
+    radial-gradient(circle 7px at 100% 0, #0000 95%, #000) top right / 51% 51% no-repeat,
+    radial-gradient(circle 7px at 0 100%, #0000 95%, #000) bottom left / 51% 51% no-repeat,
+    radial-gradient(circle 7px at 100% 100%, #0000 95%, #000) bottom right / 51% 51% no-repeat;
+  mask:
+    radial-gradient(circle 7px at 0 0, #0000 95%, #000) top left / 51% 51% no-repeat,
+    radial-gradient(circle 7px at 100% 0, #0000 95%, #000) top right / 51% 51% no-repeat,
+    radial-gradient(circle 7px at 0 100%, #0000 95%, #000) bottom left / 51% 51% no-repeat,
+    radial-gradient(circle 7px at 100% 100%, #0000 95%, #000) bottom right / 51% 51% no-repeat;
+}
+.ff-obj-note-frame {
+  position: absolute;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb, var(--mix-2) 45%, transparent);
+  border-radius: 4px;
+  pointer-events: none;
+}
+/* Enrolments: an admission ticket, notched top and bottom where the stub tears off. */
+.ff-obj-ticket {
+  overflow: hidden;
+  -webkit-mask:
+    radial-gradient(circle 6px at calc(100% - 31px) 0, #0000 95%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 6px at calc(100% - 31px) 100%, #0000 95%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle 6px at calc(100% - 31px) 0, #0000 95%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 6px at calc(100% - 31px) 100%, #0000 95%, #000) bottom / 100% 51% no-repeat;
+}
+/* Open reports: a flag on a pole, with a swallowtail edge. The pole stands in the gap to the
+   card's left, so the card keeps the same width as the other four. */
+.ff-obj-flag { clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%); border-radius: 0 4px 4px 0; }
+.ff-obj-pole {
+  position: absolute;
+  left: -7px;
+  top: -6px;
+  bottom: -6px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ff-border-strong);
+}
+.ff-obj-pole::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--mix-2);
+}
+
+/* ── Team cards as objects (launcher/TeamObjects.jsx). ──────────────────────────────────────── */
+.ff-team { transition: border-color 200ms ease; }
+.ff-team:hover { border-color: var(--ff-primary); }
+
+/* Management: a monitor with a gridded screen and a stand. */
+.ff-team-screen {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--ff-border) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ff-border) 45%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: -1px -1px;
+}
+.ff-team-stand { position: absolute; left: 50%; bottom: -14px; width: 34px; height: 9px; transform: translateX(-50%); background: var(--ff-border-strong); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); }
+.ff-team-base { position: absolute; left: 50%; bottom: -19px; width: 92px; height: 5px; transform: translateX(-50%); border-radius: 3px; background: var(--ff-border-strong); }
+
+/* Super admin: a vault door. */
+.ff-team-vault { border-color: var(--ff-border-strong); }
+.ff-team-vault-ring { position: absolute; inset: 7px; border: 1px solid var(--ff-divider); border-radius: 12px; pointer-events: none; }
+.ff-team-rivet { width: 6px; height: 6px; border-radius: 50%; background: var(--ff-border-strong); }
+.ff-team-hinge { position: absolute; left: -7px; width: 7px; height: 24px; border-radius: 3px 0 0 3px; background: var(--ff-border-strong); }
+.ff-team-dial { width: 92px; height: 92px; margin-top: -6px; margin-bottom: -10px; border-radius: 50%; }
+.ff-team-dial::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--ff-border-strong) 0 1.6deg, transparent 1.6deg 12deg);
+  -webkit-mask: radial-gradient(circle, transparent 38px, #000 39px 45px, transparent 46px);
+  mask: radial-gradient(circle, transparent 38px, #000 39px 45px, transparent 46px);
+}
+.ff-team-dial::after { content: ''; position: absolute; left: 50%; top: -1px; width: 0; height: 0; transform: translateX(-50%); border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 6px solid var(--mix-2); }
+
+/* Admin: a clipboard. The board, a metal clip, and the content on a sheet of paper. */
+.ff-team-board { background: var(--ff-sunken); }
+.dark .ff-team-board { background: #0d1a2c; }
+.ff-team-sheet { background: var(--ff-surface); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+.dark .ff-launch .ff-team-sheet { background: #12223a; }
+.ff-team-clip {
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 78px;
+  height: 22px;
+  transform: translateX(-50%);
+  border-radius: 7px 7px 4px 4px;
+  border: 1.5px solid var(--ff-border-strong);
+  background: linear-gradient(180deg, var(--ff-surface), var(--ff-sunken));
+  z-index: 1;
+}
+.ff-team-clip::after { content: ''; position: absolute; left: 50%; top: 4px; width: 22px; height: 5px; transform: translateX(-50%); border-radius: 3px; background: var(--ff-border-strong); }
+
+/* IT: a server rack unit, with rails, vents and status lights. */
+.ff-team-rail {
+  width: 14px;
+  flex-shrink: 0;
+  border-color: var(--ff-divider);
+  background:
+    radial-gradient(circle 2.5px at 50% 14px, var(--ff-border-strong) 95%, transparent) top / 100% 28px repeat-y,
+    var(--ff-sunken);
+}
+.dark .ff-team-rail { background: radial-gradient(circle 2.5px at 50% 14px, var(--ff-border-strong) 95%, transparent) top / 100% 28px repeat-y, #0d1a2c; }
+.ff-team-vents { width: 54px; height: 8px; background: repeating-linear-gradient(90deg, var(--ff-border-strong) 0 2px, transparent 2px 5px); border-radius: 1px; opacity: 0.7; }
+
+/* Marketing: a coupon, with a dashed cut line and a PROMO stamp. */
+.ff-team-cutline { position: absolute; inset: 6px; border: 1.5px dashed var(--ff-border); border-radius: 6px; pointer-events: none; }
+.ff-team-stamp { padding: 2px 6px; border: 1.5px solid color-mix(in srgb, var(--mix-2) 75%, transparent); border-radius: 4px; color: color-mix(in srgb, var(--mix-2) 85%, var(--ff-text-1)); transform: rotate(-8deg); }
+
+/* Home design "Learning curve": the figure cards as a small fanned hand (like design 10). */
+@media (min-width: 1024px) {
+  .ff-fan {
+    width: 232px;
+    margin: 0 -7px;
+    transform: translateY(var(--drop)) rotate(var(--rot));
+    transform-origin: 50% 140%;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ff-fan-deal 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i) * 70ms);
+  }
+  .ff-fan:hover, .ff-fan:focus-within { transform: translateY(-8px) rotate(0deg) scale(1.03); z-index: 20 !important; }
+  @keyframes ff-fan-deal { from { opacity: 0; translate: 0 40px; } to { opacity: 1; translate: 0 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .ff-fan { animation: none !important; transition: none !important; } }
+
+/* ── The sidebar (DepartmentSidebar.jsx): one full-height page panel. ─────────────────────────── */
+.ff-pages { background: var(--ff-surface); }
+.dark .ff-pages { background: #0c1726; }
+.ff-page-on { background: var(--ff-primary-soft); }
+.ff-page-on::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--mix-1) 0 60%, var(--mix-2) 100%);
+}
+.ff-side-scroll { scrollbar-width: none; }
+.ff-side-scroll::-webkit-scrollbar { display: none; }
+
+/* ── Glass: the console's look inside a team (ConsoleLayout adds .ff-glass when a sidebar shows).
+   A colour wash of the three brand colours behind frosted cards, with the sidebar and the top bar
+   floating as rounded panels. The home screen keeps its own backdrops. ───────────────────────── */
+.ff-glass > canvas { display: none; }
+.ff-glass .ff-backdrop {
+  background:
+    radial-gradient(900px 620px at 8% -8%, color-mix(in srgb, var(--mix-1) 30%, transparent), transparent 62%),
+    radial-gradient(760px 560px at 96% 4%, color-mix(in srgb, var(--mix-2) 22%, transparent), transparent 60%),
+    radial-gradient(980px 720px at 62% 112%, color-mix(in srgb, var(--mix-3) 18%, transparent), transparent 62%),
+    var(--ff-canvas);
+}
+.ff-glass aside.sticky { padding: 12px 0 12px 12px; }
+.ff-glass aside.sticky .ff-pages,
+.ff-glass main .ff-card,
+.ff-glass header.sticky > div {
+  background: color-mix(in srgb, var(--ff-surface) 62%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
+  border: 1px solid color-mix(in srgb, var(--ff-border) 70%, transparent);
+  box-shadow: 0 12px 40px -18px rgba(0, 40, 90, 0.28);
+}
+/* A lit top edge, as on CLT Connect's panels: the light catches the rim of the glass. */
+:root:not(.dark) .ff-glass main .ff-card,
+:root:not(.dark) .ff-glass header.sticky > div {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 12px 40px -18px rgba(0, 40, 90, 0.28);
+}
+/* Dark: a blue shadow vanishes on the near-black page, so the glass is denser, catches a faint sheen
+   from above, has a lit rim and drops a deep black shadow (CLT Connect's dark panels). */
+.dark .ff-glass aside.sticky .ff-pages,
+.dark .ff-glass main .ff-card,
+.dark .ff-glass header.sticky > div {
+  background-color: color-mix(in srgb, var(--ff-surface) 80%, transparent);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--ff-text-1) 4.5%, transparent), transparent 60%);
+  border-color: color-mix(in srgb, var(--ff-text-1) 9%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ff-text-1) 8%, transparent), 0 18px 44px -24px rgb(0 0 0 / 0.75);
+}
+/* A card inside a card is already on frosted glass: no second blur (it is costly and muddy). */
+.ff-glass main .ff-card .ff-card,
+:root:not(.dark) .ff-glass main .ff-card .ff-card,
+.dark .ff-glass main .ff-card .ff-card { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; background-image: none; }
+.ff-glass aside.sticky .ff-pages { border-radius: 22px; overflow: hidden; }
+/* The phone drawer stays near-solid so its pages read over whatever is behind. */
+.ff-glass .ff-pages { background: color-mix(in srgb, var(--ff-surface) 94%, transparent); }
+.ff-glass main .ff-card.rounded-2xl { border-radius: 24px; }
+.ff-glass header.sticky { background: transparent !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding-top: 12px; }
+.ff-glass header.sticky > div { height: 56px; border-radius: 999px; padding: 0 10px 0 20px; }
+/* A page that draws its own header drops the title curve. */
+.ff-console main h1.ff-h1-plain { padding-bottom: 0; }
+.ff-console main h1.ff-h1-plain::after { content: none; }
+
+/* ── Control sizes as on CLT Connect: nothing you click is under 32 px (its buttons are h-8 and up),
+   and one-line fields and selects are 36 px (h-9), whatever padding a page gave them. A field that
+   sets its own height (an h-* class) keeps it. ──────────────────────────────────────────────────── */
+.ff-console main [role='group'] > button { min-height: 32px; }
+.ff-console main button[class*='border-[var(--ff-border']:not([role='switch']) { min-height: 32px; min-width: 32px; }
+.ff-console main :is(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']), select):not([class*=' h-']):not([class^='h-']) {
+  height: 36px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* A state shown inside a table (StatePanel's TableState): no row hover, no rule, no left bar. */
+.ff-console main table tbody tr.ff-state-row:hover { background: transparent; }
+.ff-console main table tbody tr.ff-state-row:hover > :first-child { box-shadow: none; }
+.ff-console main table tbody tr.ff-state-row > td { border-top-color: transparent; }

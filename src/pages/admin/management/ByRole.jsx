@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { GraduationCap, ShieldCheck, UserPlus, Users, Archive } from 'lucide-react';
@@ -6,7 +6,8 @@ import { api } from '@/api/axios';
 import { useCachedState } from '@/lib/pageCache';
 import { parseServerDate } from '@/lib/format';
 import { Rise, stagger } from '@/components/console/motion';
-import { PageHeader, C, Empty, Kpi, Panel, PillToggle, ShareList, num } from '../analytics/kit';
+import { PageHeader, C, Kpi, Panel, PillToggle, ShareList, num } from '../analytics/kit';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
 import { Donut, RankBars } from '../analytics/charts';
 
 /**
@@ -38,27 +39,39 @@ export default function ByRole() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'staff';
   const [data, setData] = useCachedState('by-role:data', null);
+  // A failed load: with figures on screen they stay (a stale note says so); with none, an error state.
+  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    api.get('/management/by-role').then((res) => { if (alive) setData(res); }).catch(() => { if (alive) setData((d) => d || { error: true }); });
+    setLoading(true);
+    api.get('/management/by-role')
+      .then((res) => { if (alive) { setData(res); setError(false); } })
+      .catch(() => { if (alive) setError(true); })
+      .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [setData]);
+  }, [setData, tries]);
+
+  const retry = () => setTries((t) => t + 1);
 
   const staff = data?.staff;
   const learners = data?.learners;
   const mentors = data?.mentors || [];
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-3 pb-6 pt-1">
+    <div className="w-full space-y-3 pb-6 pt-1">
       <PageHeader title="By role" icon={Users} description={<>FunFin&apos;s people by what they do.</>}>
         <PillToggle label="Role" options={TABS} value={tab} onChange={(k) => setParams({ tab: k }, { replace: true })} />
       </PageHeader>
 
-      {!data ? (
+      {error && data && <StaleNote onRetry={retry} what="the last figures" />}
+
+      {!data && error ? (
+        <ErrorState card what="people by role" onRetry={retry} retrying={loading} tries={tries} />
+      ) : !data ? (
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="ff-card h-[150px] animate-pulse rounded-2xl" />)}</div>
-      ) : data.error ? (
-        <Panel title="By role"><Empty>Couldn&apos;t load. Refresh to try again.</Empty></Panel>
       ) : (
         <motion.div key={tab} variants={stagger} initial="hidden" animate="show" className="space-y-3">
           {tab === 'staff' && (
@@ -98,7 +111,9 @@ export default function ByRole() {
                         </tbody>
                       </table>
                     </div>
-                  ) : <Empty>No staff accounts.</Empty>}
+                  ) : (
+                    <StatePanel compact art="people" title="No staff accounts yet" text="Add staff under Staff and roles." action={{ label: 'Manage staff', to: '/admin/admins' }} />
+                  )}
                 </Panel>
               </Rise>
             </>
@@ -115,7 +130,9 @@ export default function ByRole() {
                 <Panel title="Mentors by enrolments" sub="Learners in the courses each mentor created">
                   {mentors.length ? (
                     <RankBars rows={mentors.slice(0, 10).map((m) => ({ id: m.id, name: m.name, value: m.enrolments, extra: `${m.published}/${m.courses} courses live` }))} />
-                  ) : <Empty>No mentor accounts yet.</Empty>}
+                  ) : (
+                    <StatePanel compact art="people" title="No mentors yet" text="Mentors show here with their enrolments once they're added." action={{ label: 'Add a mentor', to: '/admin/mentors' }} />
+                  )}
                 </Panel>
               </Rise>
             </>

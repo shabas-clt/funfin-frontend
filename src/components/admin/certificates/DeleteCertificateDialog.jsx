@@ -3,7 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 export default function DeleteCertificateDialog({ certificate, onConfirm, onCancel, deleting }) {
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="ff-card rounded-2xl max-w-md w-full p-6-xl">
+      <div className="ff-card rounded-2xl max-w-md w-full p-6">
         <div className="flex items-center gap-3 mb-4">
           <div className="flex-shrink-0 w-12 h-12 rounded-full bg-[var(--ff-loss-soft)] flex items-center justify-center">
             <AlertTriangle className="w-6 h-6 text-[var(--ff-loss)]" />

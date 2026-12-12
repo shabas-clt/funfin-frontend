@@ -8,6 +8,7 @@ import ImageUploader from '@/components/shared/ImageUploader';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { deleteObject } from '@/api/media';
+import { ErrorState, StaleNote, StatePanel } from '@/components/console/StatePanel';
 
 // Modules are syllabuses. Each module contains ordered topics (videos).
 //
@@ -46,8 +47,8 @@ function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
     const overview = (draftOverview || '').trim();
     if (title.length < 2) return toast.error('Title must be at least 2 characters');
     if (overview.length < 10) return toast.error('Overview must be at least 10 characters');
-    await onUpdate(topic.id, { title, overview });
-    setEditing(false);
+    // Close only when it saved, so a failed save keeps what was typed open for another try.
+    if (await onUpdate(topic.id, { title, overview })) setEditing(false);
   };
 
   const onVideoChange = async ({ url, durationSec }) => {
@@ -64,7 +65,7 @@ function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
             type="button"
             disabled={index === 0 || busy}
             onClick={() => onMove(topic, 'up')}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed"
+            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed"
             aria-label="Move up"
           >
             <ChevronUp className="w-4 h-4" />
@@ -73,7 +74,7 @@ function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
             type="button"
             disabled={index === total - 1 || busy}
             onClick={() => onMove(topic, 'down')}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed"
+            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] disabled:cursor-not-allowed"
             aria-label="Move down"
           >
             <ChevronDown className="w-4 h-4" />
@@ -96,7 +97,7 @@ function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
                 className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
               />
               <div className="flex items-center gap-2">
-                <Button size="sm" type="button" onClick={onSaveMeta} className="h-8">
+                <Button size="sm" type="button" onClick={onSaveMeta} disabled={busy} className="h-8">
                   <Check className="w-3.5 h-3.5 mr-1" /> Save
                 </Button>
                 <Button
@@ -124,7 +125,7 @@ function TopicCard({ topic, index, total, onMove, onUpdate, onDelete, busy }) {
               </p>
               {topic.durationSec ? (
                 <p className="text-[11px] text-[var(--ff-text-3)] mt-1">
-                  Duration: {Math.floor(topic.durationSec / 60)}m {topic.durationSec % 60}s
+                  Duration: {Math.floor(topic.durationSec / 60)}m {Math.round(topic.durationSec % 60)}s
                 </p>
               ) : null}
               <StreamStatus status={topic.hlsStatus} />
@@ -232,14 +233,14 @@ function NewTopicForm({ syllabusId, courseId, nextOrder, onCreated }) {
       <div className="flex justify-end">
         <Button type="submit" disabled={saving} className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white">
           {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Plus className="w-3.5 h-3.5 mr-1" />}
-          Add Video
+          Add video
         </Button>
       </div>
     </form>
   );
 }
 
-function ModuleCard({ module: mod, allTopics, courseId, onChanged, onDelete }) {
+function ModuleCard({ module: mod, allTopics, courseId, onChanged, onDelete, deleting }) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState(mod.title);
   const [draftLabel, setDraftLabel] = useState(mod.moduleLabel);
@@ -285,8 +286,10 @@ function ModuleCard({ module: mod, allTopics, courseId, onChanged, onDelete }) {
     try {
       await api.patch(`/topics/${topicId}`, patch);
       onChanged();
+      return true;
     } catch (err) {
       toast.error(typeof err === 'string' ? err : 'Failed to save video');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -355,8 +358,8 @@ function ModuleCard({ module: mod, allTopics, courseId, onChanged, onDelete }) {
             <>
               <p className="text-xs uppercase font-semibold text-[var(--ff-link)] tracking-wide">{mod.moduleLabel}</p>
               <div className="flex items-center gap-2 mt-0.5">
-                <h3 className="text-lg font-semibold text-[var(--ff-text-1)]">{mod.title}</h3>
-                <button type="button" onClick={() => setEditingTitle(true)} className="text-[var(--ff-text-3)] hover:text-[var(--ff-link)]" aria-label="Edit module">
+                <h3 className="text-[16px] font-semibold text-[var(--ff-text-1)]">{mod.title}</h3>
+                <button type="button" onClick={() => setEditingTitle(true)} className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ff-text-3)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-link)]" aria-label="Edit module">
                   <Edit2 className="w-4 h-4" />
                 </button>
               </div>
@@ -364,7 +367,7 @@ function ModuleCard({ module: mod, allTopics, courseId, onChanged, onDelete }) {
             </>
           )}
         </div>
-        <button type="button" onClick={onDelete} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center" aria-label="Delete module">
+        <button type="button" onClick={onDelete} disabled={deleting || busy} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center disabled:opacity-60" aria-label="Delete module">
           <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
         </button>
       </div>
@@ -401,6 +404,12 @@ export default function SyllabusEditor({ courseId }) {
   const [modules, setModules] = useState([]);
   const [topics, setTopics] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Loaded at least once: later reloads keep the modules on screen, so open edits and new-video
+  // drafts are not lost while the list refreshes.
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
+  const [deletingId, setDeletingId] = useState(null);
   const [newLabel, setNewLabel] = useState('');
   const [newTitle, setNewTitle] = useState('');
   const [creating, setCreating] = useState(false);
@@ -408,18 +417,24 @@ export default function SyllabusEditor({ courseId }) {
   const load = useCallback(async () => {
     try {
       setIsLoading(true);
+      setLoadError(false);
       const [syl, top] = await Promise.all([
         api.get('/syllabuses', { params: { courseId, limit: 200 } }),
         api.get('/topics', { params: { courseId, limit: 500 } }),
       ]);
       setModules(syl.syllabuses || []);
       setTopics(top.topics || []);
-    } catch (err) {
-      toast.error(typeof err === 'string' ? err : 'Failed to load modules');
+      setLoaded(true);
+    } catch {
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
   }, [courseId]);
+  const retry = () => {
+    setTries((t) => t + 1);
+    load();
+  };
 
   useEffect(() => {
     if (courseId) load();
@@ -456,25 +471,42 @@ export default function SyllabusEditor({ courseId }) {
       confirmButtonColor: 'var(--ff-loss-fill)',
     });
     if (!confirm.isConfirmed) return;
+    setDeletingId(mod.id);
     try {
       await api.delete(`/syllabuses/${mod.id}`);
       toast.success('Module deleted');
       load();
     } catch (err) {
       toast.error(typeof err === 'string' ? err : 'Failed to delete module');
+    } finally {
+      setDeletingId(null);
     }
   };
 
-  if (isLoading) {
+  // First load: the shape of the add-module form and two module cards.
+  if (!loaded && isLoading) {
     return (
-      <div className="p-6 flex items-center gap-2 text-[var(--ff-text-3)] text-sm">
-        <Loader2 className="w-4 h-4 animate-spin" /> Loading modules...
+      <div className="space-y-3" aria-busy="true" aria-label="Loading modules">
+        <div className="h-[92px] animate-pulse rounded-2xl bg-[var(--ff-sunken)]" />
+        {[0, 1].map((i) => (
+          <div key={i} className="ff-card space-y-3 rounded-2xl p-4">
+            <div className="h-3 w-20 animate-pulse rounded bg-[var(--ff-sunken)]" />
+            <div className="h-5 w-48 animate-pulse rounded bg-[var(--ff-sunken)]" />
+            <div className="h-16 w-full animate-pulse rounded-xl bg-[var(--ff-sunken)]" />
+          </div>
+        ))}
       </div>
     );
   }
 
+  // Couldn't load and nothing to show: adding a module now could duplicate one that exists.
+  if (!loaded && loadError) {
+    return <ErrorState what="the modules" onRetry={retry} retrying={isLoading} tries={tries} />;
+  }
+
   return (
     <div className="space-y-3">
+      {loadError && <StaleNote onRetry={retry} what="the last modules" />}
       <form onSubmit={handleCreateModule} className="rounded-2xl border border-dashed border-[var(--ff-border-strong)] p-4 bg-[var(--ff-sunken)]">
         <p className="text-xs uppercase tracking-wide font-semibold text-[var(--ff-text-2)] mb-3">Add new module</p>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -488,7 +520,7 @@ export default function SyllabusEditor({ courseId }) {
       </form>
 
       {modules.length === 0 ? (
-        <p className="text-center text-sm text-[var(--ff-text-3)] py-6">No modules yet. Add your first module above.</p>
+        <StatePanel compact art="videos" title="No modules yet" text="Add the first module above, then add its videos." />
       ) : (
         <div className="space-y-4">
           {modules.map((mod) => (
@@ -499,6 +531,7 @@ export default function SyllabusEditor({ courseId }) {
               courseId={courseId}
               onChanged={load}
               onDelete={() => handleDeleteModule(mod)}
+              deleting={deletingId === mod.id}
             />
           ))}
         </div>

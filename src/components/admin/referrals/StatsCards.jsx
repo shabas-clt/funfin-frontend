@@ -1,39 +1,46 @@
 import { Users, CheckCircle, Clock, Coins, TrendingUp } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { formatNumber } from '@/lib/format';
+
+// Average with two decimals, or "—" when the server sent nothing usable.
+function average(value) {
+  const n = Number(value ?? 0);
+  return Number.isFinite(n) ? n.toFixed(2) : '—';
+}
 
 export default function StatsCards({ analytics }) {
   const stats = [
     {
-      title: 'Total Referrals',
-      value: analytics.totalReferrals || 0,
+      title: 'Total referrals',
+      value: formatNumber(analytics.totalReferrals || 0),
       icon: Users,
       bg: 'bg-[var(--ff-primary-soft)]',
       color: 'text-[var(--ff-link)]'
     },
     {
-      title: 'Successful Referrals',
-      value: analytics.successfulReferrals || 0,
+      title: 'Successful referrals',
+      value: formatNumber(analytics.successfulReferrals || 0),
       icon: CheckCircle,
       bg: 'bg-[var(--ff-profit-soft)]',
       color: 'text-[var(--ff-profit)]'
     },
     {
-      title: 'Pending Referrals',
-      value: analytics.pendingReferrals || 0,
+      title: 'Pending referrals',
+      value: formatNumber(analytics.pendingReferrals || 0),
       icon: Clock,
       bg: 'bg-[var(--ff-warning-soft)]',
       color: 'text-[var(--ff-star)]'
     },
     {
-      title: 'Total Coins Awarded',
-      value: analytics.totalCoinsAwarded || 0,
+      title: 'Total coins awarded',
+      value: formatNumber(analytics.totalCoinsAwarded || 0),
       icon: Coins,
       bg: 'bg-[var(--ff-primary-soft)]',
       color: 'text-[var(--ff-link)]'
     },
     {
-      title: 'Avg Referrals per User',
-      value: (analytics.averageReferralsPerUser || 0).toFixed(2),
+      title: 'Avg referrals per user',
+      value: average(analytics.averageReferralsPerUser),
       icon: TrendingUp,
       bg: 'bg-[var(--ff-primary-soft)]',
       color: 'text-[var(--ff-link)]'

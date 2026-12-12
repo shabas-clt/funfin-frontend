@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { RefreshCw } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Pager } from '@/components/admin/payments/PurchaseTable';
 import { selectClass } from '@/components/admin/payments/badges';
-import { errorText } from '@/api/paymentsApi';
 import { formatServerDateTime } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import ReportDetailModal from '@/components/admin/moderation/ReportDetailModal';
+import PageIcon from '@/components/console/PageIcon';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 import {
   moderationApi,
   REASON_LABELS,
@@ -48,10 +48,15 @@ export default function ModerationQueue() {
   const [total, setTotal] = useCachedState('moderation:total', 0);
   const [skip, setSkip] = useCachedState('moderation:skip', 0);
   const [loading, setLoading] = useState(true);
+  // Set when the last list or summary load failed; cleared once one succeeds.
+  // While a retry runs the error panel stays up with its own "Trying again" state.
+  const [loadError, setLoadError] = useState(false);
+  const [summaryError, setSummaryError] = useState(false);
   // Skeleton only when there is nothing to show yet; a refresh keeps the
   // current rows on screen (dimmed).
-  const showSkeleton = loading && !hasCached('moderation:rows');
-  const isRefreshing = loading && !showSkeleton;
+  const showSkeleton = loading && !loadError && !hasCached('moderation:rows');
+  // Not while the error panel is up: it shows its own retry progress.
+  const isRefreshing = loading && !showSkeleton && !(loadError && rows.length === 0);
   const { begin: beginRequest, isLatest: isLatestRequest } = useLatestRequest();
   const restorePage = usePageRestore();
   const [selected, setSelected] = useState(null);
@@ -59,8 +64,9 @@ export default function ModerationQueue() {
   const loadSummary = useCallback(async () => {
     try {
       setSummary(await moderationApi.summary());
-    } catch (err) {
-      toast.error(errorText(err, 'Failed to load the queue summary'));
+      setSummaryError(false);
+    } catch {
+      setSummaryError(true);
     }
   }, [setSummary]);
 
@@ -80,9 +86,10 @@ export default function ModerationQueue() {
         setRows(res.reports || []);
         setTotal(res.total || 0);
         setSkip(nextSkip);
-      } catch (err) {
+        setLoadError(false);
+      } catch {
         if (!isLatestRequest(id)) return;
-        toast.error(errorText(err, 'Failed to load reports'));
+        setLoadError(true);
       } finally {
         if (isLatestRequest(id)) setLoading(false);
       }
@@ -108,11 +115,21 @@ export default function ModerationQueue() {
 
   const breaching = summary?.breachingSlaCount || 0;
 
+  // "Open" with no type or reason is the default view of the queue.
+  const anyFilter = status !== 'open' || Boolean(targetType || reason);
+  // Only the status is narrowed, to one that still means "waiting".
+  const waitingStatusOnly = ['pending', 'reviewing'].includes(status) && !targetType && !reason;
+  const clearFilters = () => {
+    setStatus('open');
+    setTargetType('');
+    setReason('');
+  };
+
   return (
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Moderation</h1>
+          <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />Moderation</h1>
           <p className="text-sm text-[var(--ff-text-2)] mt-1">
             Reports on reels, comments and memes from the app. Review each within {SLA_HOURS} hours: dismiss it,
             remove the content, or remove it and suspend the author.
@@ -121,13 +138,23 @@ export default function ModerationQueue() {
         <button
           type="button"
           onClick={refresh}
-          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-[var(--ff-text-2)] border border-[var(--ff-border)] hover:bg-[var(--ff-hover)] self-start"
+          disabled={loading}
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-[var(--ff-text-2)] border border-[var(--ff-border)] hover:bg-[var(--ff-hover)] self-start disabled:opacity-60"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
         </button>
       </div>
 
+      {summaryError && summary && <StaleNote onRetry={loadSummary} what="the last summary" />}
+      {summaryError && !summary && (
+        <p role="status" className="text-[12px] text-[var(--ff-text-2)]">
+          Couldn’t load the queue summary.{' '}
+          <button type="button" onClick={loadSummary} className="font-semibold text-[var(--ff-link)] hover:underline">
+            Try again
+          </button>
+        </p>
+      )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Stat label="Pending" value={summary ? summary.pending : '—'} tone={summary?.pending ? 'amber' : 'slate'} />
         <Stat label={`Over ${SLA_HOURS} h`} value={summary ? breaching : '—'} tone={breaching ? 'rose' : 'slate'} />
@@ -160,6 +187,7 @@ export default function ModerationQueue() {
               ))}
             </select>
           </div>
+          {loadError && rows.length > 0 && <StaleNote onRetry={() => load(skip)} />}
 
           <div className="overflow-x-auto -mx-4">
             <table className="min-w-full text-sm">
@@ -174,20 +202,45 @@ export default function ModerationQueue() {
                 </tr>
               </thead>
               <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-                {showSkeleton && (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
-                      <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                      Loading…
-                    </td>
-                  </tr>
-                )}
+                {showSkeleton &&
+                  [0, 1, 2, 3, 4].map((i) => (
+                    <tr key={i} aria-hidden="true">
+                      {['w-12', 'w-14', 'w-24', 'w-28', 'w-24', 'w-16'].map((w, j) => (
+                        <td key={j} className={`px-4 py-3 ${j === 4 ? 'hidden lg:table-cell' : ''}`}>
+                          <div className={`h-3.5 ${w} animate-pulse rounded bg-[var(--ff-sunken)]`} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
                 {!showSkeleton && rows.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-[var(--ff-text-2)]">
-                      {status === 'open' ? 'No open reports. The queue is clear.' : 'Nothing here.'}
-                    </td>
-                  </tr>
+                  <TableState colSpan={6}>
+                    {loadError ? (
+                      <ErrorState what="the reports" onRetry={() => load(skip)} retrying={loading} />
+                    ) : skip > 0 ? (
+                      <StatePanel
+                        art="results"
+                        title="Nothing on this page"
+                        text="This page is past the end of the list. Go back to the first page."
+                        action={{ label: 'Go to first page', onClick: () => load(0), disabled: loading }}
+                      />
+                    ) : !anyFilter ? (
+                      <StatePanel art="clear" title="All clear" text="No report is waiting for review." />
+                    ) : waitingStatusOnly ? (
+                      <StatePanel
+                        art="clear"
+                        title="All clear"
+                        text={status === 'pending' ? 'No report is pending right now.' : 'No report is in review right now.'}
+                        secondary={{ label: 'Show all open reports', onClick: clearFilters }}
+                      />
+                    ) : (
+                      <StatePanel
+                        art="results"
+                        title="No report matches"
+                        text="Nothing in this filter. Try another one."
+                        secondary={{ label: 'Clear filters', onClick: clearFilters }}
+                      />
+                    )}
+                  </TableState>
                 )}
                 {!showSkeleton &&
                   rows.map((row) => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { FileText, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/ui/modal';
+import { ErrorState } from '@/components/console/StatePanel';
 import { certificatesApi } from '@/api/certificatesApi';
 
 const MAX = 60;
@@ -72,6 +73,9 @@ export default function CertificateSignaturesModal({ isOpen, onClose }) {
   const [saving, setSaving] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [dirty, setDirty] = useState(false);
+  // A failed load hides the form: saving a blank form would replace the saved signatures.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -82,12 +86,13 @@ export default function CertificateSignaturesModal({ isOpen, onClose }) {
       .getSignatories()
       .then((res) => {
         if (cancelled) return;
+        setLoadError(false);
         // A director with no saved name was never printed, so start it unticked.
         setValues({ ...EMPTY, ...res.saved, showDirector: Boolean(res.saved?.showDirector ?? true) && Boolean(res.saved?.directorName) });
         setEffective({ ...EMPTY, ...res.effective });
       })
-      .catch((err) => {
-        if (!cancelled) toast.error(errorText(err, 'Failed to load signatures'));
+      .catch(() => {
+        if (!cancelled) setLoadError(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -95,7 +100,7 @@ export default function CertificateSignaturesModal({ isOpen, onClose }) {
     return () => {
       cancelled = true;
     };
-  }, [isOpen]);
+  }, [isOpen, tries]);
 
   const set = (key) => (value) => {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -146,6 +151,21 @@ export default function CertificateSignaturesModal({ isOpen, onClose }) {
         their existing PDF until they are regenerated.
       </p>
 
+      {loadError ? (
+        <>
+          <ErrorState compact what="the signatures" onRetry={() => setTries((t) => t + 1)} retrying={loading} tries={tries} />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-10 px-4 rounded-lg text-sm font-medium text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]"
+            >
+              Close
+            </button>
+          </div>
+        </>
+      ) : (
+      <>
       <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-6">
         <div className="space-y-3">
           <SignatureToggle label="Course mentor" checked={values.showInstructor} onChange={set('showInstructor')} disabled={busy} />
@@ -193,6 +213,8 @@ export default function CertificateSignaturesModal({ isOpen, onClose }) {
           </button>
         </div>
       </div>
+      </>
+      )}
     </Modal>
   );
 }

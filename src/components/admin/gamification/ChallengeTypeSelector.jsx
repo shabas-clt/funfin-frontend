@@ -1,14 +1,14 @@
 export default function ChallengeTypeSelector({ value, onChange, disabled = false }) {
   const challengeTypes = [
-    { value: 'daily', label: 'Daily Challenge', description: 'Challenge for a specific date' },
-    { value: 'weekly', label: 'Weekly Challenge', description: 'Challenge for a specific week' },
-    { value: 'special', label: 'Special Challenge', description: 'Challenge with custom date range' }
+    { value: 'daily', label: 'Daily challenge', description: 'Challenge for a specific date' },
+    { value: 'weekly', label: 'Weekly challenge', description: 'Challenge for a specific week' },
+    { value: 'special', label: 'Special challenge', description: 'Challenge with custom date range' }
   ];
 
   return (
     <div className="space-y-3">
       <label className="block text-xs font-medium text-[var(--ff-text-2)]">
-        Challenge Type
+        Challenge type
       </label>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {challengeTypes.map((type) => (

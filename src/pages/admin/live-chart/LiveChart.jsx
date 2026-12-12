@@ -4,6 +4,7 @@ import { CandlestickSeries, AreaSeries, ColorType, createChart } from 'lightweig
 import { Activity, Wifi, WifiOff } from 'lucide-react';
 import PageIcon from '@/components/console/PageIcon';
 import { roleColors, withAlpha } from '@/lib/roleColors';
+import { ErrorState, StaleNote, StatePanel } from '@/components/console/StatePanel';
 
 const ASSETS = [
   { value: 'bitcoin', label: 'BTC/USD' },
@@ -176,6 +177,10 @@ const LiveChart = () => {
   const [latestPrice, setLatestPrice] = useState(null);
   const [wsStatus, setWsStatus] = useState('idle');
   const [error, setError] = useState('');
+  // Candle history: loading, and whether the last read failed (kept apart from feed messages).
+  const [loadingCandles, setLoadingCandles] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
+  const [tries, setTries] = useState(0);
   const wsRef = useRef(null);
   const chartContainerRef = useRef(null);
   const chartRef = useRef(null);
@@ -196,13 +201,12 @@ const LiveChart = () => {
 
   const loadCandles = useCallback(async () => {
     setError('');
-    
-    // Check if live engine URL is configured
-    if (!liveEngineUrl) {
-      setError('Live Engine URL is not configured. Please set VITE_LIVE_ENGINE_URL environment variable.');
-      return;
-    }
-    
+    setHistoryError(false);
+
+    // Without the live engine URL there is nothing to load; the chart says so.
+    if (!liveEngineUrl) return;
+
+    setLoadingCandles(true);
     try {
       const response = await fetch(
         `${liveEngineUrl}/api/candles?asset=${asset}&interval=${selectedView.apiTimeframe}&limit=${selectedView.limit}`
@@ -229,8 +233,10 @@ const LiveChart = () => {
         setCandles([]);
       }
     } catch (err) {
-      console.error('❌ Error loading candles:', err);
-      setError(err?.message || 'Unable to fetch candle history');
+      console.error('Error loading candles:', err);
+      setHistoryError(true);
+    } finally {
+      setLoadingCandles(false);
     }
   }, [liveEngineUrl, asset, selectedView]);
 
@@ -344,7 +350,9 @@ const LiveChart = () => {
       disconnectWebSocket();
       return;
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // A new asset or view starts empty, so the last one's candles never stand in for it.
+    setCandles([]);
+    setLatestPrice(null);
     loadCandles();
     connectWebSocket();
 
@@ -352,7 +360,20 @@ const LiveChart = () => {
   }, [asset, viewId, loadCandles, connectWebSocket, disconnectWebSocket]);
 
   const authMissing = !Cookies.get(AUTH_COOKIE_KEY);
-  const displayError = authMissing ? 'Admin auth token not found. Please log in again.' : error;
+  const displayError = authMissing ? '' : error;
+  const retry = () => {
+    setTries((t) => t + 1);
+    loadCandles();
+    connectWebSocket();
+  };
+  // What covers the chart while it has no candles, in order: not set up, signed out, loading,
+  // couldn't load, nothing yet.
+  const chartState = candles.length ? null
+    : !liveEngineUrl ? <StatePanel art="offline" title="Live engine not set up" text="Set VITE_LIVE_ENGINE_URL for this console, then rebuild it." />
+    : authMissing ? <StatePanel art="offline" title="Sign in again to see prices" text="Your session has ended. Sign in again, then reopen this page." action={{ label: 'Sign in', to: '/auth/login' }} />
+    : loadingCandles ? 'loading'
+    : historyError ? <ErrorState art="offline" what="the price history" text="The market data feed isn’t answering. Nothing was changed. Try again in a moment." onRetry={retry} retrying={loadingCandles} tries={tries} />
+    : <StatePanel art="data" title="No prices yet" text="Prices show here as the feed sends them. Try another view or asset." />;
 
   useEffect(() => {
     if (!chartContainerRef.current) return undefined;
@@ -521,8 +542,8 @@ const LiveChart = () => {
       <div className="rounded-2xl ff-card p-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
-              Live Market Chart
+            <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />
+              Live market chart
             </h1>
             <p className="text-sm text-[var(--ff-text-2)]">
               Tiingo live feed routed through FastAPI websocket.
@@ -537,7 +558,7 @@ const LiveChart = () => {
             <span className="capitalize text-[var(--ff-text-2)]">{wsStatus}</span>
             <Activity className="ml-2 h-4 w-4 text-[var(--ff-link)]" />
             <span className="font-medium text-[var(--ff-text-1)]">
-              {latestPrice ? latestPrice.toFixed(2) : '-'}
+              {Number.isFinite(latestPrice) ? latestPrice.toFixed(2) : '—'}
             </span>
           </div>
         </div>
@@ -574,11 +595,23 @@ const LiveChart = () => {
             ))}
         </div>
         {displayError ? <p className="mt-3 text-sm text-[var(--ff-loss)]">{displayError}</p> : null}
+        {historyError && candles.length > 0 && <StaleNote className="mt-3" onRetry={retry} what="the prices received so far" />}
       </div>
 
       <div className="rounded-2xl ff-card p-3">
-        <div className="h-[320px] sm:h-[420px]">
+        <div className="relative h-[320px] sm:h-[420px]">
           <div ref={chartContainerRef} className="h-full w-full" />
+          {chartState && (
+            <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-[var(--ff-surface)]">
+              {chartState === 'loading' ? (
+                <div className="flex h-full w-full items-end gap-1.5 p-4" aria-busy="true" aria-label="Loading prices">
+                  {Array.from({ length: 24 }, (_, i) => (
+                    <div key={i} className="flex-1 animate-pulse rounded bg-[var(--ff-sunken)]" style={{ height: `${30 + ((i * 37) % 50)}%` }} />
+                  ))}
+                </div>
+              ) : chartState}
+            </div>
+          )}
         </div>
       </div>
     </div>

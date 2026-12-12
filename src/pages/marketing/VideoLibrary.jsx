@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, Clapperboard, Clock, HardDrive, RefreshCw, Radio } from 'lucide-react';
+import { AlertTriangle, Clapperboard, Clock, HardDrive, RefreshCw, Radio, Plus } from 'lucide-react';
 import { api } from '@/api/axios';
 import { useCachedState } from '@/lib/pageCache';
 import { Rise, stagger } from '@/components/console/motion';
@@ -39,14 +39,24 @@ const sinceText = (iso) => {
   return mins < 1 ? 'just now' : `${mins} min ago`;
 };
 
-export default function VideoLibrary({ onOpenCourse }) {
-  const [data, setData] = useCachedState('marketing-dashboard:videos', null);
-  const [error, setError] = useState(false);
+// `force` ('loading' | 'empty' | 'error') pins a state so it can be looked at; `onNew` starts a course.
+const NO_VIDEOS = { totals: { withVideo: 0, lessons: 0, intros: 0, durationSec: 0, averageSec: 0, unknownDuration: 0 }, status: {}, hls: {}, storage: { measured: false }, lengths: [], longest: [], largest: [], courses: [], attention: [], attentionTotal: 0 };
+
+import CoursesErrorArt from '@/pages/admin/courses/catalogue/CoursesErrorArt';
+import { NoVideosArt } from '@/components/console/StateArt';
+
+export default function VideoLibrary({ onOpenCourse, onNew, force = null }) {
+  const [cached, setData] = useCachedState('marketing-dashboard:videos', null);
+  const [fetchError, setError] = useState(false);
+  const data = force === 'empty' ? NO_VIDEOS : force === 'loading' || force === 'error' ? null : cached;
+  const error = force === 'error' || fetchError;
+  const [tries, setTries] = useState(0);
   const [measuring, setMeasuring] = useState(false);
   const [allFixes, setAllFixes] = useState(false);
 
   const load = useCallback(async (refresh = false) => {
     if (refresh) setMeasuring(true);
+    setTries((t) => t + 1);
     setError(false);
     try {
       const res = await api.get('/course-dashboard/videos', { params: refresh ? { refresh: true } : {} });
@@ -85,18 +95,43 @@ export default function VideoLibrary({ onOpenCourse }) {
     return (
       <section className="space-y-3">
         {head}
-        <div className="ff-card flex items-center justify-between gap-3 rounded-2xl p-4 text-[13px] text-[var(--ff-text-2)]">
-          Couldn't load the video library.
-          <button type="button" onClick={() => load(false)} className="font-medium text-[var(--ff-link)] hover:underline">Retry</button>
+        <div role="alert" className="ff-card flex flex-col items-center gap-2 rounded-2xl px-6 py-12 text-center">
+          <CoursesErrorArt key={tries} />
+          <p className="mt-1 text-[16px] font-semibold text-[var(--ff-text-1)]">Couldn&apos;t load the video library</p>
+          <p className="max-w-[44ch] text-[14px] text-[var(--ff-text-2)]">Nothing was changed. Check your connection and try again.</p>
+          <button type="button" onClick={() => load(false)} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--ff-primary)] px-5 py-2.5 text-[14px] font-semibold text-white hover:opacity-90"><RefreshCw className="h-4 w-4" />Try again</button>
         </div>
       </section>
     );
   }
   if (!data) {
+    // Loading: the four figure cards with their names; only the figures wait.
+    return (
+      <section className="space-y-3" aria-busy="true">
+        {head}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {['Lesson videos', 'Total running time', 'Storage used', 'Streaming ready'].map((label, i) => (
+            <div key={label} className="ff-card space-y-3 rounded-2xl p-5">
+              <p className="text-[12px] font-semibold uppercase tracking-wide text-[var(--ff-text-2)]">{label}</p>
+              <span className="block h-9 w-20 animate-pulse rounded-lg bg-[var(--ff-sunken)]" style={{ animationDelay: `${i * 100}ms` }} />
+              <span className="block h-3 w-3/4 animate-pulse rounded-full bg-[var(--ff-sunken)]" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+  if (!(data.totals?.withVideo || data.totals?.intros)) {
+    // Empty: no video uploaded yet.
     return (
       <section className="space-y-3">
         {head}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="ff-card h-[132px] animate-pulse rounded-2xl" />)}</div>
+        <div className="ff-card flex flex-col items-center gap-2 rounded-2xl px-6 py-12 text-center">
+          <NoVideosArt size={1.4} />
+          <p className="mt-2 text-[16px] font-semibold text-[var(--ff-text-1)]">No lesson videos yet</p>
+          <p className="max-w-[52ch] text-[14px] text-[var(--ff-text-2)]">Upload the lessons of a course and each video shows here: its running time, whether it is ready to stream, and the storage it takes.</p>
+          {onNew && <button type="button" onClick={onNew} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--ff-primary)] px-5 py-2.5 text-[14px] font-semibold text-white hover:opacity-90"><Plus className="h-4 w-4" />New course</button>}
+        </div>
       </section>
     );
   }
@@ -124,39 +159,40 @@ export default function VideoLibrary({ onOpenCourse }) {
         </Rise>
         <Rise>
           <Kpi id="v-size" icon={HardDrive} label="Storage used" value={s.measured ? s.totalBytes : null} format={bytes} kind="none" className="h-full"
-            sub={s.measured ? `Measured ${sinceText(s.measuredAt)}` : 'Not measured: storage is not connected here'} />
+            sub={s.measured ? `Measured ${sinceText(s.measuredAt)}` : 'Storage isn’t connected here'} />
         </Rise>
         <Rise>
           <Kpi id="v-hls" icon={Radio} label="Streaming ready" value={withVideo ? (hlsReady / withVideo) * 100 : null} format={(v) => `${Math.round(v)}%`}
-            kind="ring" pct={withVideo ? (hlsReady / withVideo) * 100 : 0} artH={64} color={C.primary} className="h-full"
+            kind="ring" layout="split" ringText={false} pct={withVideo ? (hlsReady / withVideo) * 100 : 0} artH={48} color={C.primary} className="h-full"
             sub={`${num(hlsReady)} of ${num(withVideo)} play adaptively`} />
         </Rise>
       </motion.div>
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
-        <Rise className="xl:col-span-4">
+        <Rise className={s.measured ? 'xl:col-span-4' : 'xl:col-span-6'}>
           <Panel className="h-full" title="Processing" sub="Where each lesson video is in the pipeline">
             <ShareList
               rows={[
                 { name: STATUS_LABEL.ready, value: status.ready || 0, color: C.sapphire },
-                { name: 'In progress', value: inFlight, color: C.teal },
+                { name: 'Processing', value: inFlight, color: C.teal },
                 { name: STATUS_LABEL.skipped, value: status.skipped || 0, color: C.slate },
-                { name: STATUS_LABEL.failed, value: status.failed || 0, color: C.loss },
+                { name: 'Upload failed', value: status.failed || 0, color: C.loss },
               ].filter((r) => r.value)}
               total={t.lessons}
             />
           </Panel>
         </Rise>
-        <Rise className="xl:col-span-4">
+        <Rise className={s.measured ? 'xl:col-span-4' : 'xl:col-span-6'}>
           <Panel className="h-full" title="Lesson lengths" sub="How long lessons run">
             {(data.lengths || []).some((b) => b.count)
               ? <ColumnChart data={data.lengths.map((b) => ({ label: b.band.replace(' min', 'm').replace('Over 1 hour', '1h+').replace('Under ', '<').replace(' to ', '–'), v: b.count }))} color={C.sapphire} height={180} unit="lessons" />
               : <Empty>No lesson has a running time yet. It is captured when a video is uploaded.</Empty>}
           </Panel>
         </Rise>
+        {s.measured && (
         <Rise className="xl:col-span-4">
-          <Panel className="h-full" title="What the storage holds" sub={s.measured ? bytes(s.totalBytes) : 'Not measured here'}>
-            {s.measured ? (
+          <Panel className="h-full" title="What the storage holds" sub={bytes(s.totalBytes)}>
+            {(
               <SegmentBar
                 rows={[
                   { name: 'Served files', value: s.servedBytes || 0, color: C.sapphire },
@@ -165,28 +201,29 @@ export default function VideoLibrary({ onOpenCourse }) {
                 ]}
                 fmt={bytes}
               />
-            ) : <Empty>Sizes are read from storage, which isn't connected on this server.</Empty>}
+            )}
           </Panel>
         </Rise>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <div className={`grid grid-cols-1 gap-3 ${s.measured ? 'xl:grid-cols-2' : ''}`}>
         <Rise>
           <Panel className="h-full" title="Longest lessons" sub="By running time">
             <RankBars rows={(data.longest || []).map((l) => ({ id: l.courseId, name: l.title, value: l.durationSec, extra: l.course }))} fmt={hours} onPick={(r) => r.id && onOpenCourse?.(r.id)} />
           </Panel>
         </Rise>
+        {s.measured && (
         <Rise>
           <Panel className="h-full" title="Largest lessons" sub="Served file, original upload and streaming copy together">
-            {s.measured
-              ? <RankBars rows={(data.largest || []).map((l) => ({ id: l.courseId, name: l.title, value: l.sizeBytes, extra: l.course }))} fmt={bytes} color={C.teal} onPick={(r) => r.id && onOpenCourse?.(r.id)} />
-              : <Empty>Sizes appear once storage is connected.</Empty>}
+            <RankBars rows={(data.largest || []).map((l) => ({ id: l.courseId, name: l.title, value: l.sizeBytes, extra: l.course }))} fmt={bytes} color={C.teal} onPick={(r) => r.id && onOpenCourse?.(r.id)} />
           </Panel>
         </Rise>
+        )}
       </div>
 
       <Rise>
-        <Panel title="Video by course" sub="Lessons, running time, streaming and storage for each course" bodyClass="p-0" minHeight={120}>
+        <Panel title="Video by course" sub={s.measured ? 'Lessons, running time, streaming and storage for each course' : 'Lessons, running time and streaming for each course'} bodyClass="p-0" minHeight={120}>
           {data.courses?.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-[13px]">
@@ -196,7 +233,7 @@ export default function VideoLibrary({ onOpenCourse }) {
                     <th className="px-4 py-2.5 text-right font-medium">Lessons</th>
                     <th className="px-4 py-2.5 text-right font-medium">Running time</th>
                     <th className="px-4 py-2.5 font-medium">Streaming ready</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Storage</th>
+                    {s.measured && <th className="px-4 py-2.5 text-right font-medium">Storage</th>}
                     <th className="px-4 py-2.5 font-medium">State</th>
                   </tr>
                 </thead>
@@ -216,7 +253,7 @@ export default function VideoLibrary({ onOpenCourse }) {
                             <span className="tabular-nums text-[12px] text-[var(--ff-text-2)]">{num(c.hlsReady)}/{num(c.lessons)}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-[var(--ff-text-2)]">{bytes(c.totalBytes)}</td>
+                        {s.measured && <td className="px-4 py-2.5 text-right tabular-nums text-[var(--ff-text-2)]">{bytes(c.totalBytes)}</td>}
                         <td className="px-4 py-2.5">
                           {c.failed ? <span className="rounded-full bg-[var(--ff-loss-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ff-loss)]">{c.failed} failed</span>
                             : c.processing ? <span className="rounded-full bg-[var(--ff-primary-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ff-on-primary-soft)]">{c.processing} processing</span>

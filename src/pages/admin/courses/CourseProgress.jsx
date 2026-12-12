@@ -1,15 +1,19 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, Loader2, Users, Trophy, TrendingUp, BookOpen } from 'lucide-react';
+import { ArrowLeft, Users, Trophy, TrendingUp, BookOpen } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { api } from '@/api/axios';
-import { toast } from 'react-toastify';
 import { formatNumber, formatShortDateTime } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
 import { panelBasePath } from '@/lib/panel';
 import PageIcon from '@/components/console/PageIcon';
+import { ErrorState, StaleNote, StatePanel, TableState } from '@/components/console/StatePanel';
 
 const PAGE_SIZE = 25;
+
+// "42%" or "—": a missing figure never shows as NaN or undefined.
+const pct = (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : `${Math.round(Number(v) * 10) / 10}%`);
+const count = (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : formatNumber(v));
 
 function Metric({ icon: Icon, label, value, accent }) {
   return (
@@ -55,6 +59,9 @@ export default function CourseProgress() {
   const [total, setTotal] = useCachedState(`course-progress:${id}:total`, 0);
   const [skip, setSkip] = useCachedState(`course-progress:${id}:skip`, 0);
   const [loading, setLoading] = useState(true);
+  const [courseError, setCourseError] = useState(false);
+  const [summaryError, setSummaryError] = useState(false);
+  const [usersError, setUsersError] = useState(false);
   const showSkeleton = loading && !hasCached(`course-progress:${id}:users`);
   const isRefreshing = loading && !showSkeleton;
   // Stable functions; a slower response for an older learner page is dropped.
@@ -64,20 +71,24 @@ export default function CourseProgress() {
   const restoredSkip = useRef(skip);
 
   const loadCourse = useCallback(async () => {
+    setCourseError(false);
     try {
       const res = await api.get(`/courses/${id}`);
       setCourse(res.course || res);
     } catch {
-      toast.error('Failed to load course');
+      setCourseError(true);
     }
   }, [id, setCourse]);
 
   const loadSummary = useCallback(async () => {
+    setSummaryError(false);
     try {
       const res = await api.get(`/courses/${id}/progress-summary`);
       setSummary(res);
-    } catch (err) {
-      if (err?.status !== 404) toast.error('Failed to load progress summary');
+    } catch {
+      // The API client rejects with the message only, so a missing summary and a failed read
+      // look alike; the figures show dashes with Try again.
+      setSummaryError(true);
     }
   }, [id, setSummary]);
 
@@ -86,6 +97,7 @@ export default function CourseProgress() {
       const reqId = begin();
       try {
         setLoading(true);
+        setUsersError(false);
         const res = await api.get(`/courses/${id}/progress-users`, {
           params: { skip: nextSkip, limit: PAGE_SIZE },
         });
@@ -95,7 +107,7 @@ export default function CourseProgress() {
         setSkip(nextSkip);
       } catch {
         if (!isLatest(reqId)) return;
-        toast.error('Failed to load learners');
+        setUsersError(true);
       } finally {
         if (isLatest(reqId)) setLoading(false);
       }
@@ -113,6 +125,16 @@ export default function CourseProgress() {
     loadUsers(keepPage ? restoredSkip.current : 0);
   }, [loadCourse, loadSummary, loadUsers, id]);
 
+  // States, in order: loading (skeleton rows), couldn't load with nothing cached, no learners yet.
+  const usersMissing = usersError && !hasCached(`course-progress:${id}:users`);
+  const nothing = usersMissing && courseError && !course;
+  const stale = usersError && !usersMissing;
+  const retryAll = () => {
+    loadCourse();
+    loadSummary();
+    loadUsers(skip);
+  };
+
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3">
@@ -125,7 +147,7 @@ export default function CourseProgress() {
       </div>
 
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
+        <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />
           {course?.title || 'Course progress'}
         </h1>
         {course && (
@@ -136,38 +158,50 @@ export default function CourseProgress() {
         )}
       </div>
 
+      {stale && <StaleNote onRetry={() => loadUsers(skip)} what="the last learners" />}
+
+      {nothing ? (
+        <ErrorState card what="the course progress" onRetry={retryAll} retrying={loading} />
+      ) : (
+      <>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Metric
           icon={Users}
           label="Learners with progress"
-          value={summary ? formatNumber(summary.distinctUsers) : '—'}
+          value={count(summary?.distinctUsers)}
           accent="bg-[var(--ff-primary-soft)] text-[var(--ff-link)]"
         />
         <Metric
           icon={Trophy}
           label="Finished the course"
-          value={summary ? formatNumber(summary.usersFinished) : '—'}
+          value={count(summary?.usersFinished)}
           accent="bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]"
         />
         <Metric
           icon={TrendingUp}
           label="Average progress"
-          value={summary ? `${summary.averageProgressPct}%` : '—'}
+          value={pct(summary?.averageProgressPct)}
           accent="bg-[var(--ff-warning-soft)] text-[var(--ff-on-warning-soft)]"
         />
         <Metric
           icon={BookOpen}
           label="Total topics"
-          value={summary ? formatNumber(summary.totalTopics) : '—'}
+          value={count(summary?.totalTopics)}
           accent="bg-[var(--ff-primary-soft)] text-[var(--ff-link)]"
         />
       </div>
+      {summaryError && !summary && (
+        <p role="status" className="text-[12px] text-[var(--ff-text-2)]">
+          Couldn’t load the summary figures.{' '}
+          <button type="button" onClick={loadSummary} className="font-semibold text-[var(--ff-link)] hover:underline">Try again</button>
+        </p>
+      )}
 
       <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">
-              Learners <span className="text-xs text-[var(--ff-text-2)]">({total})</span>
+              Learners {!usersMissing && <span className="text-xs text-[var(--ff-text-2)]">({count(total)})</span>}
             </h3>
           </div>
 
@@ -183,21 +217,22 @@ export default function CourseProgress() {
                 </tr>
               </thead>
               <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-                {showSkeleton && (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                      <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> Loading…
-                    </td>
+                {showSkeleton && Array.from({ length: 5 }, (_, i) => (
+                  <tr key={i} aria-busy="true">
+                    <td className="px-4 py-2.5"><div className="h-4 w-36 animate-pulse rounded bg-[var(--ff-sunken)]" /><div className="mt-1.5 h-3 w-44 animate-pulse rounded bg-[var(--ff-sunken)]" /></td>
+                    <td className="px-4 py-2.5"><div className="h-4 w-12 animate-pulse rounded bg-[var(--ff-sunken)]" /></td>
+                    <td className="px-4 py-2.5"><div className="h-2 w-full animate-pulse rounded-full bg-[var(--ff-sunken)]" /></td>
+                    <td className="px-4 py-2.5"><div className="h-4 w-10 animate-pulse rounded bg-[var(--ff-sunken)]" /></td>
+                    <td className="px-4 py-2.5"><div className="h-3 w-24 animate-pulse rounded bg-[var(--ff-sunken)]" /></td>
                   </tr>
+                ))}
+                {!showSkeleton && usersMissing && (
+                  <TableState colSpan={5}><ErrorState compact what="the learners" onRetry={() => loadUsers(skip)} retrying={loading} /></TableState>
                 )}
-                {!showSkeleton && users.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                      No one has made progress yet.
-                    </td>
-                  </tr>
+                {!showSkeleton && !usersMissing && users.length === 0 && (
+                  <TableState colSpan={5}><StatePanel compact art="people" title="No learners yet" text="Learners show here once they start a lesson in this course." /></TableState>
                 )}
-                {!showSkeleton &&
+                {!showSkeleton && !usersMissing &&
                   users.map((row) => (
                     <tr key={row.userId} className="hover:bg-[var(--ff-hover)]">
                       <td className="px-4 py-2.5">
@@ -209,18 +244,18 @@ export default function CourseProgress() {
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-[var(--ff-text-1)] whitespace-nowrap">
-                        {row.completedTopics} / {row.totalTopics}
+                        {count(row.completedTopics)} / {count(row.totalTopics)}
                       </td>
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2">
                           <ProgressBar pct={row.progressPct} />
                           <span className="text-xs text-[var(--ff-text-2)] w-10 text-right">
-                            {row.progressPct}%
+                            {pct(row.progressPct)}
                           </span>
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-[var(--ff-text-2)]">
-                        {row.averageVideoProgressPct}%
+                        {pct(row.averageVideoProgressPct)}
                       </td>
                       <td className="px-4 py-2.5 text-xs text-[var(--ff-text-2)] whitespace-nowrap">
                         {formatShortDateTime(row.lastActivityAt)}
@@ -237,7 +272,7 @@ export default function CourseProgress() {
                 type="button"
                 disabled={skip === 0 || loading}
                 onClick={() => loadUsers(Math.max(0, skip - PAGE_SIZE))}
-                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                className="h-8 rounded-lg px-3 text-xs text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
               >
                 Previous
               </button>
@@ -248,7 +283,7 @@ export default function CourseProgress() {
                 type="button"
                 disabled={skip + PAGE_SIZE >= total || loading}
                 onClick={() => loadUsers(skip + PAGE_SIZE)}
-                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                className="h-8 rounded-lg px-3 text-xs text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
               >
                 Next
               </button>
@@ -256,6 +291,8 @@ export default function CourseProgress() {
           )}
         </CardContent>
       </Card>
+      </>
+      )}
     </div>
   );
 }

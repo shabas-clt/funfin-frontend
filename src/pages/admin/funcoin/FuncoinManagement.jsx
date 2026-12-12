@@ -14,7 +14,7 @@ import PageIcon from '@/components/console/PageIcon';
 
 const TABS = [
   { id: 'pricing', label: 'Pricing', icon: Coins },
-  { id: 'packs', label: 'Coin Packs', icon: Package },
+  { id: 'packs', label: 'Coin packs', icon: Package },
   { id: 'categories', label: 'Categories', icon: List },
   { id: 'transactions', label: 'Transactions', icon: ArrowRightLeft },
   { id: 'purchases', label: 'Purchases', icon: ShoppingBag },
@@ -27,12 +27,12 @@ export default function FuncoinManagement() {
   return (
     <div className="space-y-3">
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
+        <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />
           FunCoin
         </h1>
         <p className="text-sm text-[var(--ff-text-2)] mt-1">
           Set the INR price, manage earn/spend categories, review the ledger,
-          and audit Razorpay-backed purchases.
+          and audit coin purchases from the App Store, Google Play and the web.
         </p>
       </div>
 

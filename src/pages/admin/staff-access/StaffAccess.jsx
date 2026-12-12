@@ -6,7 +6,8 @@ import { api } from '@/api/axios';
 import { useCachedState } from '@/lib/pageCache';
 import { formatShortDate, parseServerDate } from '@/lib/format';
 import { ROLE_LABELS } from '@/constants/departments';
-import { Empty, PageHeader, Panel } from '../analytics/kit';
+import { PageHeader, Panel } from '../analytics/kit';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 
 /**
  * IT → Staff access (super admins only): every staff account's password, setting a new one, and
@@ -39,7 +40,7 @@ function CopyButton({ text }) {
       onClick={async () => {
         try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); } catch { toast.error('Copy failed'); }
       }}
-      className="rounded-md p-1 text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]"
+      className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]"
       aria-label="Copy password"
       title="Copy"
     >
@@ -56,12 +57,12 @@ function PasswordCell({ account, enabled, shown, onShow, onHide }) {
       <span className="inline-flex items-center gap-1 whitespace-nowrap">
         <code className="rounded-md bg-[var(--ff-sunken)] px-2 py-0.5 font-mono text-[12.5px] text-[var(--ff-text-1)]">{shown}</code>
         <CopyButton text={shown} />
-        <button type="button" onClick={onHide} className="rounded-md p-1 text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]" aria-label="Hide password"><EyeOff className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={onHide} className="flex h-8 w-8 items-center justify-center rounded-md text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]" aria-label="Hide password"><EyeOff className="h-3.5 w-3.5" /></button>
       </span>
     );
   }
   return (
-    <button type="button" onClick={onShow} className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[13px] text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]">
+    <button type="button" onClick={onShow} className="inline-flex h-8 items-center gap-1.5 rounded-md px-1.5 text-[13px] text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]">
       <span className="tracking-[0.2em]">••••••••</span> <Eye className="h-3.5 w-3.5" aria-label="Show password" />
     </button>
   );
@@ -93,7 +94,7 @@ function SetPasswordDialog({ account, onClose, onDone }) {
       <div className="ff-card relative w-full max-w-md rounded-2xl bg-[var(--ff-raised)] p-5" role="dialog" aria-labelledby="sp-title">
         <div className="mb-1 flex items-start justify-between gap-3">
           <h2 id="sp-title" className="text-[16px] font-semibold text-[var(--ff-text-1)]">New password for {account.fullName}</h2>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]" aria-label="Close"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]" aria-label="Close"><X className="h-4 w-4" /></button>
         </div>
         <p className="mb-4 text-[12px] text-[var(--ff-text-2)]">{account.email} is signed out everywhere and signs in with the new password.</p>
         {result ? (
@@ -139,12 +140,17 @@ function SetPasswordDialog({ account, onClose, onDone }) {
 export default function StaffAccess() {
   const [data, setData] = useCachedState('staff-access:data', null);
   const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [tries, setTries] = useState(0);
   const [shown, setShown] = useState({});
   const [setting, setSetting] = useState(null);
+  // View-as session being ended, so its button can't be pressed twice.
+  const [revoking, setRevoking] = useState(null);
   const timers = useRef({});
 
+  // The error flag stays until a load succeeds, so a failed retry keeps its error (or stale note).
   const load = useCallback(async () => {
-    setError(false);
+    setLoading(true);
     try {
       const [accounts, sessions, log] = await Promise.all([
         api.get('/staff-access/accounts'),
@@ -152,10 +158,18 @@ export default function StaffAccess() {
         api.get('/staff-access/log'),
       ]);
       setData({ ...accounts, sessions: sessions.sessions, log: log.entries });
+      setError(false);
     } catch {
       setError(true);
+    } finally {
+      setLoading(false);
     }
   }, [setData]);
+
+  const retry = () => {
+    setTries((t) => t + 1);
+    load();
+  };
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
@@ -205,17 +219,17 @@ export default function StaffAccess() {
   };
 
   const revoke = async (s) => {
+    setRevoking(s.id);
     try { await api.post(`/staff-access/sessions/${s.id}/revoke`); toast.success('Session ended'); load(); }
     catch { toast.error('Could not end the session'); }
+    finally { setRevoking(null); }
   };
 
   if (error && !data) {
     return (
-      <div className="mx-auto w-full max-w-[1400px] space-y-3 pb-6 pt-1">
-        <PageHeader title="Staff access" icon={KeyRound} description="Staff passwords and view as." />
-        <div className="ff-card flex items-center justify-between rounded-2xl p-4 text-[13px] text-[var(--ff-text-2)]">
-          Couldn't load staff access. <button type="button" onClick={load} className="font-medium text-[var(--ff-link)] hover:underline">Retry</button>
-        </div>
+      <div className="w-full space-y-3 pb-6 pt-1">
+        <PageHeader title="Staff access" icon={KeyRound} description="See or set a staff member's password, and view the panel as them. Every action here is logged." />
+        <ErrorState card what="staff access" onRetry={retry} retrying={loading} tries={tries} />
       </div>
     );
   }
@@ -225,12 +239,14 @@ export default function StaffAccess() {
   const pastSessions = (data?.sessions || []).filter((s) => !s.active).slice(0, 10);
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-3 pb-6 pt-1">
+    <div className="w-full space-y-3 pb-6 pt-1">
       <PageHeader title="Staff access" icon={KeyRound} description="See or set a staff member's password, and view the panel as them. Every action here is logged.">
-        <button type="button" onClick={load} className="inline-flex h-9 items-center gap-2 rounded-xl border border-[var(--ff-border-strong)] bg-[var(--ff-surface)] px-3 text-[13px] font-medium text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)]">
-          <RefreshCw className="h-4 w-4" aria-hidden /> Refresh
+        <button type="button" onClick={load} disabled={loading} className="inline-flex h-9 items-center gap-2 rounded-xl border border-[var(--ff-border-strong)] bg-[var(--ff-surface)] px-3 text-[13px] font-medium text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)] disabled:opacity-60">
+          <RefreshCw className="h-4 w-4" aria-hidden /> {loading && data ? 'Refreshing…' : 'Refresh'}
         </button>
       </PageHeader>
+
+      {error && data && <StaleNote onRetry={retry} what="the last figures" />}
 
       {data && !data.passwordViewEnabled && (
         <div className="flex items-start gap-3 rounded-2xl bg-[var(--ff-warning-soft)] px-4 py-3 text-[13px] text-[var(--ff-on-warning-soft)]">
@@ -259,6 +275,11 @@ export default function StaffAccess() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--ff-divider)]">
+                {!accounts.length && (
+                  <TableState colSpan={5}>
+                    <StatePanel compact art="people" title="No staff accounts yet" text="Staff appear here once they're added under Staff and roles." />
+                  </TableState>
+                )}
                 {accounts.map((a) => (
                   <tr key={a.id} className="transition-colors hover:bg-[var(--ff-hover)]">
                     <td className="px-4 py-2.5">
@@ -297,7 +318,9 @@ export default function StaffAccess() {
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <Panel title="View-as sessions" sub={activeSessions.length ? `${activeSessions.length} open now` : 'None open'} minHeight={120}>
-          {data?.sessions?.length ? (
+          {!data ? (
+            <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded bg-[var(--ff-sunken)]" />)}</div>
+          ) : data.sessions?.length ? (
             <ul className="divide-y divide-[var(--ff-divider)]">
               {[...activeSessions, ...pastSessions].map((s) => (
                 <li key={s.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
@@ -308,16 +331,20 @@ export default function StaffAccess() {
                     </p>
                   </div>
                   {s.active ? (
-                    <button type="button" onClick={() => revoke(s)} className="shrink-0 rounded-lg bg-[var(--ff-loss-soft)] px-2.5 py-1 text-[12px] font-semibold text-[var(--ff-loss)]">End now</button>
+                    <button type="button" onClick={() => revoke(s)} disabled={revoking === s.id} className="h-8 shrink-0 rounded-lg bg-[var(--ff-loss-soft)] px-2.5 text-[12px] font-semibold text-[var(--ff-loss)] disabled:opacity-60">{revoking === s.id ? 'Ending…' : 'End now'}</button>
                   ) : <span className="shrink-0 text-[12px] text-[var(--ff-text-3)]">Ended</span>}
                 </li>
               ))}
             </ul>
-          ) : <Empty>No one has used view as yet.</Empty>}
+          ) : (
+            <StatePanel compact art="clear" title="No view-as sessions yet" text="When a super admin views the panel as someone, the session shows here." />
+          )}
         </Panel>
 
         <Panel title="Access log" sub="Newest first: reveals, password changes and view as" minHeight={120}>
-          {data?.log?.length ? (
+          {!data ? (
+            <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-8 animate-pulse rounded bg-[var(--ff-sunken)]" />)}</div>
+          ) : data.log?.length ? (
             <ul className="max-h-[360px] divide-y divide-[var(--ff-divider)] overflow-y-auto">
               {data.log.map((e) => (
                 <li key={e.id} className="py-2 text-[13px]">
@@ -329,7 +356,9 @@ export default function StaffAccess() {
                 </li>
               ))}
             </ul>
-          ) : <Empty>Nothing logged yet.</Empty>}
+          ) : (
+            <StatePanel compact art="box" title="Nothing logged yet" text="Password reveals, password changes and view-as sessions are listed here." />
+          )}
         </Panel>
       </div>
 

@@ -9,6 +9,9 @@ import { referralApi } from '@/api/referralApi';
 import { formatUsd, formatShortDateTime } from '@/lib/format';
 import RiskBadge, { getRiskConfig } from './RiskBadge';
 import RejectPayoutDialog from './RejectPayoutDialog';
+import { ErrorState, StaleNote } from '@/components/console/StatePanel';
+
+const bone = 'animate-pulse rounded bg-[var(--ff-sunken)]';
 
 function Row({ label, value, mono }) {
   return (
@@ -27,6 +30,11 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
   const [busy, setBusy] = useState(null); // 'verify' | 'reassess' | 'approve' | 'reject'
   const [note, setNote] = useState('');
   const [showReject, setShowReject] = useState(false);
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
+  // Bumped by Try again to run the load effect once more.
+  const [attempt, setAttempt] = useState(0);
 
   // Surface the freshly re-scored payout to the parent list as well.
   const apply = useCallback((updated) => {
@@ -41,31 +49,50 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
       setLoading(true);
       try {
         const fresh = await referralApi.getPayout(payoutId);
-        if (active) apply(fresh);
+        if (active) {
+          apply(fresh);
+          setLoadError(false);
+        }
       } catch (error) {
-        if (active) toast.error(typeof error === 'string' ? error : 'Failed to load payout');
+        if (active) {
+          setLoadError(true);
+          setTries((n) => n + 1);
+          toast.error(typeof error === 'string' ? error : 'Couldn’t load the payout');
+        }
       } finally {
         if (active) setLoading(false);
       }
     })();
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [payoutId]);
+  }, [payoutId, attempt]);
 
-  if (!payout && loading) {
+  const retry = () => setAttempt((n) => n + 1);
+
+  if (!payout && loadError) {
     return (
       <Modal isOpen onClose={onClose} title="Payout review" className="max-w-2xl">
-        <div className="flex items-center justify-center py-12 text-[var(--ff-text-3)]">
-          <Loader2 className="w-6 h-6 animate-spin" />
-        </div>
+        <ErrorState compact what="this payout" onRetry={retry} retrying={loading} tries={tries} />
       </Modal>
     );
   }
 
   if (!payout) {
+    // Bones in the shape of the amount, the bank card and the assessment.
     return (
       <Modal isOpen onClose={onClose} title="Payout review" className="max-w-2xl">
-        <p className="py-10 text-center text-[var(--ff-text-3)]">Failed to load payout.</p>
+        <div className="space-y-5" aria-hidden="true">
+          <div className="space-y-2">
+            <div className={`${bone} h-7 w-28`} />
+            <div className={`${bone} h-4 w-40`} />
+          </div>
+          {[0, 1].map((i) => (
+            <div key={i} className="rounded-xl border border-[var(--ff-border)] p-4 space-y-3">
+              <div className={`${bone} h-4 w-32`} />
+              {[0, 1, 2].map((r) => <div key={r} className={`${bone} h-4 w-full`} />)}
+            </div>
+          ))}
+        </div>
       </Modal>
     );
   }
@@ -144,6 +171,7 @@ export default function PayoutDetailModal({ payoutId, initialPayout, onClose, on
     <>
       <Modal isOpen onClose={onClose} title="Payout review" className="max-w-2xl">
         <div className="space-y-5 max-h-[70vh] overflow-y-auto pr-1">
+          {loadError && <StaleNote onRetry={retry} what="the details from the list; the fraud score may be out of date" />}
           {/* Amount + payee + status */}
           <div className="flex items-start justify-between gap-4">
             <div>

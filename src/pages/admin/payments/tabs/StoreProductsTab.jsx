@@ -1,10 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, Loader2 } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Card, CardContent } from '@/components/ui/card';
 import { paymentsApi, errorText } from '@/api/paymentsApi';
 import { formatInr, formatNumber, formatUsd } from '@/lib/format';
 import { useCachedState } from '@/lib/pageCache';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
+
+const bone = 'animate-pulse rounded bg-[var(--ff-sunken)]';
+
+// Bones in the shape of the product sections: a title and a few table rows each.
+function StoreSkeleton() {
+  return (
+    <div className="space-y-4" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <Card key={i} className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
+          <CardContent className="p-4 space-y-3">
+            <div className={`${bone} h-4 w-40`} />
+            {[0, 1, 2].map((r) => <div key={r} className={`${bone} h-5 w-full`} />)}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 // Store products: the App Store and Google Play product behind every
 // paid item, and whether the apps offer it yet. A switch stays off until the
@@ -97,6 +116,9 @@ export default function StoreProductsTab() {
   const [data, setData] = useCachedState('payments-store:data', null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(null);
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
   const [showFree, setShowFree] = useCachedState('payments-store:showFree', false);
   const showSkeleton = loading && !data;
   const isRefreshing = loading && !showSkeleton;
@@ -105,8 +127,11 @@ export default function StoreProductsTab() {
     setLoading(true);
     try {
       setData(await paymentsApi.storeProducts());
+      setLoadError(false);
     } catch (err) {
-      toast.error(errorText(err, 'Failed to load store products'));
+      setLoadError(true);
+      setTries((n) => n + 1);
+      toast.error(errorText(err, 'Couldn’t load the store products'));
     } finally {
       setLoading(false);
     }
@@ -131,21 +156,22 @@ export default function StoreProductsTab() {
     }
   };
 
-  if (showSkeleton || !data) {
-    return (
-      <div className="py-12 text-center text-[var(--ff-text-2)] text-sm">
-        <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-        Loading…
-      </div>
-    );
+  // A failed first load says so, with a way to try again, instead of a spinner that never ends.
+  if (!data && loadError) {
+    return <ErrorState card what="the store products" onRetry={load} retrying={loading} tries={tries} />;
   }
 
-  const courses = data.courses.filter((c) => showFree || !c.isFree);
-  const paidCourses = data.courses.filter((c) => !c.isFree);
+  if (showSkeleton || !data) return <StoreSkeleton />;
+
+  const allCourses = data.courses || [];
+  const coinPacks = data.coinPacks || [];
+  const courses = allCourses.filter((c) => showFree || !c.isFree);
+  const paidCourses = allCourses.filter((c) => !c.isFree);
   const coursesLive = paidCourses.filter((c) => c.iosEnabled).length;
 
   return (
     <div className={`space-y-4 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+      {loadError && <StaleNote onRetry={load} />}
       <Card className="bg-[var(--ff-primary-soft)] border border-[var(--ff-border)]">
         <CardContent className="p-4 text-sm text-[var(--ff-text-1)] space-y-2">
           <div className="font-semibold text-[var(--ff-text-1)]">Adding a product to the App Store</div>
@@ -236,14 +262,12 @@ export default function StoreProductsTab() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--ff-border)]">
-            {data.coinPacks.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-[var(--ff-text-2)]">
-                  No coin packs yet.
-                </td>
-              </tr>
+            {coinPacks.length === 0 && (
+              <TableState colSpan={5}>
+                <StatePanel compact art="box" title="No coin packs yet" text="Create a pack in FunCoin → Coin packs and it shows up here." />
+              </TableState>
             )}
-            {data.coinPacks.map((p) => (
+            {coinPacks.map((p) => (
               <tr key={p.id}>
                 <td className={td}>
                   <div className="text-[var(--ff-text-1)]">{p.name}</div>
@@ -305,11 +329,19 @@ export default function StoreProductsTab() {
           </thead>
           <tbody className="divide-y divide-[var(--ff-border)]">
             {courses.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-[var(--ff-text-2)]">
-                  No paid courses.
-                </td>
-              </tr>
+              <TableState colSpan={5}>
+                {allCourses.length ? (
+                  <StatePanel
+                    compact
+                    art="results"
+                    title="No paid courses"
+                    text="Every course is free, so none needs a store product."
+                    secondary={{ label: 'Show free courses', onClick: () => setShowFree(true) }}
+                  />
+                ) : (
+                  <StatePanel compact art="box" title="No courses yet" text="Paid courses show up here once they are created." />
+                )}
+              </TableState>
             )}
             {courses.map((c) => (
               <tr key={c.id} className={c.isFree ? 'opacity-50' : ''}>

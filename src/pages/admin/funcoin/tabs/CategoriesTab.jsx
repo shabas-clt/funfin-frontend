@@ -11,6 +11,8 @@ import {
 } from '@/lib/validation/schemas';
 import FieldError from '@/components/shared/FieldError';
 import { useCachedState, hasCached } from '@/lib/pageCache';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
+import { SkeletonRows } from '@/components/admin/payments/PurchaseTable';
 
 function KindBadge({ kind }) {
   const cls =
@@ -114,7 +116,7 @@ function EditRow({ category, onSaved, onCancel }) {
             type="button"
             onClick={handleSubmit(onSubmit)}
             disabled={isSubmitting}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white text-xs"
+            className="inline-flex h-8 items-center gap-1 px-2.5 rounded bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white text-xs disabled:opacity-60"
           >
             {isSubmitting ? (
               <Loader2 className="w-3 h-3 animate-spin" />
@@ -126,7 +128,8 @@ function EditRow({ category, onSaved, onCancel }) {
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--ff-sunken)] text-[var(--ff-text-2)] text-xs"
+            disabled={isSubmitting}
+            className="inline-flex h-8 items-center gap-1 px-2.5 rounded bg-[var(--ff-sunken)] text-[var(--ff-text-2)] text-xs disabled:opacity-60"
           >
             <X className="w-3 h-3" /> Cancel
           </button>
@@ -246,6 +249,9 @@ export default function CategoriesTab() {
   const [rows, setRows] = useCachedState('funcoin-categories:rows', []);
   const [loading, setLoading] = useState(true);
   const [editingCode, setEditingCode] = useState(null);
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
   const showSkeleton = loading && !hasCached('funcoin-categories:rows');
   const isRefreshing = loading && !showSkeleton;
 
@@ -254,8 +260,11 @@ export default function CategoriesTab() {
       setLoading(true);
       const res = await api.get('/funcoin/categories');
       setRows(res.categories || []);
+      setLoadError(false);
     } catch {
-      toast.error('Failed to load categories');
+      setLoadError(true);
+      setTries((n) => n + 1);
+      toast.error('Couldn’t load the categories');
     } finally {
       setLoading(false);
     }
@@ -287,6 +296,7 @@ export default function CategoriesTab() {
     <div className="space-y-3">
       <CreateForm onCreated={handleCreated} />
 
+      {loadError && rows.length > 0 && <StaleNote onRetry={load} />}
       <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-0 overflow-x-auto">
           <table className="min-w-full text-sm">
@@ -302,20 +312,20 @@ export default function CategoriesTab() {
               </tr>
             </thead>
             <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-              {showSkeleton && (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                    <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                    Loading…
-                  </td>
-                </tr>
-              )}
-              {!showSkeleton && rows.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                    No categories yet.
-                  </td>
-                </tr>
+              {showSkeleton && !loadError && <SkeletonRows cols={7} rows={5} />}
+              {(!showSkeleton || loadError) && rows.length === 0 && (
+                <TableState colSpan={7}>
+                  {loadError ? (
+                    <ErrorState compact what="the categories" onRetry={load} retrying={loading} tries={tries} />
+                  ) : (
+                    <StatePanel
+                      compact
+                      art="box"
+                      title="No categories yet"
+                      text="Add the first earn or spend category with the form above."
+                    />
+                  )}
+                </TableState>
               )}
               {!showSkeleton &&
                 rows.map((row) =>

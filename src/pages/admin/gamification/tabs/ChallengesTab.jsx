@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import Swal from 'sweetalert2';
 import { formatShortDate } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
 import ChallengeTypeSelector from '../../../../components/admin/gamification/ChallengeTypeSelector';
 import ConditionalChallengeFields from '../../../../components/admin/gamification/ConditionalChallengeFields';
 import { 
@@ -13,6 +14,9 @@ import {
   specialChallengeSchema, 
   dailyChallengeSchema 
 } from '../../../../lib/validators/challengeValidators';
+
+// Challenge text is written by staff; escape it before it goes into a SweetAlert `html` string.
+const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const PAGE_SIZE = 20;
 
@@ -169,7 +173,7 @@ function ChallengeEditor({ initial, busy, onSave, onCancel }) {
                 type="button"
                 onClick={() => removeOption(idx)}
                 disabled={options.length <= 2}
-                className="text-xs text-[var(--ff-loss)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                className="inline-flex h-8 items-center rounded-lg px-2 text-xs text-[var(--ff-loss)] hover:bg-[var(--ff-loss-soft)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
               >
                 Remove
               </button>
@@ -247,8 +251,12 @@ export default function ChallengesTab() {
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [challengeTypeFilter, setChallengeTypeFilter] = useCachedState('gamification-challenges:type', '');
-  const showSkeleton = loading && !hasCached('gamification-challenges:rows');
-  const isRefreshing = loading && !showSkeleton;
+  // Set when the last list load failed; cleared once a load succeeds. While a
+  // retry runs the error panel stays up with its own "Trying again" state.
+  const [loadError, setLoadError] = useState(false);
+  const showSkeleton = loading && !loadError && !hasCached('gamification-challenges:rows');
+  // Not while the error panel is up: it shows its own retry progress.
+  const isRefreshing = loading && !showSkeleton && !(loadError && rows.length === 0);
   // Stable functions; a slower response for an older page or filter is dropped.
   const { begin, isLatest } = useLatestRequest();
   // The filter the shown page belongs to, and the page restored on open.
@@ -269,9 +277,10 @@ export default function ChallengesTab() {
       setRows(res.items || []);
       setTotal(res.total || 0);
       setSkip(nextSkip);
+      setLoadError(false);
     } catch {
       if (!isLatest(id)) return;
-      toast.error('Failed to load challenges');
+      setLoadError(true);
     } finally {
       if (isLatest(id)) setLoading(false);
     }
@@ -322,15 +331,15 @@ export default function ChallengesTab() {
       inputHtml = '<p class="text-sm mb-2">Assign challenge to a specific date:</p>';
       inputValue = (row.challengeDate || '').slice(0, 10);
     } else if (row.challengeType === 'weekly') {
-      inputHtml = `<p class="text-sm mb-2">This is a weekly challenge for Week ${row.weekNumber}, ${row.weekYear}</p>`;
+      inputHtml = `<p class="text-sm mb-2">This is a weekly challenge for Week ${escapeHtml(row.weekNumber)}, ${escapeHtml(row.weekYear)}</p>`;
     } else if (row.challengeType === 'special') {
-      inputHtml = `<p class="text-sm mb-2">This is a special challenge running from ${row.startDate} to ${row.endDate}</p>`;
+      inputHtml = `<p class="text-sm mb-2">This is a special challenge running from ${escapeHtml(row.startDate)} to ${escapeHtml(row.endDate)}</p>`;
     }
 
     if (row.challengeType === 'daily') {
       const { value: picked } = await Swal.fire({
         title: 'Assign challenge to a date',
-        html: `${inputHtml}<p class="text-sm">${row.question}</p>`,
+        html: `${inputHtml}<p class="text-sm">${escapeHtml(row.question)}</p>`,
         input: 'date',
         inputValue,
         showCancelButton: true,
@@ -353,8 +362,8 @@ export default function ChallengesTab() {
       }
     } else {
       Swal.fire({
-        title: 'Challenge Info',
-        html: `${inputHtml}<p class="text-sm mt-2">${row.question}</p>`,
+        title: 'Challenge info',
+        html: `${inputHtml}<p class="text-sm mt-2">${escapeHtml(row.question)}</p>`,
         confirmButtonColor: 'var(--ff-primary)',
         confirmButtonText: 'OK',
       });
@@ -363,7 +372,7 @@ export default function ChallengesTab() {
 
   const getChallengeTypeDisplay = (row) => {
     if (row.challengeType === 'weekly') {
-      return `Week ${row.weekNumber}, ${row.weekYear}`;
+      return `Week ${escapeHtml(row.weekNumber)}, ${escapeHtml(row.weekYear)}`;
     } else if (row.challengeType === 'special') {
       return `${row.startDate} to ${row.endDate}`;
     } else {
@@ -380,6 +389,9 @@ export default function ChallengesTab() {
     
     return badges[type] || badges.daily;
   };
+
+  // Retry the page that was on screen, not the first one.
+  const retry = () => load(skip);
 
   return (
     <div className="space-y-3">
@@ -431,10 +443,10 @@ export default function ChallengesTab() {
                   onChange={(e) => setChallengeTypeFilter(e.target.value)}
                   className="px-3 py-1.5 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
                 >
-                  <option value="">All Types</option>
-                  <option value="daily">Daily Challenges</option>
-                  <option value="weekly">Weekly Challenges</option>
-                  <option value="special">Special Challenges</option>
+                  <option value="">All types</option>
+                  <option value="daily">Daily challenges</option>
+                  <option value="weekly">Weekly challenges</option>
+                  <option value="special">Special challenges</option>
                 </select>
               </div>
             </div>
@@ -442,16 +454,44 @@ export default function ChallengesTab() {
         </CardContent>
       </Card>
 
+      {loadError && rows.length > 0 && <StaleNote onRetry={retry} />}
+
       <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className={`p-0 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
           {showSkeleton ? (
-            <div className="px-4 py-8 text-center text-sm text-[var(--ff-text-2)]">
-              <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> Loading…
-            </div>
+            <ul aria-hidden="true" className="divide-y divide-[var(--ff-border)]">
+              {[0, 1, 2].map((i) => (
+                <li key={i} className="p-4 space-y-2">
+                  <div className="h-4 w-14 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                  <div className="h-3.5 w-2/3 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                  <div className="h-3 w-1/3 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                  <div className="h-3 w-1/4 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                </li>
+              ))}
+            </ul>
+          ) : loadError && rows.length === 0 ? (
+            <ErrorState what="the challenges" onRetry={retry} retrying={loading} />
+          ) : rows.length === 0 && skip > 0 ? (
+            <StatePanel
+              art="results"
+              title="Nothing on this page"
+              text="This page is past the end of the list. Go back to the first page."
+              action={{ label: 'Go to first page', onClick: () => load(0), disabled: loading }}
+            />
+          ) : rows.length === 0 && !challengeTypeFilter ? (
+            <StatePanel
+              art="box"
+              title="No challenges yet"
+              text="Create the first challenge to get started."
+              action={{ label: 'New challenge', icon: Plus, onClick: () => setCreating(true) }}
+            />
           ) : rows.length === 0 ? (
-            <div className="px-4 py-8 text-center text-sm text-[var(--ff-text-2)]">
-              No challenges yet.
-            </div>
+            <StatePanel
+              art="results"
+              title="No challenge matches"
+              text="Nothing in this filter. Try another one."
+              secondary={{ label: 'Clear filters', onClick: () => setChallengeTypeFilter('') }}
+            />
           ) : (
             <ul className="divide-y divide-[var(--ff-border)]">
               {rows.map((row) => (
@@ -551,7 +591,7 @@ export default function ChallengesTab() {
             type="button"
             disabled={skip === 0 || loading}
             onClick={() => load(Math.max(0, skip - PAGE_SIZE))}
-            className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+            className="inline-flex h-8 items-center rounded-lg px-3 text-xs text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
           >
             Previous
           </button>
@@ -562,7 +602,7 @@ export default function ChallengesTab() {
             type="button"
             disabled={skip + PAGE_SIZE >= total || loading}
             onClick={() => load(skip + PAGE_SIZE)}
-            className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+            className="inline-flex h-8 items-center rounded-lg px-3 text-xs text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
           >
             Next
           </button>

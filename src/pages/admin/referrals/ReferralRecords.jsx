@@ -5,10 +5,11 @@ import { TableSkeleton } from '@/components/ui/skeleton';
 import { FilterDropdown } from '@/components/ui/filter-dropdown';
 import { api } from '@/api/axios';
 import { toast } from 'react-toastify';
-import { formatShortDate } from '@/lib/format';
+import { formatNumber, formatShortDate } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import PageIcon from '@/components/console/PageIcon';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 
 const FILTER_OPTIONS = ['All', 'pending', 'completed', 'expired'];
 const PAGE_SIZE = 20;
@@ -36,6 +37,9 @@ export default function ReferralRecords() {
   const showSkeleton = isLoading && !hasCached('referral-records:rows');
   const isRefreshing = isLoading && !showSkeleton;
   const request = useLatestRequest();
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
   const restorePage = usePageRestore();
 
   const fetchRecords = async (nextSkip = skip) => {
@@ -55,15 +59,24 @@ export default function ReferralRecords() {
         },
       });
       if (!request.isLatest(id)) return;
-      
-      setRecords(res.records || []);
-      setTotal(res.total || 0);
+
+      const list = res.records || [];
+      const count = res.total || 0;
+      // A page past the end: go to the last real page.
+      if (!list.length && nextSkip > 0 && count > 0) {
+        fetchRecords(Math.floor((count - 1) / PAGE_SIZE) * PAGE_SIZE);
+        return;
+      }
+      setRecords(list);
+      setTotal(count);
       setSkip(nextSkip);
+      setLoadError(false);
     } catch (error) {
       if (!request.isLatest(id)) return;
-      setRecords([]);
-      setTotal(0);
-      toast.error(typeof error === 'string' ? error : 'Failed to load referral records');
+      // Keep the rows already on screen; a failed refresh says so above the list.
+      setLoadError(true);
+      setTries((n) => n + 1);
+      toast.error(typeof error === 'string' ? error : 'Couldn’t load the referral records');
     } finally {
       if (request.isLatest(id)) setIsLoading(false);
     }
@@ -75,6 +88,46 @@ export default function ReferralRecords() {
     fetchRecords(restorePage(skip, [debouncedSearch, filterStatus, sortBy]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, filterStatus, sortBy]);
+
+  const retry = () => fetchRecords(skip);
+  const statusActive = !!filterStatus && filterStatus !== 'All';
+  const filtered = !!debouncedSearch || statusActive;
+  const resetAllFilters = () => {
+    setSearchQuery('');
+    setFilterStatus('');
+  };
+  // Figures stay as dashes until a list has loaded once.
+  const hasData = hasCached('referral-records:rows');
+  const stat = (n) => (hasData ? formatNumber(n) : '—');
+
+  // What the list shows when it has no rows.
+  let emptyState = null;
+  if (loadError && records.length === 0) {
+    emptyState = <ErrorState compact what="the referral records" onRetry={retry} retrying={isLoading} tries={tries} />;
+  } else if (filtered) {
+    emptyState = (
+      <StatePanel
+        compact
+        art="results"
+        title="No referral matches"
+        text={
+          debouncedSearch
+            ? `Nothing matches “${debouncedSearch}”. Try another word or clear the filters.`
+            : 'Nothing in this filter. Try another one.'
+        }
+        secondary={{ label: 'Clear filters', onClick: resetAllFilters }}
+      />
+    );
+  } else {
+    emptyState = (
+      <StatePanel
+        compact
+        art="people"
+        title="No referrals yet"
+        text="When someone signs up with a referral code, the pair shows up here."
+      />
+    );
+  }
 
   const getStatusBadge = (status) => {
     const statusMap = {
@@ -96,7 +149,7 @@ export default function ReferralRecords() {
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Referral Records</h1>
+          <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />Referral records</h1>
           <p className="text-[var(--ff-text-2)] text-sm mt-1">
             View all referral relationships, track rewards, and monitor referral status
           </p>
@@ -109,8 +162,8 @@ export default function ReferralRecords() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">Total Referrals</p>
-                <p className="text-[28px] font-bold leading-tight tracking-tight tabular-nums mt-1 text-[var(--ff-text-1)]">{total}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">Total referrals</p>
+                <p className="text-[28px] font-bold leading-tight tracking-tight tabular-nums mt-1 text-[var(--ff-text-1)]">{stat(total)}</p>
               </div>
               <div className="w-12 h-12 rounded-xl bg-[var(--ff-primary-soft)] flex items-center justify-center">
                 <Users className="w-6 h-6 text-[var(--ff-link)]" />
@@ -125,7 +178,7 @@ export default function ReferralRecords() {
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">Completed</p>
                 <p className="text-[28px] font-bold leading-tight tracking-tight tabular-nums mt-1 text-[var(--ff-text-1)]">
-                  {records.filter(r => r.status === 'completed').length}
+                  {stat(records.filter(r => r.status === 'completed').length)}
                 </p>
               </div>
               <div className="w-12 h-12 rounded-xl bg-[var(--ff-profit-soft)] flex items-center justify-center">
@@ -141,7 +194,7 @@ export default function ReferralRecords() {
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">Pending</p>
                 <p className="text-[28px] font-bold leading-tight tracking-tight tabular-nums mt-1 text-[var(--ff-text-1)]">
-                  {records.filter(r => r.status === 'pending').length}
+                  {stat(records.filter(r => r.status === 'pending').length)}
                 </p>
               </div>
               <div className="w-12 h-12 rounded-xl bg-[var(--ff-warning-soft)] flex items-center justify-center">
@@ -182,16 +235,18 @@ export default function ReferralRecords() {
             </div>
           </div>
 
+          {loadError && records.length > 0 && <StaleNote onRetry={retry} className="px-4 sm:px-5 pb-3" />}
+
           {/* Mobile View */}
           <div className={`md:hidden px-3 pb-3 space-y-2 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-            {showSkeleton ? (
+            {showSkeleton && !loadError ? (
               <div className="space-y-2">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <div key={i} className="h-24 bg-[var(--ff-sunken)] rounded-xl animate-pulse" />
                 ))}
               </div>
             ) : records.length === 0 ? (
-              <p className="p-6 text-center text-[var(--ff-text-3)] text-sm">No referral records found</p>
+              emptyState
             ) : records.map((record) => (
               <div
                 key={record.id}
@@ -218,7 +273,7 @@ export default function ReferralRecords() {
                     Code: <span className="font-mono font-semibold text-[var(--ff-link)]">{record.referralCode}</span>
                   </span>
                   <span className="text-xs font-semibold text-[var(--ff-profit)]">
-                    {record.rewardAmount} coins
+                    {formatNumber(record.rewardAmount)} coins
                   </span>
                 </div>
                 <p className="text-[10px] text-[var(--ff-text-3)]">{formatShortDate(record.createdAt)}</p>
@@ -240,12 +295,10 @@ export default function ReferralRecords() {
                 </tr>
               </thead>
               <tbody className={`divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-                {showSkeleton ? (
+                {showSkeleton && !loadError ? (
                   <TableSkeleton rows={8} cols={6} />
                 ) : records.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="p-10 text-center text-[var(--ff-text-3)]">No referral records found</td>
-                  </tr>
+                  <TableState colSpan={6}>{emptyState}</TableState>
                 ) : records.map((record) => (
                   <tr key={record.id} className="hover:bg-[var(--ff-hover)] group transition-colors">
                     <td className="px-4 py-2.5">
@@ -284,7 +337,7 @@ export default function ReferralRecords() {
                     </td>
                     <td className="px-4 py-2.5">
                       <span className="font-semibold text-[var(--ff-profit)]">
-                        {record.rewardAmount} coins
+                        {formatNumber(record.rewardAmount)} coins
                       </span>
                     </td>
                     <td className="px-4 py-2.5 text-[var(--ff-text-2)]">
@@ -307,7 +360,7 @@ export default function ReferralRecords() {
                   type="button"
                   disabled={skip <= 0 || isLoading}
                   onClick={() => fetchRecords(Math.max(0, skip - PAGE_SIZE))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                  className="inline-flex h-8 items-center gap-1 px-2.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
@@ -318,7 +371,7 @@ export default function ReferralRecords() {
                   type="button"
                   disabled={skip + PAGE_SIZE >= total || isLoading}
                   onClick={() => fetchRecords(skip + PAGE_SIZE)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                  className="inline-flex h-8 items-center gap-1 px-2.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>

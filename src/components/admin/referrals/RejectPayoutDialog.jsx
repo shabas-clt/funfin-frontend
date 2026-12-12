@@ -28,7 +28,7 @@ export default function RejectPayoutDialog({ payout, onConfirm, onCancel, reject
             Rejecting <span className="font-semibold">{payout.userName}</span>'s request. The reason below is
             shown to the user on their ledger.
           </p>
-          <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1.5 uppercase tracking-wide">
+          <label className="block text-sm font-medium text-[var(--ff-text-1)] mb-1.5">
             Reason <span className="text-[var(--ff-loss)]">*</span>
           </label>
           <textarea

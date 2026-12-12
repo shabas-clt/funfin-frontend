@@ -7,7 +7,6 @@ import {
   Save,
   X,
   Edit2,
-  Tag,
   Search,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -19,6 +18,8 @@ import { couponCreateSchema, couponUpdateSchema } from '@/lib/validation/schemas
 import { formatInr, formatUsd, formatShortDate } from '@/lib/format';
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
 import PageIcon from '@/components/console/PageIcon';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
+import { Pager, SkeletonRows } from '@/components/admin/payments/PurchaseTable';
 
 const PAGE_SIZE = 20;
 
@@ -54,7 +55,7 @@ function DiscountSummary({ row }) {
         : null;
     return (
       <span>
-        {discountValue}%{' '}
+        {discountValue ?? '—'}%{' '}
         {cap && (
           <span className="text-xs text-[var(--ff-text-2)]">
             (up to {cap})
@@ -149,6 +150,7 @@ function CreateForm({ onCreated }) {
           <div className="md:col-span-2">
             <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1">Coupon code *</label>
             <input
+              id="coupon-new-code"
               {...register('code')}
               placeholder="CODE (e.g. WELCOME10)"
               className="w-full px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm font-mono uppercase"
@@ -411,7 +413,8 @@ function EditDialog({ coupon, onSaved, onCancel }) {
           <button
             type="button"
             onClick={onCancel}
-            className="p-1.5 rounded-md text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]"
+            disabled={isSubmitting}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] disabled:opacity-60"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -544,7 +547,8 @@ function EditDialog({ coupon, onSaved, onCancel }) {
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 rounded-lg text-sm text-[var(--ff-text-2)] bg-[var(--ff-sunken)]"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-lg text-sm text-[var(--ff-text-2)] bg-[var(--ff-sunken)] disabled:opacity-60"
             >
               Cancel
             </button>
@@ -572,6 +576,11 @@ export default function CouponManagement() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
   const [search, setSearch] = useCachedState('coupons:search', '');
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
+  // The coupon whose active switch is being saved, so it can't be sent twice.
+  const [toggling, setToggling] = useState(null);
   // Skeleton only when there is nothing to show yet; a refresh keeps the
   // current rows on screen (dimmed).
   const showSkeleton = loading && !hasCached('coupons:rows');
@@ -586,12 +595,22 @@ export default function CouponManagement() {
         params: { skip: nextSkip, limit: PAGE_SIZE },
       });
       if (!isLatestRequest(id)) return;
-      setRows(res.coupons || []);
-      setTotal(res.total || 0);
+      const list = res.coupons || [];
+      const count = res.total || 0;
+      // A page past the end: go to the last real page.
+      if (!list.length && nextSkip > 0 && count > 0) {
+        load(Math.floor((count - 1) / PAGE_SIZE) * PAGE_SIZE);
+        return;
+      }
+      setRows(list);
+      setTotal(count);
       setSkip(nextSkip);
+      setLoadError(false);
     } catch {
       if (!isLatestRequest(id)) return;
-      toast.error('Failed to load coupons');
+      setLoadError(true);
+      setTries((n) => n + 1);
+      toast.error('Couldn’t load the coupons');
     } finally {
       if (isLatestRequest(id)) setLoading(false);
     }
@@ -624,6 +643,7 @@ export default function CouponManagement() {
   };
 
   const toggleActive = async (row) => {
+    setToggling(row.code);
     try {
       const res = await api.patch(`/course-coupons/${row.code}`, {
         isActive: !row.isActive,
@@ -632,13 +652,23 @@ export default function CouponManagement() {
       toast.success(res.isActive ? 'Coupon activated' : 'Coupon deactivated');
     } catch (err) {
       toast.error(typeof err === 'string' ? err : 'Failed to toggle status');
+    } finally {
+      setToggling(null);
     }
+  };
+
+  const retry = () => load(skip);
+  const q = search.trim();
+  const newCoupon = () => {
+    const input = document.getElementById('coupon-new-code');
+    input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    input?.focus({ preventScroll: true });
   };
 
   return (
     <div className="space-y-3">
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
+        <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />
           Course coupons
         </h1>
         <p className="text-sm text-[var(--ff-text-2)] mt-1">
@@ -652,16 +682,19 @@ export default function CouponManagement() {
       <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-4 space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">
-              Existing coupons <span className="text-xs text-[var(--ff-text-2)]">({total})</span>
-            </h3>
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">
+                Existing coupons <span className="text-xs text-[var(--ff-text-2)]">({total})</span>
+              </h3>
+              {loadError && rows.length > 0 && <StaleNote onRetry={retry} />}
+            </div>
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search code or title"
-                className="pl-9 pr-3 py-1.5 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
+                className="pl-9 pr-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
               />
             </div>
           </div>
@@ -680,21 +713,29 @@ export default function CouponManagement() {
                 </tr>
               </thead>
               <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-                {showSkeleton && (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                      <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                      Loading…
-                    </td>
-                  </tr>
-                )}
-                {!showSkeleton && filtered.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                      <Tag className="w-5 h-5 inline mr-1 opacity-50" />
-                      No coupons {search ? 'match your search' : 'yet'}.
-                    </td>
-                  </tr>
+                {showSkeleton && !loadError && <SkeletonRows cols={7} />}
+                {(!showSkeleton || loadError) && filtered.length === 0 && (
+                  <TableState colSpan={7}>
+                    {loadError && rows.length === 0 ? (
+                      <ErrorState compact what="the coupons" onRetry={retry} retrying={loading} tries={tries} />
+                    ) : rows.length > 0 ? (
+                      <StatePanel
+                        compact
+                        art="results"
+                        title="No coupon matches"
+                        text={`Nothing matches “${q}”${total > rows.length ? ' on this page' : ''}. Try another word or clear the search.`}
+                        secondary={{ label: 'Clear search', onClick: () => setSearch('') }}
+                      />
+                    ) : (
+                      <StatePanel
+                        compact
+                        art="box"
+                        title="No coupons yet"
+                        text="Create a discount code with the form above and students can use it at checkout."
+                        action={{ label: 'New coupon', onClick: newCoupon }}
+                      />
+                    )}
+                  </TableState>
                 )}
                 {!showSkeleton &&
                   filtered.map((row) => (
@@ -751,7 +792,8 @@ export default function CouponManagement() {
                               });
                               if (confirm.isConfirmed) toggleActive(row);
                             }}
-                            className="text-xs text-[var(--ff-text-2)] hover:underline"
+                            disabled={toggling === row.code}
+                            className="text-xs text-[var(--ff-text-2)] hover:underline disabled:opacity-60"
                           >
                             {row.isActive ? 'Deactivate' : 'Activate'}
                           </button>
@@ -763,29 +805,7 @@ export default function CouponManagement() {
             </table>
           </div>
 
-          {total > PAGE_SIZE && (
-            <div className="flex items-center justify-between pt-2">
-              <button
-                type="button"
-                disabled={skip === 0 || loading}
-                onClick={() => load(Math.max(0, skip - PAGE_SIZE))}
-                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
-              >
-                Previous
-              </button>
-              <div className="text-xs text-[var(--ff-text-2)]">
-                {skip + 1}–{Math.min(skip + PAGE_SIZE, total)} of {total}
-              </div>
-              <button
-                type="button"
-                disabled={skip + PAGE_SIZE >= total || loading}
-                onClick={() => load(skip + PAGE_SIZE)}
-                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
-              >
-                Next
-              </button>
-            </div>
-          )}
+          <Pager skip={skip} total={total} pageSize={PAGE_SIZE} loading={loading} onPage={load} />
         </CardContent>
       </Card>
 

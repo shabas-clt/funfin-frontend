@@ -100,7 +100,7 @@ export default function SignIn() {
       <header className="absolute inset-x-5 top-6 z-20 flex items-center justify-between lg:inset-x-[10vw]">
         <span className="flex items-center gap-3">
           <img src="/branding/wordmark-light.png" alt="FunFin" className="block h-9 w-auto select-none dark:hidden" draggable={false} />
-          <img src="/branding/wordmark-dark.png" alt="FunFin" className="hidden h-9 w-auto select-none dark:block" draggable={false} />
+          <img src="/branding/wordmark-light.png" alt="FunFin" className="hidden h-9 w-auto select-none dark:block" draggable={false} />
           <span className="hidden border-l border-[var(--ff-border-strong)] pl-3 text-[13px] font-semibold text-[var(--ff-text-2)] sm:block">Staff console</span>
         </span>
         <button

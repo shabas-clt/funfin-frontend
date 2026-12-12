@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 import { api } from '@/api/axios';
 import { useCachedState } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
-import { Empty, PageHeader, Panel } from '../analytics/kit';
+import { PageHeader, Panel } from '../analytics/kit';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
 
 /**
  * IT → Course testers: learner accounts with course test mode on. In the app they can skip ahead in
@@ -54,34 +55,50 @@ function PersonRow({ s, busy, onToggle }) {
 export default function CourseTesters() {
   const [testers, setTesters] = useCachedState('course-testers:list', null);
   const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [tries, setTries] = useState(0);
   const [query, setQuery] = useState('');
   const debounced = useDebouncedValue(query.trim(), 300);
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState(false);
+  // Bumped by "Try again" on a failed search, to run the same search once more.
+  const [searchTries, setSearchTries] = useState(0);
   const [busyId, setBusyId] = useState(null);
 
+  // The error flag stays until a load succeeds, so a failed retry keeps its error (or stale note).
   const load = useCallback(async () => {
-    setError(false);
+    setLoading(true);
     try {
       const res = await api.get('/students', { params: { role: 'it', limit: 200, sortBy: 'name', sortOrder: 'asc' } });
       setTesters(res.students || []);
+      setError(false);
     } catch {
       setError(true);
+    } finally {
+      setLoading(false);
     }
   }, [setTesters]);
 
   useEffect(() => { load(); }, [load]);
 
+  const retry = () => {
+    setTries((t) => t + 1);
+    load();
+  };
+
   useEffect(() => {
-    if (debounced.length < 2) { setResults([]); return undefined; }
+    if (debounced.length < 2) { setResults([]); setSearchError(false); return undefined; }
     let alive = true;
     setSearching(true);
     api.get('/students', { params: { q: debounced, limit: 8 } })
-      .then((res) => { if (alive) setResults(res.students || []); })
-      .catch(() => { if (alive) setResults([]); })
+      .then((res) => { if (alive) { setResults(res.students || []); setSearchError(false); } })
+      .catch(() => { if (alive) { setResults([]); setSearchError(true); } })
       .finally(() => { if (alive) setSearching(false); });
     return () => { alive = false; };
-  }, [debounced]);
+  }, [debounced, searchTries]);
+
+  const visibleResults = results.filter((s) => !s.isArchived);
 
   const toggle = async (student, enabled) => {
     setBusyId(student.id);
@@ -102,7 +119,7 @@ export default function CourseTesters() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-3 pb-6 pt-1">
+    <div className="w-full space-y-3 pb-6 pt-1">
       <PageHeader
         title="Course testers"
         icon={FlaskConical}
@@ -117,16 +134,21 @@ export default function CourseTesters() {
           minHeight={140}
         >
           {error && !testers ? (
-            <div className="flex items-center justify-between text-[13px] text-[var(--ff-text-2)]">
-              Couldn't load the testers. <button type="button" onClick={load} className="font-medium text-[var(--ff-link)] hover:underline">Retry</button>
-            </div>
+            <ErrorState compact what="the testers" onRetry={retry} retrying={loading} tries={tries} />
           ) : !testers ? (
             <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded-lg bg-[var(--ff-sunken)]" />)}</div>
-          ) : testers.length ? (
-            <ul className="divide-y divide-[var(--ff-divider)]">
-              {testers.map((s) => <PersonRow key={s.id} s={s} busy={busyId === s.id} onToggle={toggle} />)}
-            </ul>
-          ) : <Empty>No one has test mode on yet. Find an account on the right to add one.</Empty>}
+          ) : (
+            <>
+              {error && <StaleNote onRetry={retry} className="mb-2" />}
+              {testers.length ? (
+                <ul className="divide-y divide-[var(--ff-divider)]">
+                  {testers.map((s) => <PersonRow key={s.id} s={s} busy={busyId === s.id} onToggle={toggle} />)}
+                </ul>
+              ) : (
+                <StatePanel compact art="people" title="No testers yet" text="Find a learner under Add a tester and switch test mode on." />
+              )}
+            </>
+          )}
         </Panel>
 
         <Panel className="xl:col-span-5" title="Add a tester" sub="Search learner accounts by name or email" minHeight={140}>
@@ -138,19 +160,29 @@ export default function CourseTesters() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="e.g. tester@funfin.com"
               aria-label="Search learner accounts"
-              className="h-10 w-full rounded-xl border border-[var(--ff-border-control)] bg-[var(--ff-surface)] pl-9 pr-3 text-[13px] text-[var(--ff-text-1)] outline-none placeholder:text-[var(--ff-text-3)] focus:border-[var(--ff-focus)] focus:ring-4 focus:ring-[var(--ff-primary-soft)]"
+              className="h-9 w-full rounded-xl border border-[var(--ff-border-control)] bg-[var(--ff-surface)] pl-9 pr-3 text-[13px] text-[var(--ff-text-1)] outline-none placeholder:text-[var(--ff-text-3)] focus:border-[var(--ff-focus)] focus:ring-4 focus:ring-[var(--ff-primary-soft)]"
             />
           </label>
           <div className="mt-2">
             {debounced.length < 2 ? (
               <p className="flex items-center gap-2 py-3 text-[12px] text-[var(--ff-text-3)]"><UserPlus className="h-4 w-4" aria-hidden /> Type at least 2 letters.</p>
-            ) : searching && !results.length ? (
-              <p className="py-3 text-[12px] text-[var(--ff-text-3)]">Searching…</p>
-            ) : results.length ? (
+            ) : searching && !visibleResults.length ? (
+              <div className="space-y-2 py-1" aria-label="Searching">{[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded bg-[var(--ff-sunken)]" />)}</div>
+            ) : searchError ? (
+              <ErrorState compact what="the learners" onRetry={() => setSearchTries((t) => t + 1)} retrying={searching} tries={searchTries} />
+            ) : visibleResults.length ? (
               <ul className="divide-y divide-[var(--ff-divider)]">
-                {results.filter((s) => !s.isArchived).map((s) => <PersonRow key={s.id} s={s} busy={busyId === s.id} onToggle={toggle} />)}
+                {visibleResults.map((s) => <PersonRow key={s.id} s={s} busy={busyId === s.id} onToggle={toggle} />)}
               </ul>
-            ) : <p className="py-3 text-[12px] text-[var(--ff-text-3)]">No learner matches "{debounced}".</p>}
+            ) : (
+              <StatePanel
+                compact
+                art="results"
+                title="No learner matches"
+                text={`Nothing matches “${debounced}”. Try another name or email.`}
+                secondary={{ label: 'Clear search', onClick: () => setQuery('') }}
+              />
+            )}
           </div>
         </Panel>
       </div>

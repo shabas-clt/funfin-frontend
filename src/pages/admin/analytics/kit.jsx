@@ -36,7 +36,7 @@ export function PageHeader({ title, description, icon: Icon, children }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]">
+        <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]">
           {Icon && <Icon className="h-5 w-5 text-[var(--ff-link)]" strokeWidth={1.9} aria-hidden="true" />} {title}
         </h1>
         {description && <p className="mt-0.5 text-sm text-[var(--ff-text-2)]">{description}</p>}
@@ -54,9 +54,9 @@ export function Empty({ children = 'Nothing to show yet.' }) {
 export function Panel({ title, sub, action, className, bodyClass, children, minHeight = 180 }) {
   return (
     <section className={cx('ff-card flex min-w-0 flex-col overflow-hidden rounded-2xl', className)}>
-      <header className="flex items-center justify-between gap-3 border-b border-[var(--ff-divider)] bg-[var(--ff-panel-head)] px-4 py-2.5">
+      <header className="ff-panel-head flex items-center justify-between gap-3 border-b border-[var(--ff-divider)] bg-[var(--ff-panel-head)] px-4 py-2.5">
         <div className="min-w-0">
-          <h3 className="truncate text-[13px] font-semibold tracking-tight text-[var(--ff-text-1)]">{title}</h3>
+          <h3 className="ff-panel-title truncate text-[13px] font-semibold tracking-tight text-[var(--ff-text-1)]">{title}</h3>
           {sub && <p className="mt-px truncate text-[11px] font-medium text-[var(--ff-text-2)]">{sub}</p>}
         </div>
         {action}
@@ -68,18 +68,55 @@ export function Panel({ title, sub, action, className, bodyClass, children, minH
   );
 }
 
-/** A percentage change: green up, rose down (or the other way round with `invert`). */
-export function Delta({ value, invert = false }) {
-  if (value == null || !Number.isFinite(value)) return null;
-  // Unchanged is ink, not green (DESIGN.md §7).
-  if (Math.round(value) === 0) return <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--ff-text-2)]">0%</span>;
-  const up = value >= 0;
+/**
+ * The change against the previous period: `by` is the difference (now − was), `pct` the same as a
+ * percentage of `was` (null when `was` is 0, since a rise from nothing has no percentage). Null when
+ * either side is missing, so a figure without a previous period shows no change at all.
+ */
+export function changeOf(now, was) {
+  const n = Number(now), w = Number(was);
+  if (now == null || was == null || !Number.isFinite(n) || !Number.isFinite(w)) return null;
+  return { by: n - w, pct: w ? ((n - w) / Math.abs(w)) * 100 : null };
+}
+
+const pctText = (v) => {
+  const a = Math.abs(v);
+  return `${a < 10 && Math.round(a * 10) % 10 ? a.toFixed(1) : Math.round(a)}%`;
+};
+
+/**
+ * A change against the previous period, "▲ +12 · +3.4%": green up, rose down (the other way round
+ * with `invert`), ink when nothing moved. `format` writes the difference the way the figure is
+ * written (money, a count); `pct` alone (no `by`) shows just the percentage. `vs` names the period
+ * compared with, for the tooltip and screen readers ("the 30 days before").
+ */
+export function Change({ by, pct, format = num, invert = false, vs, className }) {
+  const hasBy = by != null && Number.isFinite(by);
+  const hasPct = pct != null && Number.isFinite(pct);
+  if (!hasBy && !hasPct) return null;
+  const sign = hasBy ? Math.sign(Math.round(by * 100)) : Math.sign(Math.round(pct * 10));
+  const tail = vs ? ` against ${vs}` : '';
+  if (sign === 0) {
+    return <span title={`No change${tail}`} className={cx('inline-flex shrink-0 items-center whitespace-nowrap text-[12px] font-semibold tabular-nums text-[var(--ff-text-2)]', className)}>No change</span>;
+  }
+  const up = sign > 0;
   const good = invert ? !up : up;
+  const minus = '\u2212';
+  const abs = hasBy ? `${up ? '+' : minus}${format(Math.abs(by))}` : null;
+  const pc = hasPct ? `${up ? '+' : minus}${pctText(pct)}` : hasBy ? 'new' : null;
+  const words = `${up ? 'Up' : 'Down'} ${[hasBy && format(Math.abs(by)), hasPct && pctText(pct)].filter(Boolean).join(', ')}${tail}`;
   return (
-    <span className={cx('inline-flex shrink-0 items-center gap-0.5 text-[12px] font-semibold tabular-nums', good ? 'text-[var(--ff-profit)]' : 'text-[var(--ff-loss)]')}>
-      {up ? '▲' : '▼'} {up ? '+' : '\u2212'}{Math.abs(value).toFixed(0)}%
+    <span title={words} aria-label={words} className={cx('inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[12px] font-semibold tabular-nums', good ? 'text-[var(--ff-profit)]' : 'text-[var(--ff-loss)]', className)}>
+      <span aria-hidden="true" className="text-[0.8em]">{up ? '▲' : '▼'}</span>
+      <span aria-hidden="true">{abs ?? pc}</span>
+      {abs && pc && <span aria-hidden="true" className="opacity-75">· {pc}</span>}
     </span>
   );
+}
+
+/** A percentage change on its own (`value` in %); see Change for the difference as well. */
+export function Delta({ value, invert = false }) {
+  return <Change pct={value} invert={invert} />;
 }
 
 /** "Live · updated 12s ago": a pulsing dot and a counter that ticks every second. */
@@ -137,7 +174,7 @@ const smooth = (pts, top, bottom) => pts.map((p, i) => {
 }).join(' ');
 export { smooth };
 
-function KpiArt({ kind, series, color, h, pct, live, id }) {
+export function KpiArt({ kind, series, color, h, pct, live, id, ringText = true }) {
   if (kind === 'none') return null;
   const xs = (series || []).slice(-14).map((v) => Number(v) || 0);
   const max = Math.max(1, ...xs);
@@ -149,7 +186,7 @@ function KpiArt({ kind, series, color, h, pct, live, id }) {
       <svg viewBox="0 0 64 64" style={{ height: h, width: h }} className="shrink-0" aria-hidden="true">
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" style={{ stroke: 'var(--ff-sunken)' }} />
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" strokeLinecap="round" stroke={color} strokeDasharray={`${(c * v) / 100} ${c}`} transform="rotate(-90 32 32)" className="art-ring" style={{ '--c': c }} />
-        <text x="32" y="36" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="currentColor">{Math.round(v)}%</text>
+        {ringText && <text x="32" y="36" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="currentColor">{Math.round(v)}%</text>}
       </svg>
     );
   }
@@ -219,14 +256,14 @@ function KpiArt({ kind, series, color, h, pct, live, id }) {
  * A KPI tile. `kind` picks its graph: area, step, bars, ring, ecg or eq. `layout="split"` puts the
  * figure and the graph side by side for wide tiles.
  */
-export function Kpi({ id, icon: Icon, label, value, format = num, sub, delta, invertDelta, kind = 'area', series, color = C.sapphire, pct, live, layout = 'stack', artH = 52, tone, className }) {
+export function Kpi({ id, icon: Icon, label, value, format = num, sub, delta, deltaBy, deltaVs, invertDelta, kind = 'area', series, color = C.sapphire, pct, live, layout = 'stack', artH = 52, tone, className, ringText }) {
   const head = (
     <div className="flex items-center justify-between gap-2">
       <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">
         {Icon && <Icon className="h-4 w-4 text-[var(--ff-link)]" strokeWidth={1.8} />}
         {label}
       </span>
-      <Delta value={delta} invert={invertDelta} />
+      <Change pct={delta} by={deltaBy} format={format} vs={deltaVs} invert={invertDelta} />
     </div>
   );
   const figure = (
@@ -237,19 +274,22 @@ export function Kpi({ id, icon: Icon, label, value, format = num, sub, delta, in
       {sub && <p className="mt-2 truncate text-xs text-[var(--ff-text-2)]">{sub}</p>}
     </div>
   );
-  const art = <KpiArt kind={kind} series={series} color={color} h={artH} pct={pct} live={live} id={id} />;
+  // ringText={false} drops the percentage inside a ring when the figure beside it already says it.
+  const art = <KpiArt kind={kind} series={series} color={color} h={artH} pct={pct} live={live} id={id} ringText={ringText} />;
+  // The figure sits right under the label on every tile, so a row of tiles stretched to the tallest
+  // one keeps its figures on one line; only the graph drops to the bottom edge.
   return (
-    <div className={cx('ff-card relative flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl p-4', className)}>
+    <div className={cx('ff-card relative flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl p-4', className)}>
       <div className="relative">{head}</div>
       {layout === 'split' ? (
-        <div className="relative flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
+        <div className="relative flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
           {figure}
           <div className={cx('min-w-0', kind === 'ring' ? 'shrink-0' : 'sm:flex-1')}>{art}</div>
         </div>
       ) : (
-        <div className="relative flex flex-col gap-3">
+        <div className="relative flex flex-1 flex-col gap-3">
           {figure}
-          {art}
+          {kind !== 'none' && <div className="mt-auto">{art}</div>}
         </div>
       )}
     </div>

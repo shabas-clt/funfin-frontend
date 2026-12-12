@@ -16,9 +16,10 @@ export function Modal({ isOpen, onClose, title, children, className }) {
         className
       )}>
         <div className="flex items-center justify-between pb-4 border-b border-[var(--ff-border)] mb-4">
-          <h2 className="text-[17px] font-semibold tracking-tight text-[var(--ff-text-1)]">{title}</h2>
+          <h2 className="text-[18px] font-semibold tracking-tight text-[var(--ff-text-1)]">{title}</h2>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="rounded-full p-1.5 text-[var(--ff-text-3)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)] transition-colors"
           >
             <X className="h-5 w-5" />

@@ -40,7 +40,7 @@ export default function CertificateFilters({ filters, setFilters, setPage }) {
 
         <div>
           <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1.5">
-            Sort By
+            Sort by
           </label>
           <select
             value={filters.sort_by}

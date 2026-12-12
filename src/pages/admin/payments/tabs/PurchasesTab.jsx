@@ -6,6 +6,7 @@ import { paymentsApi, errorText } from '@/api/paymentsApi';
 import PurchaseTable, { Pager } from '@/components/admin/payments/PurchaseTable';
 import { CHANNEL_LABELS, KIND_LABELS, inputClass, selectClass } from '@/components/admin/payments/badges';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
 
 const PAGE_SIZE = 20;
 
@@ -16,6 +17,9 @@ export default function PurchasesTab({ onOpenUser }) {
   const [total, setTotal] = useCachedState('payments-purchases:total', 0);
   const [skip, setSkip] = useCachedState('payments-purchases:skip', 0);
   const [loading, setLoading] = useState(true);
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
   const showSkeleton = loading && !hasCached('payments-purchases:rows');
   const isRefreshing = loading && !showSkeleton;
   const { begin: beginRequest, isLatest } = useLatestRequest();
@@ -43,18 +47,58 @@ export default function PurchasesTab({ onOpenUser }) {
         if (toDate) params.toDate = toDate;
         const res = await paymentsApi.purchases(params);
         if (!isLatest(id)) return;
-        setRows(res.purchases || []);
-        setTotal(res.total || 0);
+        const list = res.purchases || [];
+        const count = res.total || 0;
+        // A page past the end (rows were refunded or filtered away): go to the last real page.
+        if (!list.length && nextSkip > 0 && count > 0) {
+          load(Math.floor((count - 1) / PAGE_SIZE) * PAGE_SIZE);
+          return;
+        }
+        setRows(list);
+        setTotal(count);
         setSkip(nextSkip);
+        setLoadError(false);
       } catch (err) {
         if (!isLatest(id)) return;
-        toast.error(errorText(err, 'Failed to load purchases'));
+        setLoadError(true);
+        setTries((n) => n + 1);
+        toast.error(errorText(err, 'Couldn’t load purchases'));
       } finally {
         if (isLatest(id)) setLoading(false);
       }
     },
     [search, kind, channel, status, fromDate, toDate, beginRequest, isLatest, setRows, setTotal, setSkip],
   );
+
+  const filtered = !!(search || kind || channel || status || fromDate || toDate);
+  const resetAllFilters = () => {
+    setSearchInput('');
+    setSearch('');
+    setKind('');
+    setChannel('');
+    setStatus('');
+    setFromDate('');
+    setToDate('');
+  };
+  const retry = () => load(skip);
+
+  // A failed load with nothing on screen says so instead of claiming the list is empty.
+  let tableState;
+  if (loadError && !rows.length) {
+    tableState = <ErrorState compact what="the purchases" onRetry={retry} retrying={loading} tries={tries} />;
+  } else if (filtered) {
+    tableState = (
+      <StatePanel
+        compact
+        art="results"
+        title="No purchase matches"
+        text={search ? `Nothing matches “${search}”. Try another word or clear the filters.` : 'Nothing in this filter. Try another one.'}
+        secondary={{ label: 'Clear filters', onClick: resetAllFilters }}
+      />
+    );
+  } else {
+    tableState = <StatePanel compact art="payments" title="No purchases yet" text="Purchases from the app show up here." />;
+  }
 
   useEffect(() => {
     // On open, refresh the page the admin was on; after a filter or search
@@ -121,10 +165,12 @@ export default function PurchasesTab({ onOpenUser }) {
           />
         </div>
 
+        {loadError && rows.length > 0 && <StaleNote onRetry={retry} />}
         <div className={`transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
           <PurchaseTable
             rows={rows}
-            loading={showSkeleton}
+            loading={showSkeleton && !loadError}
+            state={tableState}
             onReload={() => load(skip)}
             onOpenUser={onOpenUser}
           />

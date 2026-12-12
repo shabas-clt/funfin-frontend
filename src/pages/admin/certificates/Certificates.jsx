@@ -12,6 +12,7 @@ import CertificateSignaturesModal from '../../../components/admin/certificates/C
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import PageIcon from '@/components/console/PageIcon';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
 
 export default function Certificates() {
   const { isAuthenticated } = useAuth();
@@ -38,13 +39,22 @@ export default function Certificates() {
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [showSignatures, setShowSignatures] = useState(false);
+  // A failed load: with rows on screen they stay (a stale note says so); with none, an error state.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
+  // The filters and page behind the rows on screen. A failed load for others clears the rows
+  // rather than leave a list that doesn't match them; a failed refresh keeps them.
+  const queryKey = [page, debouncedQ, filters.revoked, filters.sort_by, filters.order].join('|');
+  const [shownKey, setShownKey] = useCachedState('certificates:shownKey', null);
 
   const limit = 20;
 
-  const loadCertificates = async (isRefresh = false) => {
+  const loadCertificates = async () => {
     if (!isAuthenticated) return;
     const id = request.begin();
-    if (!isRefresh) setLoading(true);
+    const key = queryKey;
+    // Rows already on screen stay (dimmed) while this runs; the Refresh button shows it is working.
+    setLoading(true);
 
     try {
       const params = {
@@ -58,12 +68,26 @@ export default function Certificates() {
 
       const data = await certificatesApi.list(params);
       if (!request.isLatest(id)) return;
-      setCertificates(data.items || []);
-      setTotal(data.total || 0);
+      const rows = data.items || [];
+      const count = data.total || 0;
+      // A page left empty (its last certificate was deleted): go to the last page that has rows.
+      const lastPage = Math.max(1, Math.ceil(count / limit));
+      if (!rows.length && page > lastPage) {
+        setPage(lastPage);
+        return;
+      }
+      setCertificates(rows);
+      setTotal(count);
+      setLoadError(false);
+      setShownKey(key);
     } catch (error) {
       if (!request.isLatest(id)) return;
-      const message = typeof error === 'string' ? error : 'Failed to load certificates';
-      toast.error(message);
+      if (shownKey !== key) {
+        setCertificates([]);
+        setTotal(0);
+        setShownKey(key);
+      }
+      setLoadError(true);
       console.error('Certificates fetch error:', error);
     } finally {
       if (request.isLatest(id)) setLoading(false);
@@ -75,7 +99,17 @@ export default function Certificates() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, page, debouncedQ, filters.revoked, filters.sort_by, filters.order]);
 
-  const handleRefresh = () => loadCertificates(true);
+  const handleRefresh = () => loadCertificates();
+  const retry = () => {
+    setTries((t) => t + 1);
+    loadCertificates();
+  };
+  const filtersActive = Boolean(debouncedQ || filters.revoked !== '');
+  const resetAllFilters = () => {
+    setFilters((prev) => ({ ...prev, q: '', revoked: '' }));
+    setPage(1);
+  };
+  const q = debouncedQ.trim();
 
   const handleViewDetails = (cert) => {
     setSelected(cert);
@@ -89,7 +123,7 @@ export default function Certificates() {
       await certificatesApi.remove(toDelete.certificateId);
       toast.success('Certificate deleted');
       setToDelete(null);
-      loadCertificates(true);
+      loadCertificates();
     } catch (error) {
       const message = typeof error === 'string' ? error : 'Failed to delete certificate';
       toast.error(message);
@@ -106,7 +140,7 @@ export default function Certificates() {
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Certificates</h1>
+          <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />Certificates</h1>
           <p className="text-[var(--ff-text-2)] text-sm mt-1">
             Issued course-completion certificates
           </p>
@@ -135,6 +169,8 @@ export default function Certificates() {
 
       <CertificateFilters filters={filters} setFilters={setFilters} setPage={setPage} />
 
+      {loadError && certificates.length > 0 && <StaleNote onRetry={retry} />}
+
       {showSkeleton ? (
         <div className="ff-card rounded-2xl p-6">
           <div className="space-y-4">
@@ -150,10 +186,18 @@ export default function Certificates() {
             ))}
           </div>
         </div>
+      ) : certificates.length === 0 && loadError ? (
+        <ErrorState card what="the certificates" onRetry={retry} retrying={loading} tries={tries} />
+      ) : certificates.length === 0 && filtersActive ? (
+        <StatePanel
+          card
+          art="results"
+          title="No certificate matches"
+          text={q ? `Nothing matches “${q}”. Try another word or clear the filters.` : 'Nothing in this filter. Try another one.'}
+          secondary={{ label: 'Clear filters', onClick: resetAllFilters }}
+        />
       ) : certificates.length === 0 ? (
-        <div className="ff-card rounded-2xl p-12 text-center">
-          <p className="text-[var(--ff-text-3)]">No certificates found</p>
-        </div>
+        <StatePanel card art="box" title="No certificates yet" text="Certificates appear here when learners finish a course." />
       ) : (
         <div className={`space-y-5 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
           <CertificatesTable

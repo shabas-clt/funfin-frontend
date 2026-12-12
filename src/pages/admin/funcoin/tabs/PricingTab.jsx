@@ -9,8 +9,13 @@ import { funcoinPriceSchema } from '@/lib/validation/schemas';
 import { formatInr, formatUsd, formatShortDateTime } from '@/lib/format';
 import FieldError from '@/components/shared/FieldError';
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
 
 const PAGE_SIZE = 10;
+
+const bone = 'animate-pulse rounded bg-[var(--ff-sunken)]';
+const pagerBtn =
+  'inline-flex h-8 items-center rounded-lg px-3 text-xs text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]';
 
 export default function PricingTab() {
   // Rate and history are cached so reopening this tab shows them at once
@@ -21,6 +26,10 @@ export default function PricingTab() {
   const [historyTotal, setHistoryTotal] = useCachedState('funcoin-pricing:historyTotal', 0);
   const [skip, setSkip] = useCachedState('funcoin-pricing:skip', 0);
   const [loadingHistory, setLoadingHistory] = useState(true);
+  // Set when the last load of each card failed; cleared when one succeeds.
+  const [currentError, setCurrentError] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
+  const [historyTries, setHistoryTries] = useState(0);
   const showCurrentSkeleton = loadingCurrent && !hasCached('funcoin-pricing:current');
   const showHistorySkeleton = loadingHistory && !hasCached('funcoin-pricing:history');
   const isRefreshingHistory = loadingHistory && !showHistorySkeleton;
@@ -55,6 +64,7 @@ export default function PricingTab() {
       setLoadingCurrent(true);
       const res = await api.get('/funcoin/price');
       setCurrent(res);
+      setCurrentError(false);
       if (!isDirtyRef.current) {
         reset({
           pricePerCoin: res?.pricePerCoin ?? '',
@@ -63,7 +73,8 @@ export default function PricingTab() {
         });
       }
     } catch {
-      toast.error('Failed to load current price');
+      setCurrentError(true);
+      toast.error('Couldn’t load the current price');
     } finally {
       setLoadingCurrent(false);
     }
@@ -77,12 +88,22 @@ export default function PricingTab() {
         params: { skip: nextSkip, limit: PAGE_SIZE },
       });
       if (!isLatest(id)) return;
-      setHistory(res.history || []);
-      setHistoryTotal(res.total || 0);
+      const list = res.history || [];
+      const count = res.total || 0;
+      // A page past the end: go to the last real page.
+      if (!list.length && nextSkip > 0 && count > 0) {
+        loadHistory(Math.floor((count - 1) / PAGE_SIZE) * PAGE_SIZE);
+        return;
+      }
+      setHistory(list);
+      setHistoryTotal(count);
       setSkip(nextSkip);
+      setHistoryError(false);
     } catch {
       if (!isLatest(id)) return;
-      toast.error('Failed to load pricing history');
+      setHistoryError(true);
+      setHistoryTries((n) => n + 1);
+      toast.error('Couldn’t load the pricing history');
     } finally {
       if (isLatest(id)) setLoadingHistory(false);
     }
@@ -129,17 +150,32 @@ export default function PricingTab() {
             </div>
             <div>
               <div className="text-sm text-[var(--ff-text-2)]">Current rate</div>
+              {showCurrentSkeleton && !currentError ? (
+                <div className={`${bone} mt-1 h-8 w-32`} aria-hidden="true" />
+              ) : !current && currentError ? (
+                <div className="text-sm text-[var(--ff-text-2)]">
+                  Couldn’t load the current rate.{' '}
+                  <button
+                    type="button"
+                    onClick={loadCurrent}
+                    disabled={loadingCurrent}
+                    className="font-semibold text-[var(--ff-link)] hover:underline disabled:opacity-60"
+                  >
+                    {loadingCurrent ? 'Trying again…' : 'Try again'}
+                  </button>
+                </div>
+              ) : (
               <div className="text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[var(--ff-text-1)]">
-                {showCurrentSkeleton
-                  ? '—'
-                  : current?.pricePerCoinUsd != null
+                {current?.pricePerCoinUsd != null
                   ? formatUsd(current.pricePerCoinUsd)
                   : formatInr(current?.pricePerCoin)}
                 <span className="text-sm text-[var(--ff-text-2)] font-medium"> / coin</span>
               </div>
-              {!showCurrentSkeleton && current?.pricePerCoinUsd != null && (
+              )}
+              {current && current.pricePerCoinUsd != null && (
                 <div className="text-xs text-[var(--ff-text-3)]">≈ {formatInr(current?.pricePerCoin)}</div>
               )}
+              {current && currentError && <StaleNote onRetry={loadCurrent} what="the last rate" />}
             </div>
           </div>
 
@@ -212,19 +248,37 @@ export default function PricingTab() {
         <CardContent className="p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">History</h3>
-            <div className="text-xs text-[var(--ff-text-2)]">
-              {historyTotal} change{historyTotal === 1 ? '' : 's'}
-            </div>
+            {!(historyError && history.length === 0) && !showHistorySkeleton && (
+              <div className="text-xs text-[var(--ff-text-2)]">
+                {historyTotal} change{historyTotal === 1 ? '' : 's'}
+              </div>
+            )}
           </div>
 
-          {showHistorySkeleton ? (
-            <div className="h-40 flex items-center justify-center text-sm text-[var(--ff-text-2)]">
-              <Loader2 className="w-4 h-4 animate-spin" /> <span className="ml-2">Loading…</span>
+          {historyError && history.length > 0 && <StaleNote onRetry={() => loadHistory(skip)} />}
+
+          {historyError && history.length === 0 ? (
+            <ErrorState
+              compact
+              what="the pricing history"
+              onRetry={() => loadHistory(skip)}
+              retrying={loadingHistory}
+              tries={historyTries}
+            />
+          ) : showHistorySkeleton ? (
+            <div className="divide-y divide-[var(--ff-border)]" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="py-3 flex items-start justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className={`${bone} h-4 w-20`} />
+                    <div className={`${bone} h-3 w-40`} />
+                  </div>
+                  <div className={`${bone} h-3 w-24`} />
+                </div>
+              ))}
             </div>
           ) : history.length === 0 ? (
-            <div className="h-40 flex items-center justify-center text-sm text-[var(--ff-text-2)]">
-              No price changes yet.
-            </div>
+            <StatePanel compact art="box" title="No price changes yet" text="Each price you save shows up here with its note." />
           ) : (
             <div className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshingHistory ? 'opacity-60' : ''}`}>
               {history.map((row) => (
@@ -258,7 +312,7 @@ export default function PricingTab() {
                 type="button"
                 disabled={skip === 0 || loadingHistory}
                 onClick={() => loadHistory(Math.max(0, skip - PAGE_SIZE))}
-                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                className={pagerBtn}
               >
                 Previous
               </button>
@@ -266,7 +320,7 @@ export default function PricingTab() {
                 type="button"
                 disabled={skip + PAGE_SIZE >= historyTotal || loadingHistory}
                 onClick={() => loadHistory(skip + PAGE_SIZE)}
-                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                className={pagerBtn}
               >
                 Next
               </button>
