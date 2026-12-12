@@ -14,11 +14,14 @@ import ViewAsHandoff from '../pages/auth/ViewAsHandoff';
 const Dashboard = lazyPage(() => import('../pages/admin/dashboard/Dashboard'));
 const Launcher = lazyPage(() => import('../pages/console/Launcher'));
 const Analytics = lazyPage(() => import('../pages/admin/analytics/Analytics'));
+const Explore = lazyPage(() => import('../pages/admin/growth/Explore'));
 const ByModule = lazyPage(() => import('../pages/admin/management/ByModule'));
 const ByRole = lazyPage(() => import('../pages/admin/management/ByRole'));
 const Reviews = lazyPage(() => import('../pages/admin/management/Reviews'));
 const CourseList = lazyPage(() => import('../pages/admin/courses/CourseList'));
 const MarketingDashboard = lazyPage(() => import('../pages/marketing/MarketingDashboard'));
+// Development only: every state of the Marketing pages on one page.
+const StatesGallery = import.meta.env.DEV ? lazyPage(() => import('../pages/marketing/StatesGallery')) : null;
 const CourseEditor = lazyPage(() => import('../pages/admin/courses/CourseEditor'));
 const StudentManagement = lazyPage(() => import('../pages/admin/students/StudentManagement'));
 const AdminManagement = lazyPage(() => import('../pages/admin/admins/AdminManagement'));
@@ -75,6 +78,7 @@ const AppRoutes = () => {
             <Route path="management/roles" element={<PageTransition><ByRole /></PageTransition>} />
             <Route path="management/reviews" element={<PageTransition><Reviews /></PageTransition>} />
             <Route path="dashboard" element={<PageTransition><Dashboard /></PageTransition>} />
+            <Route path="dashboard/explore/:metric" element={<PageTransition><Explore /></PageTransition>} />
             <Route path="course-insights" element={<PageTransition><MarketingDashboard /></PageTransition>} />
             <Route path="courses" element={<PageTransition><CourseList /></PageTransition>} />
             <Route path="courses/new" element={<PageTransition><CourseEditor /></PageTransition>} />
@@ -140,6 +144,7 @@ const AppRoutes = () => {
             <Route path="courses/new" element={<PageTransition><CourseEditor /></PageTransition>} />
             <Route path="courses/:id/edit" element={<PageTransition><CourseEditor /></PageTransition>} />
           </Route>
+          {StatesGallery && <Route path="/marketing-states" element={<StatesGallery />} />}
         </Route>
 
         {/* Default redirect */}

@@ -52,7 +52,7 @@ export default function ConsoleLayout() {
   }, [location.pathname]);
 
   return (
-    <div className="ff-console relative min-h-screen font-sans text-[var(--ff-text-1)]">
+    <div className={`ff-console relative min-h-screen font-sans text-[var(--ff-text-1)] ${department ? 'ff-glass' : ''}`}>
       <div className="ff-backdrop" aria-hidden="true" />
       <MarketBackdrop showGlyphs={!department} />
       <div className="relative z-[1] flex items-start">
@@ -67,11 +67,16 @@ export default function ConsoleLayout() {
         <div className="min-w-0 flex-1">
           <ViewAsBanner />
           <TopBar department={department} page={page} showLauncher={showLauncher} onMenu={() => setMenuOpen(true)} />
-          <main className="w-full min-w-0 px-4 py-5 md:px-6 lg:px-8 lg:py-7">
-            {/* Keyed by theme: charts read DESIGN.md's per-theme chart colours when they draw. */}
-            <Suspense key={theme} fallback={<PageFallback />}>
-              <Outlet />
-            </Suspense>
+          {/* One page width for every page, shared with the top bar: 16/24/32 px gutters, and on wide
+              screens the content stops at 1600 px and centres, so no page sits flush left while
+              another floats in the middle. */}
+          <main className="w-full min-w-0 px-4 pb-8 pt-2 sm:px-6 lg:px-8 lg:pt-4">
+            <div className={`mx-auto w-full min-w-0 max-w-[1600px] ${department ? '' : 'ff-home-page'}`}>
+              {/* Keyed by theme: charts read DESIGN.md's per-theme chart colours when they draw. */}
+              <Suspense key={theme} fallback={<PageFallback />}>
+                <Outlet />
+              </Suspense>
+            </div>
           </main>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { roleColors } from '@/lib/roleColors';
 import { Pie } from 'react-chartjs-2';
 import { useTheme } from '@/context/ThemeContext';
+import { StatePanel } from '@/components/console/StatePanel';
 import {
   Chart as ChartJS,
   ArcElement,
@@ -14,8 +15,8 @@ export default function StatusPieChart({ analytics }) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  const successfulReferrals = analytics.successfulReferrals || 0;
-  const pendingReferrals = analytics.pendingReferrals || 0;
+  const successfulReferrals = Number(analytics.successfulReferrals) || 0;
+  const pendingReferrals = Number(analytics.pendingReferrals) || 0;
   const totalReferrals = successfulReferrals + pendingReferrals;
 
   const data = {
@@ -67,29 +68,32 @@ export default function StatusPieChart({ analytics }) {
   if (totalReferrals === 0) {
     return (
       <div className="ff-card rounded-2xl p-6">
-        <h3 className="text-[16px] font-bold text-[var(--ff-text-1)] mb-4">Referral Status Distribution</h3>
-        <div className="flex items-center justify-center h-64 text-[var(--ff-text-3)]">
-          <p>No referral data available</p>
-        </div>
+        <h3 className="text-[16px] font-semibold text-[var(--ff-text-1)] mb-4">Referral status distribution</h3>
+        <StatePanel
+          compact
+          art="data"
+          title="No referral data yet"
+          text="The chart fills in once people sign up with a referral code."
+        />
       </div>
     );
   }
 
   return (
     <div className="ff-card rounded-2xl p-6">
-      <h3 className="text-[16px] font-bold text-[var(--ff-text-1)] mb-4">Referral Status Distribution</h3>
+      <h3 className="text-[16px] font-semibold text-[var(--ff-text-1)] mb-4">Referral status distribution</h3>
       <div className="h-64">
         <Pie data={data} options={options} />
       </div>
       <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
         <div className="text-center">
-          <p className="text-[var(--ff-text-2)]">Success Rate</p>
+          <p className="text-[var(--ff-text-2)]">Success rate</p>
           <p className="text-lg font-semibold text-[var(--ff-profit)]">
             {totalReferrals > 0 ? ((successfulReferrals / totalReferrals) * 100).toFixed(1) : 0}%
           </p>
         </div>
         <div className="text-center">
-          <p className="text-[var(--ff-text-2)]">Pending Rate</p>
+          <p className="text-[var(--ff-text-2)]">Pending rate</p>
           <p className="text-lg font-semibold text-[var(--ff-on-warning-soft)]">
             {totalReferrals > 0 ? ((pendingReferrals / totalReferrals) * 100).toFixed(1) : 0}%
           </p>

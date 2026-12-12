@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Gift, Loader2, Search } from 'lucide-react';
+import { Gift, Loader2, RefreshCw, Search } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Card, CardContent } from '@/components/ui/card';
 import { paymentsApi, errorText } from '@/api/paymentsApi';
@@ -7,26 +7,71 @@ import { formatNumber, formatShortDate, formatShortDateTime, formatUsd } from '@
 import PurchaseTable from '@/components/admin/payments/PurchaseTable';
 import ActionDialog from '@/components/admin/payments/ActionDialog';
 import { CHANNEL_LABELS, inputClass, selectClass } from '@/components/admin/payments/badges';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
+
+const bone = 'animate-pulse rounded bg-[var(--ff-sunken)]';
+
+// Bones in the shape of a customer: name line, four summary cards, purchase rows.
+function CustomerSkeleton() {
+  return (
+    <div className="space-y-3" aria-hidden="true">
+      <div className="space-y-2">
+        <div className={`${bone} h-6 w-48`} />
+        <div className={`${bone} h-4 w-80 max-w-full`} />
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[0, 1, 2, 3].map((i) => (
+          <Card key={i}>
+            <CardContent className="p-4 space-y-2">
+              <div className={`${bone} h-3 w-20`} />
+              <div className={`${bone} h-7 w-24`} />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          {[0, 1, 2, 3].map((i) => <div key={i} className={`${bone} h-4 w-full`} />)}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 function UserSearch({ onSelect }) {
   const [input, setInput] = useState('');
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
+  // The term the shown results (or the failure) belong to.
+  const [searched, setSearched] = useState('');
+  const [failed, setFailed] = useState(false);
 
-  const search = async (e) => {
-    e.preventDefault();
-    const q = input.trim();
+  const run = async (q) => {
     if (!q) return;
     setLoading(true);
+    setSearched(q);
     try {
       const res = await paymentsApi.searchUsers(q);
       setResults(res.users || []);
+      setFailed(false);
       if (res.users?.length === 1) onSelect(res.users[0].id);
-    } catch (err) {
-      toast.error(errorText(err, 'Search failed'));
+    } catch {
+      setResults(null);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
+  };
+
+  const search = (e) => {
+    e.preventDefault();
+    run(input.trim());
+  };
+
+  const clear = () => {
+    setInput('');
+    setResults(null);
+    setFailed(false);
   };
 
   return (
@@ -41,7 +86,18 @@ function UserSearch({ onSelect }) {
         />
         {loading && <Loader2 className="w-4 h-4 animate-spin absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ff-text-3)]" />}
       </form>
-      {results && results.length === 0 && <div className="text-sm text-[var(--ff-text-2)]">No users found.</div>}
+      {failed && (
+        <ErrorState compact what="the user search" onRetry={() => run(searched)} retrying={loading} />
+      )}
+      {!failed && results && results.length === 0 && (
+        <StatePanel
+          compact
+          art="results"
+          title="No user matches"
+          text={`Nothing matches “${searched}”. Try a full email address or the user id.`}
+          secondary={{ label: 'Clear search', onClick: clear }}
+        />
+      )}
       {results && results.length > 1 && (
         <ul className="divide-y divide-[var(--ff-border)] border border-[var(--ff-border)] rounded-lg">
           {results.map((u) => (
@@ -65,19 +121,31 @@ function UserSearch({ onSelect }) {
 function GrantPanel({ user, onGranted }) {
   const [kind, setKind] = useState('course');
   const [courses, setCourses] = useState([]);
+  // True when the course list failed to load; the admin can try again.
+  const [coursesError, setCoursesError] = useState(false);
+  const [coursesLoading, setCoursesLoading] = useState(true);
   const [courseId, setCourseId] = useState('');
   const [days, setDays] = useState(30);
   const [coins, setCoins] = useState(100);
   const [action, setAction] = useState(null);
 
-  useEffect(() => {
+  const loadCourses = useCallback(() => {
+    setCoursesLoading(true);
     paymentsApi
       .courses()
-      .then((res) => setCourses(res.courses || []))
-      .catch(() => setCourses([]));
+      .then((res) => {
+        setCourses(res.courses || []);
+        setCoursesError(false);
+      })
+      .catch(() => setCoursesError(true))
+      .finally(() => setCoursesLoading(false));
   }, []);
 
-  const owned = new Set(user.courses.map((c) => c.courseId));
+  useEffect(() => {
+    loadCourses();
+  }, [loadCourses]);
+
+  const owned = new Set((user.courses || []).map((c) => c.courseId));
   const course = courses.find((c) => c.id === courseId);
 
   const summary =
@@ -130,9 +198,18 @@ function GrantPanel({ user, onGranted }) {
             <select
               value={courseId}
               onChange={(e) => setCourseId(e.target.value)}
+              disabled={coursesLoading || (coursesError && !courses.length)}
               className={`${selectClass} flex-1 min-w-0`}
             >
-              <option value="">Choose a course…</option>
+              <option value="">
+                {coursesLoading
+                  ? 'Loading courses…'
+                  : coursesError && !courses.length
+                    ? 'Couldn’t load the courses'
+                    : courses.length
+                      ? 'Choose a course…'
+                      : 'No courses yet'}
+              </option>
               {courses.map((c) => (
                 <option key={c.id} value={c.id} disabled={owned.has(c.id)}>
                   {c.title}
@@ -141,6 +218,15 @@ function GrantPanel({ user, onGranted }) {
                 </option>
               ))}
             </select>
+          )}
+          {kind === 'course' && coursesError && !coursesLoading && (
+            <button
+              type="button"
+              onClick={loadCourses}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--ff-border)] px-3 text-sm text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)]"
+            >
+              <RefreshCw className="w-4 h-4" /> Try again
+            </button>
           )}
           {kind === 'pro_signal' && (
             <input
@@ -196,13 +282,13 @@ function Summary({ data }) {
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">Pro Signals</div>
           <div
             className={`text-[28px] font-bold leading-tight tracking-tight tabular-nums mt-1 ${
-              pro.isActive ? 'text-[var(--ff-profit)]' : 'text-[var(--ff-text-3)]'
+              pro?.isActive ? 'text-[var(--ff-profit)]' : 'text-[var(--ff-text-3)]'
             }`}
           >
-            {pro.isActive ? 'Active' : 'Inactive'}
+            {pro?.isActive ? 'Active' : 'Inactive'}
           </div>
           <div className="text-[11px] text-[var(--ff-text-3)]">
-            {pro.isActive ? `until ${formatShortDate(pro.endsAt)}` : 'No current pass'}
+            {pro?.isActive ? `until ${formatShortDate(pro.endsAt)}` : 'No current pass'}
           </div>
         </CardContent>
       </Card>
@@ -210,7 +296,7 @@ function Summary({ data }) {
         <CardContent className="p-4">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">Courses owned</div>
           <div className="text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[var(--ff-text-1)] mt-1">
-            {formatNumber(data.courses.length)}
+            {formatNumber(data.courses?.length)}
           </div>
         </CardContent>
       </Card>
@@ -218,10 +304,10 @@ function Summary({ data }) {
         <CardContent className="p-4">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ff-text-2)]">Paid in total</div>
           <div className="text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[var(--ff-text-1)] mt-1">
-            {formatUsd(data.stats.paidUsd)}
+            {formatUsd(data.stats?.paidUsd)}
           </div>
           <div className="text-[11px] text-[var(--ff-text-3)]">
-            {formatNumber(data.stats.purchases)} purchases · {formatNumber(data.stats.refunds)} refunded
+            {formatNumber(data.stats?.purchases)} purchases · {formatNumber(data.stats?.refunds)} refunded
           </div>
         </CardContent>
       </Card>
@@ -235,8 +321,8 @@ function AccessLists({ data }) {
       <Card>
         <CardContent className="p-4">
           <div className="text-sm font-semibold text-[var(--ff-text-1)] mb-2">Courses</div>
-          {data.courses.length === 0 ? (
-            <div className="text-sm text-[var(--ff-text-2)]">No courses.</div>
+          {!data.courses?.length ? (
+            <div className="text-sm text-[var(--ff-text-2)]">No courses yet.</div>
           ) : (
             <ul className="text-sm divide-y divide-[var(--ff-border)]">
               {data.courses.map((c) => (
@@ -256,8 +342,8 @@ function AccessLists({ data }) {
       <Card>
         <CardContent className="p-4">
           <div className="text-sm font-semibold text-[var(--ff-text-1)] mb-2">Pro Signals passes</div>
-          {data.pro.passes.length === 0 ? (
-            <div className="text-sm text-[var(--ff-text-2)]">No passes.</div>
+          {!data.pro?.passes?.length ? (
+            <div className="text-sm text-[var(--ff-text-2)]">No Pro Signals passes yet.</div>
           ) : (
             <ul className="text-sm divide-y divide-[var(--ff-border)]">
               {data.pro.passes.map((p) => (
@@ -277,17 +363,26 @@ function AccessLists({ data }) {
 }
 
 export default function CustomerTab({ userId, onSelectUser }) {
-  const [data, setData] = useState(null);
+  // `data` is only shown for the user it was loaded for, so switching users
+  // never shows the previous customer while the next one loads.
+  const [loaded, setLoaded] = useState({ userId: null, data: null });
   const [loading, setLoading] = useState(false);
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
+  const data = userId && loaded.userId === userId ? loaded.data : null;
 
   const load = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
     try {
-      setData(await paymentsApi.user(userId));
+      const res = await paymentsApi.user(userId);
+      setLoaded({ userId, data: res });
+      setLoadError(false);
     } catch (err) {
-      toast.error(errorText(err, 'Failed to load user'));
-      setData(null);
+      setLoadError(true);
+      setTries((n) => n + 1);
+      toast.error(errorText(err, 'Couldn’t load this customer'));
     } finally {
       setLoading(false);
     }
@@ -302,20 +397,23 @@ export default function CustomerTab({ userId, onSelectUser }) {
       <UserSearch onSelect={onSelectUser} />
 
       {!userId && (
-        <div className="text-sm text-[var(--ff-text-2)] py-8 text-center">
-          Search for a user, or click a user in Purchases, to see everything they have paid for.
-        </div>
+        <StatePanel
+          card
+          art="people"
+          title="Pick a customer"
+          text="Search for a user above, or click a user in Purchases, to see everything they have paid for."
+        />
       )}
 
-      {userId && loading && !data && (
-        <div className="py-12 text-center text-[var(--ff-text-2)] text-sm">
-          <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-          Loading…
-        </div>
+      {userId && !data && loadError && (
+        <ErrorState card what="this customer" onRetry={load} retrying={loading} tries={tries} />
       )}
+
+      {userId && !data && !loadError && <CustomerSkeleton />}
 
       {data && (
         <>
+          {loadError && <StaleNote onRetry={load} what="the last details" />}
           <div>
             <div className="text-lg font-semibold text-[var(--ff-text-1)]">{data.user.name}</div>
             <div className="text-sm text-[var(--ff-text-2)]">
@@ -328,7 +426,17 @@ export default function CustomerTab({ userId, onSelectUser }) {
           <Card>
             <CardContent className="p-4">
               <div className="text-sm font-semibold text-[var(--ff-text-1)] mb-2">Purchase history</div>
-              <PurchaseTable rows={data.purchases} loading={loading} onReload={load} showUser={false} />
+              <div className={`transition-opacity ${loading ? 'opacity-60' : ''}`}>
+                <PurchaseTable
+                  rows={data.purchases || []}
+                  loading={false}
+                  onReload={load}
+                  showUser={false}
+                  state={
+                    <StatePanel compact art="payments" title="No purchases yet" text="This user hasn’t bought anything yet." />
+                  }
+                />
+              </div>
             </CardContent>
           </Card>
         </>

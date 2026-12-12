@@ -1,49 +1,52 @@
-import { useEffect, useRef, useState } from 'react';
-import { NavLink, Link, useLocation } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ChevronRight, Pin, PinOff, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import { LAUNCHER_PATH, activeSubpage, itemForPath, subpageHref } from '@/constants/departments';
+import TeamArt, { hasTeamArt } from '@/pages/console/launcher/TeamArt';
+import { THEMES, artCss } from '@/pages/console/launcher/themes';
+
+// The team picture in the home screen's colours (Logo Balance), so it looks the same here.
+const TEAM_ART_CSS = artCss(THEMES[0], '.ff-side-art');
 import { cn } from '@/lib/utils';
 
 /**
- * The team's own pages, drawn the way CLT Connect draws its department rail, in DESIGN.md colours.
+ * Text sizes follow CLT Connect's sidebar (2026-12-11): pages 14 px medium in 44 px rows with 20 px
+ * icons, sub-pages 13 px medium in 36 px rows with their own icons, the team's name 15 px semibold
+ * over a 12 px page count, and "All teams" 14 px medium. The current page keeps the same weight.
  *
- * Two states of one design: floating (a slim icon rail that opens while you point at it) and
- * pinned (held open). Either way the page makes room for the open rail. The pin is remembered. Below the lg breakpoint the same rail opens as a drawer from the top bar's menu.
+ * FunFin's sidebar (2026-12-11; restyled from the floating hover rail taken from CLT Connect). The
+ * same contents as before (the brand, the way back to All teams, the team, its pages and
+ * sub-pages), drawn as one full-height panel: the team's name and page count, a "Find a page"
+ * filter for long teams, section headings, sub-pages as an indented tree, and the current page as
+ * a soft fill with a sapphire-to-gold bar. It folds to its icons (remembered) and never opens on
+ * hover.
+ *
+ * Below the lg breakpoint the same panel opens as a drawer from the top bar's menu.
  */
 
-const PIN_KEY = 'ff-console-rail-pinned';
-const OPEN_MS = 170; // wait this long after the pointer arrives, so crossing the rail does not open it
-const CLOSE_MS = 380;
-const EASE = 'ease-[cubic-bezier(0.22,1,0.36,1)]';
-const WIDTH_OPEN = '16.5rem';
-const WIDTH_CLOSED = '4.25rem';
-
-const readPinned = () => {
-  try { return localStorage.getItem(PIN_KEY) === '1'; } catch { return false; }
+const COLLAPSE_KEY = 'ff-console-sidebar-collapsed';
+const readCollapsed = () => {
+  try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
 };
 
 export default function DepartmentSidebar({ department, showLauncher, open: drawerOpen, onClose }) {
-  const [pinned, setPinned] = useState(readPinned);
-  const togglePin = () => {
-    const next = !pinned;
-    setPinned(next);
-    try { localStorage.setItem(PIN_KEY, next ? '1' : '0'); } catch { /* private mode: not remembered */ }
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const toggle = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    try { localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0'); } catch { /* private mode: not remembered */ }
   };
-
   return (
     <>
-      <Rail department={department} showLauncher={showLauncher} pinned={pinned} onTogglePin={togglePin} />
+      <aside className={cn('sticky top-0 z-40 hidden h-screen shrink-0 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block', collapsed ? 'w-[68px]' : 'w-[256px]')}>
+        <Sidebar department={department} showLauncher={showLauncher} collapsed={collapsed} onToggle={toggle} />
+      </aside>
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button type="button" className="absolute inset-0 bg-[rgba(3,10,23,0.48)]" onClick={onClose} aria-label="Close menu" />
-          <motion.div
-            initial={{ x: -300 }}
-            animate={{ x: 0 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 38 }}
-            className="absolute inset-y-0 left-0"
-          >
-            <Rail department={department} showLauncher={showLauncher} drawer onClose={onClose} />
+          <motion.div initial={{ x: -320 }} animate={{ x: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 38 }} className="absolute inset-y-0 left-0 w-[268px]">
+            <Sidebar department={department} showLauncher={showLauncher} drawer onClose={onClose} />
           </motion.div>
         </div>
       )}
@@ -51,189 +54,122 @@ export default function DepartmentSidebar({ department, showLauncher, open: draw
   );
 }
 
-function Rail({ department, showLauncher, pinned = false, onTogglePin, drawer = false, onClose }) {
-  const { pathname, search } = useLocation();
-  const [hover, setHover] = useState(false);
-  const open = drawer || pinned || hover;
-  const [expanded, setExpanded] = useState({});
-  const timer = useRef(0);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const later = (fn, ms) => { clearTimeout(timer.current); timer.current = setTimeout(fn, ms); };
-  const arrive = () => later(() => setHover(true), OPEN_MS);
-  const depart = () => later(() => setHover(false), CLOSE_MS);
-
-  const active = itemForPath(department, pathname);
-  const home = showLauncher ? LAUNCHER_PATH : department.items[0].path;
-  const label = cn(
-    'whitespace-nowrap opacity-0 transition-opacity duration-200',
-    'group-data-[open=true]/rail:opacity-100 group-data-[open=true]/rail:delay-150',
-  );
+function Sidebar({ department, showLauncher, collapsed = false, onToggle, drawer = false, onClose }) {
   const done = () => { if (drawer) onClose?.(); };
+  return <PagePanel department={department} showLauncher={showLauncher} onPick={done} drawer={drawer} onClose={onClose} onToggle={onToggle} slim={collapsed && !drawer} />;
+}
+
+/** The current team's pages, with a filter, its sections and a tree of sub-pages. */
+function PagePanel({ department, showLauncher, onPick, drawer, onClose, onToggle, slim }) {
+  const { pathname, search } = useLocation();
+  const [q, setQ] = useState('');
+  const [expanded, setExpanded] = useState({});
+  const active = itemForPath(department, pathname);
+  const term = q.trim().toLowerCase();
+  const items = useMemo(() => (term
+    ? department.items.filter((it) => it.name.toLowerCase().includes(term) || (it.group || '').toLowerCase().includes(term) || it.subpages?.some((s) => s.label.toLowerCase().includes(term)))
+    : department.items), [department.items, term]);
   const DeptIcon = department.icon;
 
-  const nav = (
-    <nav
-      aria-label={`${department.name} pages`}
-      data-open={open}
-      onMouseEnter={() => { if (!pinned && !drawer) arrive(); }}
-      onMouseLeave={() => { if (!pinned && !drawer) depart(); }}
-      onFocus={() => { clearTimeout(timer.current); setHover(true); }}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHover(false); }}
-      onKeyDown={(e) => { if (e.key === 'Escape') { setHover(false); done(); } }}
-      style={{ width: open ? WIDTH_OPEN : WIDTH_CLOSED }}
-      className={cn(
-        'group/rail flex flex-col overflow-hidden rounded-xl border border-[var(--ff-border)] bg-[var(--ff-surface)] p-2',
-        'shadow-[0_16px_40px_-12px_rgba(0,84,148,0.28)] dark:shadow-none',
-        'transition-[width] duration-300 will-change-[width] [contain:layout_paint]', EASE,
-        drawer ? 'h-full rounded-l-none' : 'absolute bottom-3 left-2.5 top-2',
-      )}
-    >
-      {/* The brand sits at the top of the rail: the "f" mark while slim, the wordmark when open. */}
-      <Link to={home} state={{ department: department.id }} onClick={done} aria-label="FunFin, all teams" className="relative mb-1 flex h-14 shrink-0 items-center rounded-xl pl-[7px]">
-        <span className={cn('absolute left-[7px] transition-opacity duration-200', open ? 'opacity-0' : 'opacity-100')}>
-          <img src="/branding/mark-light.png" alt="" className="block h-[38px] w-[38px] dark:hidden" draggable={false} />
-          <img src="/branding/mark-dark.png" alt="" className="hidden h-[38px] w-[38px] dark:block" draggable={false} />
-        </span>
-        <span className={label}>
-          <img src="/branding/wordmark-light.png" alt="FunFin" className="block h-8 w-auto dark:hidden" draggable={false} />
-          <img src="/branding/wordmark-dark.png" alt="FunFin" className="hidden h-8 w-auto dark:block" draggable={false} />
-        </span>
-      </Link>
-
-      {/* Back to the launcher, and the way to dock the rail open */}
-      <div className="flex h-12 shrink-0 items-center">
-        {showLauncher ? (
-          <Link
-            to={LAUNCHER_PATH}
-            onClick={done}
-            title="All teams"
-            className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-2xl pl-[15px] pr-2 text-sm text-[var(--ff-text-2)] transition-colors hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]"
-          >
-            <ArrowLeft className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span className={label}>All teams</span>
-          </Link>
-        ) : <span className="flex-1" />}
-        {drawer ? (
-          <button type="button" onClick={onClose} aria-label="Close menu" className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]">
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+  return (
+    <nav aria-label={`${department.name} pages`} className="ff-pages flex h-full min-w-0 flex-col border-r border-[var(--ff-border)]">
+      {/* Brand, and the way to fold the panel */}
+      <div className={cn('flex h-16 shrink-0 items-center', slim ? 'justify-center' : 'justify-between pl-5 pr-3')}>
+        <Link to={showLauncher ? LAUNCHER_PATH : department.items[0].path} onClick={onPick} aria-label="FunFin, all teams" className="flex items-center">
+          {slim
+            ? <img src="/branding/mark-light.png" alt="" className="h-9 w-9" draggable={false} />
+            : <img src="/branding/wordmark-light.png" alt="FunFin" className="h-8 w-auto" draggable={false} />}
+        </Link>
+        {!slim && (drawer ? (
+          <button type="button" onClick={onClose} aria-label="Close menu" className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]"><X className="h-4 w-4" /></button>
         ) : (
-          <button
-            type="button"
-            onClick={() => { if (pinned) { clearTimeout(timer.current); setHover(true); } onTogglePin?.(); }}
-            aria-label={pinned ? 'Unpin the sidebar' : 'Pin the sidebar open'}
-            aria-pressed={pinned}
-            title={pinned ? 'Unpin' : 'Pin it open'}
-            className={cn(
-              'mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--ff-text-2)] transition-[opacity,color,background-color] duration-200 hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]',
-              'opacity-0 group-data-[open=true]/rail:opacity-100 group-data-[open=true]/rail:delay-100',
-              pinned && 'text-[var(--ff-link)]',
-            )}
-          >
-            {pinned ? <PinOff className="h-4 w-4" aria-hidden="true" /> : <Pin className="h-4 w-4" aria-hidden="true" />}
-          </button>
+          <button type="button" onClick={onToggle} title="Collapse" aria-label="Collapse the sidebar" className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ff-text-3)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]"><PanelLeftClose className="h-4 w-4" /></button>
+        ))}
+      </div>
+
+      {/* Back to All teams */}
+      {showLauncher && (
+        <div className={cn('shrink-0', slim ? 'flex justify-center' : 'px-3')}>
+          <Link to={LAUNCHER_PATH} onClick={onPick} title="All teams" className={cn('flex h-11 items-center gap-3 rounded-lg text-[14px] font-medium leading-5 text-[var(--ff-text-2)] transition-colors hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]', slim ? 'w-11 justify-center' : 'px-3')}>
+            <ArrowLeft className="h-5 w-5 shrink-0" />{!slim && 'All teams'}
+          </Link>
+        </div>
+      )}
+
+      {/* The team */}
+      <div className={cn('mb-2 mt-1 flex shrink-0 items-center gap-2.5', slim ? 'justify-center' : 'mx-3 rounded-xl border border-[var(--ff-border)] bg-[var(--ff-canvas)] p-2.5')} title={slim ? department.name : undefined}>
+        {/* The team's picture from the home screen's team cards; its plain icon where it has none. */}
+        {hasTeamArt(department.id)
+          ? <span className="ff-side-art flex h-10 w-12 shrink-0 items-center justify-center"><style>{TEAM_ART_CSS}</style><TeamArt id={department.id} width={slim ? 44 : 50} /></span>
+          : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--ff-primary-soft)] text-[var(--ff-on-primary-soft)]"><DeptIcon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>}
+        {!slim && (
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold leading-[18.75px] text-[var(--ff-text-1)]">{department.name}</span>
+            <span className="block text-[12px] font-medium leading-4 text-[var(--ff-text-2)]">{department.items.length} {department.items.length === 1 ? 'page' : 'pages'}</span>
+          </span>
         )}
       </div>
 
-      {/* Which team this is */}
-      <div className="flex h-14 shrink-0 items-center gap-3 pl-[15px]">
-        <span className="flex h-10 w-5 shrink-0 items-center justify-center text-[var(--ff-link)]">
-          <DeptIcon className="h-7 w-7 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-        </span>
-        <span className={cn(label, 'min-w-0')}>
-          <span className="block text-[15px] font-semibold leading-tight text-[var(--ff-text-1)]">{department.name}</span>
-          <span className="block text-xs text-[var(--ff-text-2)]">{department.items.length} pages</span>
-        </span>
-      </div>
-      <div className="mx-2 my-2 h-px shrink-0 bg-[var(--ff-border)]" />
+      {!slim && department.items.length > 7 && (
+        <label className="mx-3 mb-2 flex h-10 shrink-0 items-center gap-2 rounded-lg border border-[var(--ff-border)] bg-[var(--ff-canvas)] px-2.5 focus-within:border-[var(--ff-primary)]">
+          <Search className="h-3.5 w-3.5 shrink-0 text-[var(--ff-text-3)]" aria-hidden="true" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a page" aria-label="Find a page" className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--ff-text-1)] !shadow-none !outline-none placeholder:text-[var(--ff-text-3)]" style={{ backgroundImage: 'none' }} />
+        </label>
+      )}
 
-      <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {department.items.map((item, i) => {
-          const subs = item.subpages;
+      <ul className={cn('ff-side-scroll flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pb-4', slim ? 'px-2.5' : 'px-3')}>
+        {items.map((item, i) => {
           const isActive = active?.path === item.path;
-          const unfolded = !!subs && (expanded[item.path] ?? isActive);
+          const subs = item.subpages;
+          const unfolded = !!subs && !slim && (term ? true : (expanded[item.path] ?? isActive));
           const activeSub = isActive ? activeSubpage(item, pathname, search) : null;
-          const ItemIcon = item.icon;
-          // Long teams (Admin) keep their sections: a label while open, a hairline while slim.
-          const heading = item.group && item.group !== department.items[i - 1]?.group ? item.group : null;
+          const heading = item.group && item.group !== items[i - 1]?.group ? item.group : null;
+          const Icon = item.icon;
           return (
             <li key={item.path + item.name}>
-              {heading && (
-                <div className={cn('relative h-5', i > 0 ? 'mb-1 mt-2' : 'mb-1')}>
-                  {i > 0 && <span className="absolute inset-x-3 top-1/2 h-px bg-[var(--ff-border)] transition-opacity duration-200 group-data-[open=true]/rail:opacity-0" />}
-                  <p className={cn(label, 'px-[15px] text-[10.5px] font-semibold uppercase leading-5 tracking-[0.12em] text-[var(--ff-text-3)]')}>{heading}</p>
-                </div>
-              )}
+              {heading && (slim
+                ? (i > 0 && <span className="mx-auto my-2 block h-px w-6 bg-[var(--ff-border)]" aria-hidden="true" />)
+                : <p className="px-2.5 pb-1 pt-4 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--ff-text-3)]">{heading}</p>)}
               <div className="relative">
                 <NavLink
                   to={item.path}
                   state={{ department: department.id }}
-                  title={item.name}
-                  onClick={done}
-                  className={cn(
-                    'group/item relative isolate flex h-11 items-center gap-3 rounded-2xl pl-[15px] text-[14px] font-medium transition-colors',
-                    subs ? 'pr-11' : 'pr-3',
-                    isActive ? 'text-white' : 'text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]',
-                  )}
+                  onClick={onPick}
+                  title={slim ? item.name : undefined}
+                  className={cn('ff-page relative flex h-11 items-center gap-3 rounded-lg text-[14px] font-medium leading-[21px] transition-colors', slim ? 'justify-center' : cn('pl-3', subs ? 'pr-10' : 'pr-3'), isActive ? 'ff-page-on text-[var(--ff-on-primary-soft)]' : 'text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]')}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId={`rail-chip-${department.id}${drawer ? '-drawer' : ''}`}
-                      aria-hidden="true"
-                      className="absolute inset-0 -z-10 rounded-2xl bg-[var(--ff-primary)] shadow-[0_8px_24px_-8px_rgba(0,84,148,0.75)] dark:shadow-none"
-                      transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.8 }}
-                    />
-                  )}
-                  {ItemIcon && (
-                    <ItemIcon className={cn('h-5 w-5 shrink-0 transition-transform duration-300 group-hover/item:scale-110', EASE)} strokeWidth={1.8} aria-hidden="true" />
-                  )}
-                  <span className={cn(label, 'truncate')}>{item.name}</span>
+                  {Icon && <Icon className={cn('h-5 w-5 shrink-0', isActive ? 'text-[var(--ff-link)]' : '')} strokeWidth={1.8} aria-hidden="true" />}
+                  {!slim && <span className="truncate">{item.name}</span>}
                 </NavLink>
-                {subs && (
+                {subs && !slim && (
                   <button
                     type="button"
                     aria-label={`${unfolded ? 'Fold' : 'Unfold'} ${item.name}`}
                     aria-expanded={unfolded}
                     onClick={() => setExpanded((e) => ({ ...e, [item.path]: !unfolded }))}
-                    className={cn(
-                      'absolute right-1.5 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg opacity-0 transition-[opacity,background-color] duration-200',
-                      'group-data-[open=true]/rail:opacity-70 group-data-[open=true]/rail:delay-100 group-data-[open=true]/rail:hover:opacity-100',
-                      isActive ? 'text-white hover:bg-white/15' : 'text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]',
-                    )}
+                    className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-[var(--ff-text-3)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]"
                   >
-                    <ChevronRight className={cn('h-4 w-4 transition-transform duration-300', EASE, unfolded && 'rotate-90')} aria-hidden="true" />
+                    <ChevronRight className={cn('h-4 w-4 transition-transform duration-200', unfolded && 'rotate-90')} aria-hidden="true" />
                   </button>
                 )}
               </div>
-
-              {/* The sub-pages: the row's height eases open, so the items below slide down with it. */}
               {subs && (
-                <div
-                  className={cn(
-                    'grid transition-[grid-template-rows,opacity] duration-300', EASE,
-                    unfolded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
-                    'group-data-[open=false]/rail:grid-rows-[0fr] group-data-[open=false]/rail:opacity-0',
-                  )}
-                >
-                  <ul className="ml-[1.55rem] min-h-0 overflow-hidden border-l border-[var(--ff-border)] pl-2">
+                <div className={cn('grid transition-[grid-template-rows,opacity] duration-300', unfolded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}>
+                  <ul className="ml-[21px] min-h-0 overflow-hidden border-l border-[var(--ff-border)] pl-2">
                     {subs.map((s) => {
                       const on = activeSub?.key === s.key;
-                      const SubIcon = s.icon;
                       return (
-                        <li key={s.key} className="py-px first:pt-1 last:pb-1">
+                        <li key={s.key} className="relative py-px first:pt-1 last:pb-1">
+                          <span className={cn('absolute -left-2 top-1/2 h-px w-2', on ? 'bg-[var(--ff-primary)]' : 'bg-[var(--ff-border)]')} aria-hidden="true" />
                           <Link
                             to={subpageHref(item, s)}
                             state={{ department: department.id }}
-                            onClick={done}
-                            tabIndex={unfolded && open ? undefined : -1}
+                            onClick={onPick}
+                            tabIndex={unfolded ? undefined : -1}
                             aria-current={on ? 'page' : undefined}
-                            className={cn(
-                              'flex h-9 items-center gap-2.5 whitespace-nowrap rounded-xl pl-3 pr-2 text-[13px] transition-colors',
-                              on ? 'bg-[var(--ff-primary-soft)] font-medium text-[var(--ff-on-primary-soft)]' : 'text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]',
-                            )}
+                            className={cn('flex h-9 items-center gap-2.5 rounded-md px-3 text-[13px] font-medium leading-[19.5px] transition-colors', on ? 'bg-[var(--ff-primary-soft)] text-[var(--ff-link)]' : 'text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]')}
                           >
-                            {SubIcon && <SubIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                            {s.icon && <s.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />}
                             <span className="truncate">{s.label}</span>
                           </Link>
                         </li>
@@ -245,17 +181,13 @@ function Rail({ department, showLauncher, pinned = false, onTogglePin, drawer = 
             </li>
           );
         })}
+        {!items.length && <li className="px-2.5 py-3 text-[12.5px] text-[var(--ff-text-3)]">No page matches.</li>}
       </ul>
+      {slim && (
+        <div className="flex shrink-0 justify-center border-t border-[var(--ff-divider)] p-2">
+          <button type="button" onClick={onToggle} title="Expand" aria-label="Expand the sidebar" className="flex h-9 w-10 items-center justify-center rounded-lg text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)]"><PanelLeftOpen className="h-4 w-4" /></button>
+        </div>
+      )}
     </nav>
-  );
-
-  if (drawer) return <div className="h-full">{nav}</div>;
-
-  // The aside makes room for the rail whenever it is open (hovered or pinned), so the page moves
-  // over with it instead of sitting underneath, as CLT Connect's rail does.
-  return (
-    <aside className={cn('sticky top-0 z-40 hidden h-screen shrink-0 transition-[width] duration-300 lg:block', EASE, open ? 'w-[17.5rem]' : 'w-[5.25rem]')}>
-      {nav}
-    </aside>
   );
 }

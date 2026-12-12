@@ -1,13 +1,50 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Card, CardContent } from '@/components/ui/card';
 import { paymentsApi, errorText } from '@/api/paymentsApi';
 import { formatInr, formatNumber, formatUsd } from '@/lib/format';
 import { CHANNEL_LABELS, KIND_LABELS, refundReasonLabel, selectClass } from '@/components/admin/payments/badges';
 import { useCachedState, useLatestRequest } from '@/lib/pageCache';
+import { ErrorState, StaleNote } from '@/components/console/StatePanel';
 
 const RANGES = [7, 30, 90, 365];
+
+// A rate such as 0.3 as "30%", or "—" when the server sent none.
+function pct(rate) {
+  const n = Number(rate);
+  return Number.isFinite(n) ? `${Math.round(n * 100)}%` : '—';
+}
+
+const bone = 'animate-pulse rounded bg-[var(--ff-sunken)]';
+
+// Bones in the shape of the four stat cards and the two breakdowns.
+function OverviewSkeleton() {
+  return (
+    <div className="space-y-4" aria-hidden="true">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[0, 1, 2, 3].map((i) => (
+          <Card key={i} className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
+            <CardContent className="p-4 space-y-2">
+              <div className={`${bone} h-3 w-24`} />
+              <div className={`${bone} h-7 w-28`} />
+              <div className={`${bone} h-3 w-36`} />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <div className="grid lg:grid-cols-2 gap-3">
+        {[0, 1].map((i) => (
+          <Card key={i} className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
+            <CardContent className="p-4 space-y-3">
+              <div className={`${bone} h-4 w-24`} />
+              {[0, 1, 2].map((r) => <div key={r} className={`${bone} h-4 w-full`} />)}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Stat({ label, value, hint, tone, onClick }) {
   const toneClass =
@@ -37,7 +74,7 @@ function Breakdown({ title, rows, labels }) {
     <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
       <CardContent className="p-4">
         <div className="text-sm font-semibold text-[var(--ff-text-1)] mb-3">{title}</div>
-        {rows.length === 0 ? (
+        {!rows?.length ? (
           <div className="text-sm text-[var(--ff-text-2)]">No paid purchases in this period.</div>
         ) : (
           <table className="w-full text-sm">
@@ -66,6 +103,9 @@ export default function OverviewTab({ onGoTo }) {
   const [days, setDays] = useCachedState('payments-overview:days', 30);
   const [data, setData] = useCachedState('payments-overview:data', null);
   const [loading, setLoading] = useState(true);
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
   const showSkeleton = loading && !data;
   const isRefreshing = loading && !showSkeleton;
   const { begin: beginRequest, isLatest } = useLatestRequest();
@@ -77,9 +117,12 @@ export default function OverviewTab({ onGoTo }) {
       const res = await paymentsApi.overview(days);
       if (!isLatest(id)) return;
       setData(res);
+      setLoadError(false);
     } catch (err) {
       if (!isLatest(id)) return;
-      toast.error(errorText(err, 'Failed to load overview'));
+      setLoadError(true);
+      setTries((n) => n + 1);
+      toast.error(errorText(err, 'Couldn’t load the overview'));
     } finally {
       if (isLatest(id)) setLoading(false);
     }
@@ -104,11 +147,12 @@ export default function OverviewTab({ onGoTo }) {
         </select>
       </div>
 
-      {showSkeleton || !data ? (
-        <div className="py-12 text-center text-[var(--ff-text-2)] text-sm">
-          <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-          Loading…
-        </div>
+      {loadError && data && <StaleNote onRetry={load} what="the last figures" />}
+
+      {!data && loadError ? (
+        <ErrorState card what="the payments overview" onRetry={load} retrying={loading} tries={tries} />
+      ) : showSkeleton || !data ? (
+        <OverviewSkeleton />
       ) : (
         <div className={`space-y-4 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -116,19 +160,19 @@ export default function OverviewTab({ onGoTo }) {
             <Stat
               label="Est. net after store fees"
               value={formatUsd(data.estimatedNetUsd)}
-              hint={`Apple ${Math.round(data.appleCommissionRate * 100)}%, Google ${Math.round((data.googleCommissionRate ?? 0.15) * 100)}% (${formatUsd(data.estimatedStoreFeesUsd)}); Stripe fees not included`}
+              hint={`Apple ${pct(data.appleCommissionRate)}, Google ${pct(data.googleCommissionRate ?? 0.15)} (${formatUsd(data.estimatedStoreFeesUsd)}); Stripe fees not included`}
             />
             <Stat
               label="Refunds & chargebacks"
-              value={formatNumber(data.refunds.count)}
-              hint={formatUsd(data.refunds.amountUsd)}
-              tone={data.refunds.count ? 'bad' : undefined}
+              value={formatNumber(data.refunds?.count)}
+              hint={formatUsd(data.refunds?.amountUsd)}
+              tone={data.refunds?.count ? 'bad' : undefined}
             />
             <Stat
               label="Open refund issues"
-              value={formatNumber(data.openIssues.count)}
-              hint={`${formatNumber(data.openIssues.coins)} coins already spent`}
-              tone={data.openIssues.count ? 'warn' : undefined}
+              value={formatNumber(data.openIssues?.count)}
+              hint={`${formatNumber(data.openIssues?.coins)} coins already spent`}
+              tone={data.openIssues?.count ? 'warn' : undefined}
               onClick={() => onGoTo('issues')}
             />
           </div>
@@ -142,11 +186,11 @@ export default function OverviewTab({ onGoTo }) {
             <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
               <CardContent className="p-4">
                 <div className="text-sm font-semibold text-[var(--ff-text-1)] mb-3">Refund reasons</div>
-                {Object.keys(data.refunds.byReason).length === 0 ? (
+                {Object.keys(data.refunds?.byReason || {}).length === 0 ? (
                   <div className="text-sm text-[var(--ff-text-2)]">No refunds in this period.</div>
                 ) : (
                   <ul className="text-sm space-y-1.5">
-                    {Object.entries(data.refunds.byReason).map(([reason, count]) => (
+                    {Object.entries(data.refunds?.byReason || {}).map(([reason, count]) => (
                       <li key={reason} className="flex justify-between">
                         <span className="text-[var(--ff-text-1)]">{refundReasonLabel(reason)}</span>
                         <span className="text-[var(--ff-text-2)]">{formatNumber(count)}</span>

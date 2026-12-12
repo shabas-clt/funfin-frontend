@@ -35,7 +35,7 @@ export default function AddCategoryDialog({ title, onSave, onCancel }) {
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-[var(--ff-surface)] rounded-2xl max-w-md w-full shadow-xl border border-[var(--ff-border)]">
         <div className="border-b border-[var(--ff-border)] px-6 py-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-[var(--ff-text-1)]">{title}</h2>
+          <h2 className="text-[18px] font-semibold text-[var(--ff-text-1)]">{title}</h2>
           <button
             onClick={onCancel}
             className="text-[var(--ff-text-3)] hover:text-[var(--ff-text-2)] transition-colors"
@@ -46,7 +46,7 @@ export default function AddCategoryDialog({ title, onSave, onCancel }) {
 
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1.5 uppercase tracking-wide">
+            <label className="block text-sm font-medium text-[var(--ff-text-1)] mb-1.5">
               Code <span className="text-[var(--ff-loss)]">*</span>
             </label>
             <input
@@ -64,7 +64,7 @@ export default function AddCategoryDialog({ title, onSave, onCancel }) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1.5 uppercase tracking-wide">
+            <label className="block text-sm font-medium text-[var(--ff-text-1)] mb-1.5">
               Name <span className="text-[var(--ff-loss)]">*</span>
             </label>
             <input
@@ -79,7 +79,7 @@ export default function AddCategoryDialog({ title, onSave, onCancel }) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1.5 uppercase tracking-wide">
+            <label className="block text-sm font-medium text-[var(--ff-text-1)] mb-1.5">
               Sort Order <span className="text-[var(--ff-loss)]">*</span>
             </label>
             <input

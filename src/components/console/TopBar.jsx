@@ -54,10 +54,12 @@ export default function TopBar({ department, page, showLauncher, onMenu }) {
   };
 
   return (
-    // No divider under the bar: it floats on the canvas. On the home screen its contents keep to the
-    // same width and side padding as the page, so the logo and the account line up with the content.
-    <header className="sticky top-0 z-10 bg-[rgba(246,248,252,0.9)] px-4 backdrop-blur-md md:px-6 lg:px-8 dark:bg-[rgba(6,16,29,0.9)]">
-      <div className={`flex h-[64px] items-center justify-between gap-3 ${department ? '' : 'mx-auto w-full max-w-[1400px]'}`}>
+    // No divider under the bar: it floats on the canvas (clear on the home screen, so the home
+    // screen's own background runs to the top). Its contents keep to the page's width and
+    // side padding as ConsoleLayout's <main> (1600 px), so the breadcrumb and the account line up with the
+    // content's edges on every screen size.
+    <header className={`sticky top-0 z-10 px-4 sm:px-6 lg:px-8 ${department ? 'bg-[rgba(246,248,252,0.9)] backdrop-blur-md dark:bg-[rgba(6,16,29,0.9)]' : ''}`}>
+      <div className={`mx-auto flex h-[64px] w-full max-w-[1600px] items-center justify-between gap-3 ${department ? '' : 'ff-home-bar'}`}>
       <div className="flex min-w-0 items-center gap-3">
         {department && (
           <button type="button" onClick={onMenu} className="-ml-1 rounded-lg p-2 text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] lg:hidden" aria-label="Open menu">
@@ -67,14 +69,24 @@ export default function TopBar({ department, page, showLauncher, onMenu }) {
         {!department && (
           <Link to={showLauncher ? LAUNCHER_PATH : '/'} className="flex shrink-0 items-center">
             <img src="/branding/wordmark-light.png" alt="FunFin" className="block h-8 w-auto dark:hidden" />
-            <img src="/branding/wordmark-dark.png" alt="FunFin" className="hidden h-8 w-auto dark:block" />
+            <img src="/branding/wordmark-light.png" alt="FunFin" className="hidden h-8 w-auto dark:block" />
           </Link>
         )}
         {department && (
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium">
-            <span className="truncate text-[var(--ff-text-2)]">{department.name}</span>
-            {page && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--ff-text-3)]" />}
-            {page && <span className="truncate text-[var(--ff-text-1)]">{page.name}</span>}
+          // FunFin's signature: where you are, drawn as numbered steps on a line (team, then page),
+          // the same steps the home screen's learning curve uses.
+          <nav aria-label="Breadcrumb" className="ff-steps flex min-w-0 items-center text-[13px] font-medium">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className={`ff-step ${page ? '' : 'ff-step-on'}`}>1</span>
+              <span className={`truncate ${page ? 'text-[var(--ff-text-2)]' : 'text-[var(--ff-text-1)]'}`}>{department.name}</span>
+            </span>
+            {page && <span className="ff-step-line" aria-hidden="true" />}
+            {page && (
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="ff-step ff-step-on">2</span>
+                <span className="truncate text-[var(--ff-text-1)]">{page.name}</span>
+              </span>
+            )}
           </nav>
         )}
       </div>

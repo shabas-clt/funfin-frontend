@@ -1,11 +1,26 @@
 import { useCallback, useState } from 'react';
-import { Loader2, RotateCcw, Undo2, Ban } from 'lucide-react';
+import { RotateCcw, Undo2, Ban } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { paymentsApi, errorText } from '@/api/paymentsApi';
 import { useAuth } from '@/context/AuthContext';
 import { formatInr, formatUsd, formatShortDateTime, formatNumber } from '@/lib/format';
 import ActionDialog from './ActionDialog';
 import { ChannelBadge, KIND_LABELS, StatusBadge, refundReasonLabel } from './badges';
+import { StatePanel, TableState } from '@/components/console/StatePanel';
+
+// Grey bones in the shape of table rows, shown while a list loads for the first time.
+export function SkeletonRows({ cols, rows = 6 }) {
+  const widths = ['w-24', 'w-32', 'w-40', 'w-16', 'w-20', 'w-16', 'w-14'];
+  return Array.from({ length: rows }, (_, r) => (
+    <tr key={r} aria-hidden="true">
+      {Array.from({ length: cols }, (_, c) => (
+        <td key={c} className="px-4 py-3">
+          <div className={`h-4 max-w-full animate-pulse rounded bg-[var(--ff-sunken)] ${widths[c % widths.length]}`} />
+        </td>
+      ))}
+    </tr>
+  ));
+}
 
 // What each action does, said plainly before the admin confirms.
 function describe(row, type) {
@@ -113,7 +128,9 @@ function Amount({ row }) {
   );
 }
 
-export default function PurchaseTable({ rows, loading, onReload, onOpenUser, showUser = true }) {
+// `state` is what the body shows when there are no rows (an error, the empty
+// state or the no-match state); the caller knows which one applies.
+export default function PurchaseTable({ rows, loading, onReload, onOpenUser, showUser = true, state }) {
   const { admin } = useAuth();
   // Admins and super admins can refund (same responsibilities, 2026-12-10).
   const canRefund = ['admin', 'superadmin'].includes(String(admin?.role || '').toLowerCase());
@@ -136,20 +153,13 @@ export default function PurchaseTable({ rows, loading, onReload, onOpenUser, sho
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--ff-border)]">
-            {loading && (
-              <tr>
-                <td colSpan={cols} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                  <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                  Loading…
-                </td>
-              </tr>
-            )}
+            {loading && <SkeletonRows cols={cols} />}
             {!loading && rows.length === 0 && (
-              <tr>
-                <td colSpan={cols} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                  No purchases match those filters.
-                </td>
-              </tr>
+              <TableState colSpan={cols}>
+                {state || (
+                  <StatePanel compact art="payments" title="No purchases yet" text="Purchases from the app show up here." />
+                )}
+              </TableState>
             )}
             {!loading &&
               rows.map((row) => (
@@ -249,7 +259,7 @@ export function Pager({ skip, total, pageSize, loading, onPage }) {
         type="button"
         disabled={skip === 0 || loading}
         onClick={() => onPage(Math.max(0, skip - pageSize))}
-        className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+        className="inline-flex h-8 items-center rounded-lg px-3 text-xs text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
       >
         Previous
       </button>
@@ -260,7 +270,7 @@ export function Pager({ skip, total, pageSize, loading, onPage }) {
         type="button"
         disabled={skip + pageSize >= total || loading}
         onClick={() => onPage(skip + pageSize)}
-        className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+        className="inline-flex h-8 items-center rounded-lg px-3 text-xs text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
       >
         Next
       </button>

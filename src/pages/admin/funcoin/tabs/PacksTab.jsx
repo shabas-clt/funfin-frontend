@@ -5,6 +5,13 @@ import { api } from '@/api/axios';
 import { toast } from 'react-toastify';
 import Swal from 'sweetalert2';
 import { useCachedState, hasCached } from '@/lib/pageCache';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
+import { SkeletonRows } from '@/components/admin/payments/PurchaseTable';
+
+// A stored price with its symbol, or "—" when there is none, never "$undefined".
+function money(symbol, value) {
+  return value != null && value !== '' && Number.isFinite(Number(value)) ? `${symbol}${value}` : '—';
+}
 
 const EMPTY = {
   name: '',
@@ -44,7 +51,7 @@ function CopyValue({ label, value }) {
 function AppleProductInfo({ pack }) {
   return (
     <div className="space-y-1.5">
-      <CopyValue label="Apple Product ID" value={pack.appleProductId} />
+      <CopyValue label="Apple product ID" value={pack.appleProductId} />
       <CopyValue label="Pack ID" value={pack.id} />
       <p className="text-[11px] text-[var(--ff-text-2)]">{APPLE_HELP}</p>
     </div>
@@ -154,6 +161,9 @@ export default function PacksTab() {
   const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [created, setCreated] = useState(null);
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
   // Deactivated packs are never deleted (their ids live on in store product
   // ids and past purchases), so they would pile up here. Hidden by default.
   const [showInactive, setShowInactive] = useCachedState('funcoin-packs:show-inactive', false);
@@ -169,8 +179,11 @@ export default function PacksTab() {
       setLoading(true);
       const res = await api.get('/funcoin/packs');
       setRows(res.packs || []);
+      setLoadError(false);
     } catch {
-      toast.error('Failed to load coin packs');
+      setLoadError(true);
+      setTries((n) => n + 1);
+      toast.error('Couldn’t load the coin packs');
     } finally {
       setLoading(false);
     }
@@ -251,7 +264,10 @@ export default function PacksTab() {
       <Card className="bg-[var(--ff-surface)] border border-[var(--ff-border)]">
         <CardContent className="p-0 overflow-x-auto">
           <div className="flex items-center justify-between gap-3 px-3 py-2.5 border-b border-[var(--ff-border)]">
-            <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">Coin packs</h3>
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <h3 className="text-sm font-semibold text-[var(--ff-text-1)]">Coin packs</h3>
+              {loadError && rows.length > 0 && <StaleNote onRetry={load} />}
+            </div>
             <label className="inline-flex items-center gap-2 text-xs text-[var(--ff-text-2)] cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -269,20 +285,32 @@ export default function PacksTab() {
                 <th className="px-3 py-2.5 font-medium text-xs">Price (USD)</th>
                 <th className="px-3 py-2.5 font-medium text-xs">Price (INR)</th>
                 <th className="px-3 py-2.5 font-medium text-xs">Order</th>
-                <th className="px-3 py-2.5 font-medium text-xs">Apple Product ID</th>
+                <th className="px-3 py-2.5 font-medium text-xs">Apple product ID</th>
                 <th className="px-3 py-2.5 font-medium text-xs">Flags</th>
                 <th className="px-3 py-2.5 font-medium text-right text-xs">Actions</th>
               </tr>
             </thead>
             <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-              {showSkeleton && (
-                <tr><td colSpan={8} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm"><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Loading…</td></tr>
-              )}
-              {!showSkeleton && rows.length === 0 && (
-                <tr><td colSpan={8} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">No coin packs yet.</td></tr>
+              {showSkeleton && !loadError && <SkeletonRows cols={8} rows={4} />}
+              {(!showSkeleton || loadError) && rows.length === 0 && (
+                <TableState colSpan={8}>
+                  {loadError ? (
+                    <ErrorState compact what="the coin packs" onRetry={load} retrying={loading} tries={tries} />
+                  ) : (
+                    <StatePanel compact art="box" title="No coin packs yet" text="Add the first pack with the form above; the app sells it once it is active." />
+                  )}
+                </TableState>
               )}
               {!showSkeleton && rows.length > 0 && visibleRows.length === 0 && (
-                <tr><td colSpan={8} className="px-3 py-8 text-center text-[var(--ff-text-2)] text-sm">Every pack is inactive. Tick Show inactive to see them.</td></tr>
+                <TableState colSpan={8}>
+                  <StatePanel
+                    compact
+                    art="results"
+                    title="No active packs"
+                    text="Every pack is inactive. Show the inactive ones to edit them."
+                    secondary={{ label: 'Show inactive', onClick: () => setShowInactive(true) }}
+                  />
+                </TableState>
               )}
               {!showSkeleton && visibleRows.map((row) => (
                 editingId === row.id ? (
@@ -306,9 +334,9 @@ export default function PacksTab() {
                         {row.name}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-[var(--ff-text-2)]">{row.coins}</td>
-                    <td className="px-3 py-2.5 text-[var(--ff-text-2)]">${row.priceUsd}</td>
-                    <td className="px-3 py-2.5 text-[var(--ff-text-2)]">₹{row.priceInr}</td>
+                    <td className="px-3 py-2.5 text-[var(--ff-text-2)]">{row.coins ?? '—'}</td>
+                    <td className="px-3 py-2.5 text-[var(--ff-text-2)]">{money('$', row.priceUsd)}</td>
+                    <td className="px-3 py-2.5 text-[var(--ff-text-2)]">{money('₹', row.priceInr)}</td>
                     <td className="px-3 py-2.5 text-[var(--ff-text-2)]">{row.sortOrder}</td>
                     <td className="px-3 py-2.5 max-w-xs">
                       <div className="space-y-1">

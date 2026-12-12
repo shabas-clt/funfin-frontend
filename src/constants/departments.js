@@ -76,8 +76,20 @@ export const DEPARTMENTS = [
     icon: BarChart3,
     roles: ['superadmin'],
     items: [
-      { name: 'Overview', path: '/admin/dashboard', icon: LayoutDashboard },
-      { name: 'Analytics', path: '/admin/analytics', icon: Activity },
+      {
+        name: 'Overview', path: '/admin/dashboard', icon: LayoutDashboard,
+        subpages: [
+          { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+          { key: 'users', label: 'Users', icon: Users },
+        ],
+      },
+      {
+        name: 'Analytics', path: '/admin/analytics', icon: Activity,
+        subpages: [
+          { key: 'revenue', label: 'Revenue', icon: Banknote },
+          { key: 'activity', label: 'All activity', icon: Activity },
+        ],
+      },
       // Sub-pages are the page's own tabs (`?tab=` in the address), listed under it in the sidebar.
       {
         name: 'By module', path: '/admin/management/modules', icon: Layers,

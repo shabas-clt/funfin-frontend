@@ -18,6 +18,7 @@ import FieldError from '@/components/shared/FieldError';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import PageIcon from '@/components/console/PageIcon';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 
 const STATUS_FILTER_OPTIONS = ['All', 'Active', 'Inactive'];
 
@@ -41,6 +42,15 @@ export default function MentorManagement() {
   const isRefreshing = isLoading && !showSkeleton;
   const request = useLatestRequest();
   const restorePage = usePageRestore();
+  // A failed load: with rows on screen they stay (a stale note says so); with none, an error state.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
+  // Row whose delete is in flight, so it can't be pressed twice.
+  const [busyId, setBusyId] = useState(null);
+  // The filters behind the rows on screen. A failed load for other filters clears the rows rather
+  // than leave a list that doesn't match them; a failed refresh or page turn keeps them.
+  const filterKey = [debouncedSearch, filterStatus].join('|');
+  const [shownKey, setShownKey] = useCachedState('mentors:shownKey', null);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -60,6 +70,7 @@ export default function MentorManagement() {
 
   const fetchMentors = async (nextSkip = skip) => {
     const id = request.begin();
+    const key = filterKey;
     try {
       setIsLoading(true);
       const res = await api.get('/admins', {
@@ -72,14 +83,26 @@ export default function MentorManagement() {
         },
       });
       if (!request.isLatest(id)) return;
-      setMentors(res.admins || []);
-      setTotal(res.total || 0);
+      const rows = res.admins || [];
+      const count = res.total || 0;
+      // A page left empty (its last row was deleted): show the last page that has rows.
+      if (!rows.length && nextSkip > 0) {
+        fetchMentors(count > 0 ? Math.floor((count - 1) / PAGE_SIZE) * PAGE_SIZE : 0);
+        return;
+      }
+      setMentors(rows);
+      setTotal(count);
       setSkip(nextSkip);
+      setLoadError(false);
+      setShownKey(key);
     } catch {
       if (!request.isLatest(id)) return;
-      setMentors([]);
-      setTotal(0);
-      toast.error('Failed to load mentors');
+      if (shownKey !== key) {
+        setMentors([]);
+        setTotal(0);
+        setShownKey(key);
+      }
+      setLoadError(true);
     } finally {
       if (request.isLatest(id)) setIsLoading(false);
     }
@@ -91,6 +114,17 @@ export default function MentorManagement() {
     fetchMentors(restorePage(skip, [debouncedSearch, filterStatus]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, filterStatus]);
+
+  const retry = () => {
+    setTries((t) => t + 1);
+    fetchMentors();
+  };
+  const filtersActive = Boolean(debouncedSearch || (filterStatus && filterStatus !== 'All'));
+  const resetAllFilters = () => {
+    setSearchQuery('');
+    setFilterStatus('');
+  };
+  const q = debouncedSearch.trim();
 
   const openAddModal = () => {
     addForm.reset(ADD_DEFAULTS);
@@ -179,14 +213,36 @@ export default function MentorManagement() {
 
     if (!result.isConfirmed) return;
 
+    setBusyId(id);
     try {
       await api.delete(`/admins/${id}`);
       fetchMentors();
       toast.success('Mentor removed');
     } catch (error) {
       toast.error(typeof error === 'string' ? error : 'Failed to remove mentor');
+    } finally {
+      setBusyId(null);
     }
   };
+
+  // The state that stands in for the list (or null when there are rows to show).
+  const listState = mentors.length > 0 ? null : loadError ? (
+    <ErrorState what="the mentors" onRetry={retry} retrying={isLoading} tries={tries} />
+  ) : filtersActive ? (
+    <StatePanel
+      art="results"
+      title="No mentor matches"
+      text={q ? `Nothing matches “${q}”. Try another word or clear the filters.` : 'Nothing in this filter. Try another one.'}
+      secondary={{ label: 'Clear filters', onClick: resetAllFilters }}
+    />
+  ) : (
+    <StatePanel
+      art="people"
+      title="No mentors yet"
+      text="Add a mentor to give them a mentor panel account for their courses."
+      action={{ label: 'Add mentor', icon: Plus, onClick: openAddModal }}
+    />
+  );
 
   const inputClass = ' mt-1';
 
@@ -194,13 +250,15 @@ export default function MentorManagement() {
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />Mentor Management</h1>
+          <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />Mentor management</h1>
           <p className="text-[var(--ff-text-2)] text-sm mt-1">Admins and superadmins can add, edit, view, and delete mentor accounts</p>
         </div>
         <Button onClick={openAddModal} className="bg-[var(--ff-primary)] hover:bg-[var(--ff-primary-pressed)] text-white shadow-sm flex items-center gap-2 px-4 h-10 w-full sm:w-auto justify-center">
-          <Plus className="w-4 h-4" /> Add Mentor
+          <Plus className="w-4 h-4" /> Add mentor
         </Button>
       </div>
+
+      {loadError && mentors.length > 0 && <StaleNote onRetry={retry} />}
 
       <Card className="border-0 ff-card rounded-2xl overflow-hidden pb-4">
         <CardContent className="p-0">
@@ -228,8 +286,8 @@ export default function MentorManagement() {
                   <div key={i} className="h-20 bg-[var(--ff-sunken)] rounded-xl animate-pulse" />
                 ))}
               </div>
-            ) : mentors.length === 0 ? (
-              <p className="p-6 text-center text-[var(--ff-text-3)] text-sm">No mentors found</p>
+            ) : listState ? (
+              listState
             ) : mentors.map((person) => {
               const badgeClass = person.isActive
                 ? 'bg-[var(--ff-profit-soft)] text-[var(--ff-profit)]'
@@ -252,7 +310,7 @@ export default function MentorManagement() {
                     <button onClick={() => openEditModal(person)} className="w-8 h-8 rounded-lg bg-[var(--ff-profit-soft)] flex items-center justify-center" aria-label="Edit">
                       <Edit className="w-3.5 h-3.5 text-[var(--ff-profit)]" />
                     </button>
-                    <button onClick={() => handleDelete(person.id)} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center" aria-label="Delete">
+                    <button onClick={() => handleDelete(person.id)} disabled={busyId === person.id} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center disabled:opacity-50" aria-label="Delete">
                       <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                     </button>
                   </div>
@@ -275,10 +333,8 @@ export default function MentorManagement() {
               <tbody className={`divide-y divide-[var(--ff-border)] text-[var(--ff-text-2)] font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton ? (
                   <TableSkeleton rows={5} cols={5} />
-                ) : mentors.length === 0 ? (
-                  <tr>
-                    <td colSpan="5" className="p-10 text-center text-[var(--ff-text-3)]">No mentors found</td>
-                  </tr>
+                ) : listState ? (
+                  <TableState colSpan={5}>{listState}</TableState>
                 ) : mentors.map((person) => {
                   const statusText = person.isActive ? 'Active' : 'Inactive';
                   const badgeClass = person.isActive
@@ -307,13 +363,13 @@ export default function MentorManagement() {
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <button onClick={() => openViewModal(person)} className="w-7 h-7 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center">
+                          <button aria-label="View" title="View" onClick={() => openViewModal(person)} className="w-8 h-8 rounded-lg bg-[var(--ff-primary-soft)] hover:bg-[var(--ff-primary-soft)] transition-colors flex items-center justify-center">
                             <Eye className="w-3.5 h-3.5 text-[var(--ff-link)]" />
                           </button>
-                          <button onClick={() => openEditModal(person)} className="w-7 h-7 rounded-lg bg-[var(--ff-profit-soft)] hover:bg-[var(--ff-profit-soft)] transition-colors flex items-center justify-center">
+                          <button aria-label="Edit" title="Edit" onClick={() => openEditModal(person)} className="w-8 h-8 rounded-lg bg-[var(--ff-profit-soft)] hover:bg-[var(--ff-profit-soft)] transition-colors flex items-center justify-center">
                             <Edit className="w-3.5 h-3.5 text-[var(--ff-profit)]" />
                           </button>
-                          <button onClick={() => handleDelete(person.id)} className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center">
+                          <button aria-label="Delete" title="Delete" onClick={() => handleDelete(person.id)} disabled={busyId === person.id} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center disabled:opacity-50">
                             <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                           </button>
                         </div>
@@ -334,7 +390,7 @@ export default function MentorManagement() {
                   type="button"
                   disabled={skip <= 0 || isLoading}
                   onClick={() => fetchMentors(Math.max(0, skip - PAGE_SIZE))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                  className="inline-flex h-8 items-center gap-1 px-2.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
@@ -343,7 +399,7 @@ export default function MentorManagement() {
                   type="button"
                   disabled={skip + PAGE_SIZE >= total || isLoading}
                   onClick={() => fetchMentors(skip + PAGE_SIZE)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                  className="inline-flex h-8 items-center gap-1 px-2.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -353,10 +409,10 @@ export default function MentorManagement() {
         </CardContent>
       </Card>
 
-      <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Mentor">
+      <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add new mentor">
         <form onSubmit={addForm.handleSubmit(submitAdd)} noValidate className="space-y-4">
           <div>
-            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full Name</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full name</label>
             <Input {...addForm.register('fullName')} className={inputClass} />
             <FieldError error={addForm.formState.errors.fullName} />
           </div>
@@ -366,13 +422,13 @@ export default function MentorManagement() {
             <FieldError error={addForm.formState.errors.email} />
           </div>
           <div>
-            <label className="text-sm font-medium text-[var(--ff-text-1)]">Temporary Password</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Temporary password</label>
             <Input type="password" {...addForm.register('password')} className={inputClass} />
             <FieldError error={addForm.formState.errors.password} />
           </div>
           <div className="flex items-center gap-2">
             <input type="checkbox" id="mentorIsActiveAdd" className="accent-[var(--ff-primary)]" {...addForm.register('isActive')} />
-            <label htmlFor="mentorIsActiveAdd" className="text-sm">Account Active</label>
+            <label htmlFor="mentorIsActiveAdd" className="text-sm">Account active</label>
           </div>
           <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)}>Cancel</Button>
@@ -383,9 +439,9 @@ export default function MentorManagement() {
         </form>
       </Modal>
 
-      <Modal isOpen={isViewModalOpen} onClose={() => setIsViewModalOpen(false)} title="Mentor Details">
+      <Modal isOpen={isViewModalOpen} onClose={() => setIsViewModalOpen(false)} title="Mentor details">
         <div className="space-y-3 text-sm">
-          <p><span className="font-semibold">Full Name:</span> {currentRow?.fullName || '-'}</p>
+          <p><span className="font-semibold">Full name:</span> {currentRow?.fullName || '-'}</p>
           <p><span className="font-semibold">Email:</span> {currentRow?.email || '-'}</p>
           <p><span className="font-semibold">Status:</span> {currentRow?.isActive ? 'Active' : 'Inactive'}</p>
           <p><span className="font-semibold">Joined:</span> {formatShortDate(currentRow?.createdAt)}</p>
@@ -393,10 +449,10 @@ export default function MentorManagement() {
         </div>
       </Modal>
 
-      <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit Mentor">
+      <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit mentor">
         <form onSubmit={editForm.handleSubmit(submitEdit)} noValidate className="space-y-4">
           <div>
-            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full Name</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full name</label>
             <Input {...editForm.register('fullName')} className={inputClass} />
             <FieldError error={editForm.formState.errors.fullName} />
           </div>
@@ -406,13 +462,13 @@ export default function MentorManagement() {
             <FieldError error={editForm.formState.errors.email} />
           </div>
           <div>
-            <label className="text-sm font-medium text-[var(--ff-text-1)]">Set New Password (Optional)</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Set new password (optional)</label>
             <Input type="password" placeholder="Leave blank to keep current" className={inputClass} {...editForm.register('password')} />
             <FieldError error={editForm.formState.errors.password} />
           </div>
           <div className="flex items-center gap-2">
             <input type="checkbox" id="mentorIsActiveEdit" className="accent-[var(--ff-primary)]" {...editForm.register('isActive')} />
-            <label htmlFor="mentorIsActiveEdit" className="text-sm">Account Active</label>
+            <label htmlFor="mentorIsActiveEdit" className="text-sm">Account active</label>
           </div>
           <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)}>Cancel</Button>

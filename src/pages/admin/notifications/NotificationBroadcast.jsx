@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { 
@@ -19,6 +19,7 @@ import Swal from 'sweetalert2';
 import FieldError from '@/components/shared/FieldError';
 import { notificationCreateSchema } from '@/lib/validation/schemas';
 import PageIcon from '@/components/console/PageIcon';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
 
 export default function NotificationBroadcast() {
   const [sending, setSending] = useState(false);
@@ -26,6 +27,9 @@ export default function NotificationBroadcast() {
   const [logTotal, setLogTotal] = useState(0);
   const [logLoading, setLogLoading] = useState(false);
   const [logPage, setLogPage] = useState(0);
+  // Set when the last full (first page) history load failed; cleared once one
+  // succeeds. A failed "Load more" keeps the list and only shows a toast.
+  const [logError, setLogError] = useState(false);
   const [sortBy, setSortBy] = useState('createdAt');
   const [sortOrder, setSortOrder] = useState('desc');
   const [targetFilter, setTargetFilter] = useState('');
@@ -35,6 +39,8 @@ export default function NotificationBroadcast() {
   const [selectedUser, setSelectedUser] = useState(null);
 
   const LOG_LIMIT = 20;
+  // Counts history requests, so an older answer (the filter or sort changed meanwhile) is ignored.
+  const logReq = useRef(0);
 
   const {
     register,
@@ -58,6 +64,7 @@ export default function NotificationBroadcast() {
   const userId = watch('userId');
 
   const loadLogs = useCallback(async ({ reset = false } = {}) => {
+    const req = ++logReq.current;
     try {
       setLogLoading(true);
       const nextPage = reset ? 0 : logPage;
@@ -71,20 +78,24 @@ export default function NotificationBroadcast() {
         params.target = targetFilter;
       }
       const res = await api.get('/admin/notifications/logs', { params });
+      if (req !== logReq.current) return;
       const nextItems = res?.items || [];
       setLogTotal(res?.total ?? 0);
       if (reset) {
         setLogItems(nextItems);
         setLogPage(1);
+        setLogError(false);
       } else {
         setLogItems((prev) => [...prev, ...nextItems]);
         setLogPage((prev) => prev + 1);
       }
     } catch (err) {
+      if (req !== logReq.current) return;
       console.error('Failed to load notification log:', err);
-      toast.error('Failed to load notification log');
+      if (reset) setLogError(true);
+      else toast.error('Couldn’t load more notifications. Try again.');
     } finally {
-      setLogLoading(false);
+      if (req === logReq.current) setLogLoading(false);
     }
   }, [logPage, sortBy, sortOrder, targetFilter]);
 
@@ -114,6 +125,12 @@ export default function NotificationBroadcast() {
     loadLogs({ reset: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sortBy, sortOrder, targetFilter]);
+
+  const retryLogs = () => loadLogs({ reset: true });
+  const clearLogFilters = () => {
+    setTargetFilter('');
+    setLogPage(0);
+  };
 
   const onSubmit = async (values) => {
     // Broadcasting to everyone is irreversible; require an explicit second
@@ -159,7 +176,7 @@ export default function NotificationBroadcast() {
   return (
     <div className="space-y-3">
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ff-text-1)]"><PageIcon />
+        <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]"><PageIcon />
           Notifications
         </h1>
         <p className="text-[var(--ff-text-2)] text-sm mt-1">
@@ -313,7 +330,7 @@ export default function NotificationBroadcast() {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base font-semibold text-[var(--ff-text-1)]">
-                Notification History
+                Notification history
               </h3>
               <p className="text-xs text-[var(--ff-text-2)] mt-0.5">
                 Complete log of all sent notifications with admin details
@@ -368,7 +385,8 @@ export default function NotificationBroadcast() {
                   setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
                   setLogPage(0);
                 }}
-                className="p-1.5 rounded-lg border border-[var(--ff-border)] hover:bg-[var(--ff-hover)] transition-colors"
+                aria-label={sortOrder === 'asc' ? 'Sort descending' : 'Sort ascending'}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--ff-border)] hover:bg-[var(--ff-hover)] transition-colors"
               >
                 {sortOrder === 'asc' ? (
                   <ChevronUp className="w-4 h-4 text-[var(--ff-text-2)]" />
@@ -383,17 +401,37 @@ export default function NotificationBroadcast() {
             </div>
           </div>
 
+          {logError && logItems.length > 0 && <StaleNote onRetry={retryLogs} />}
+
           {/* Log Items */}
-          {logLoading && logItems.length === 0 ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-[var(--ff-text-3)]" />
+          {logError && logItems.length === 0 ? (
+            <ErrorState what="the notification history" onRetry={retryLogs} retrying={logLoading} />
+          ) : logLoading && logItems.length === 0 ? (
+            <div aria-hidden="true" className="space-y-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="p-4 rounded-lg border border-[var(--ff-border)] space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="h-3.5 w-1/3 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                    <div className="h-3 w-16 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                  </div>
+                  <div className="h-3 w-2/3 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                </div>
+              ))}
             </div>
+          ) : logItems.length === 0 && !targetFilter ? (
+            <StatePanel
+              art="messages"
+              title="No notifications sent yet"
+              text="Send the first one with the form above. It will show here with its delivery figures."
+            />
           ) : logItems.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-sm text-[var(--ff-text-2)]">
-                No notifications sent yet
-              </p>
-            </div>
+            <StatePanel
+              art="results"
+              title="No notification matches"
+              text="Nothing in this filter. Try another one."
+              secondary={{ label: 'Clear filters', onClick: clearLogFilters }}
+            />
           ) : (
             <div className="space-y-3">
               {logItems.map((log) => (

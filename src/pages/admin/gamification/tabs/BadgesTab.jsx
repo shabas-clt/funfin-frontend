@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import FieldError from '@/components/shared/FieldError';
 import { badgeCreateSchema } from '@/lib/validation/schemas';
 import { useCachedState, hasCached } from '@/lib/pageCache';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
 
 function CreateForm({ onCreated }) {
   const {
@@ -187,16 +188,21 @@ export default function BadgesTab() {
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [searchQuery, setSearchQuery] = useCachedState('gamification-badges:search', '');
-  const showSkeleton = loading && !hasCached('gamification-badges:rows');
-  const isRefreshing = loading && !showSkeleton;
+  // Set when the last list load failed; cleared once a load succeeds. While a
+  // retry runs the error panel stays up with its own "Trying again" state.
+  const [loadError, setLoadError] = useState(false);
+  const showSkeleton = loading && !loadError && !hasCached('gamification-badges:rows');
+  // Not while the error panel is up: it shows its own retry progress.
+  const isRefreshing = loading && !showSkeleton && !(loadError && rows.length === 0);
 
   const load = useCallback(async () => {
     try {
       setLoading(true);
       const res = await api.get('/admin/gamification/badges');
       setRows(res.badges || []);
+      setLoadError(false);
     } catch {
-      toast.error('Failed to load badges');
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -216,6 +222,8 @@ export default function BadgesTab() {
     );
   }, [rows, searchQuery]);
 
+  const q = searchQuery.trim();
+
   return (
     <div className="space-y-3">
       <CreateForm onCreated={(b) => setRows((prev) => [...prev, b])} />
@@ -233,15 +241,41 @@ export default function BadgesTab() {
         </CardContent>
       </Card>
 
+      {loadError && rows.length > 0 && <StaleNote onRetry={load} />}
+
       <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-        {showSkeleton && (
-          <div className="col-span-full p-8 text-center text-sm text-[var(--ff-text-2)]">
-            <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> Loading…
+        {showSkeleton &&
+          [0, 1, 2].map((i) => (
+            <div key={i} aria-hidden="true" className="p-4 space-y-3 rounded-xl border border-[var(--ff-border)] bg-[var(--ff-surface)]">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 animate-pulse rounded-lg bg-[var(--ff-sunken)]" />
+                <div className="flex-1 space-y-1.5">
+                  <div className="h-3.5 w-2/3 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                  <div className="h-3 w-1/3 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                </div>
+              </div>
+              <div className="h-3 w-full animate-pulse rounded bg-[var(--ff-sunken)]" />
+            </div>
+          ))}
+        {!showSkeleton && loadError && rows.length === 0 && (
+          <div className="col-span-full">
+            <ErrorState card what="the badges" onRetry={load} retrying={loading} />
           </div>
         )}
-        {!showSkeleton && filteredRows.length === 0 && (
-          <div className="col-span-full p-8 text-center text-sm text-[var(--ff-text-2)]">
-            No badges yet.
+        {!showSkeleton && !loadError && rows.length === 0 && (
+          <div className="col-span-full">
+            <StatePanel card art="box" title="No badges yet" text="Create the first badge above." />
+          </div>
+        )}
+        {!showSkeleton && rows.length > 0 && filteredRows.length === 0 && (
+          <div className="col-span-full">
+            <StatePanel
+              card
+              art="results"
+              title="No badge matches"
+              text={`Nothing matches “${q}”. Try another word or clear the search.`}
+              secondary={{ label: 'Clear search', onClick: () => setSearchQuery('') }}
+            />
           </div>
         )}
         {!showSkeleton &&

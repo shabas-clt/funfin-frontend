@@ -19,6 +19,7 @@ import FieldError from '@/components/shared/FieldError';
 import { useCachedState, hasCached, useLatestRequest, usePageRestore } from '@/lib/pageCache';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { PageHeader } from '../analytics/kit';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
 
 const initials = (name) => (name || 'Staff').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
@@ -73,6 +74,15 @@ export default function AdminManagement() {
   const isRefreshing = isLoading && !showSkeleton;
   const request = useLatestRequest();
   const restorePage = usePageRestore();
+  // A failed load: with rows on screen they stay (a stale note says so); with none, an error state.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
+  // Row whose delete is in flight, so it can't be pressed twice.
+  const [busyId, setBusyId] = useState(null);
+  // The filters behind the rows on screen. A failed load for other filters clears the rows rather
+  // than leave a list that doesn't match them; a failed refresh or page turn keeps them.
+  const filterKey = [filterRole, sortBy, sortOrder, debouncedSearch].join('|');
+  const [shownKey, setShownKey] = useCachedState('admins:shownKey', null);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
@@ -94,6 +104,7 @@ export default function AdminManagement() {
 
   const fetchAdmins = async (nextSkip = skip) => {
     const id = request.begin();
+    const key = filterKey;
     try {
       setIsLoading(true);
       const params = {
@@ -109,14 +120,26 @@ export default function AdminManagement() {
       };
       const res = await api.get('/admins', { params });
       if (!request.isLatest(id)) return;
-      setAdmins(res.admins || []);
-      setTotal(res.total || 0);
+      const rows = res.admins || [];
+      const count = res.total || 0;
+      // A page left empty (its last row was deleted): show the last page that has rows.
+      if (!rows.length && nextSkip > 0) {
+        fetchAdmins(count > 0 ? Math.floor((count - 1) / PAGE_SIZE) * PAGE_SIZE : 0);
+        return;
+      }
+      setAdmins(rows);
+      setTotal(count);
       setSkip(nextSkip);
+      setLoadError(false);
+      setShownKey(key);
     } catch {
       if (!request.isLatest(id)) return;
-      setAdmins([]);
-      setTotal(0);
-      toast.error('Failed to load admins');
+      if (shownKey !== key) {
+        setAdmins([]);
+        setTotal(0);
+        setShownKey(key);
+      }
+      setLoadError(true);
     } finally {
       if (request.isLatest(id)) setIsLoading(false);
     }
@@ -128,6 +151,17 @@ export default function AdminManagement() {
     fetchAdmins(restorePage(skip, [filterRole, sortBy, sortOrder, debouncedSearch]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterRole, sortBy, sortOrder, debouncedSearch]);
+
+  const retry = () => {
+    setTries((t) => t + 1);
+    fetchAdmins();
+  };
+  const filtersActive = Boolean(debouncedSearch || (filterRole && filterRole !== 'All'));
+  const resetAllFilters = () => {
+    setSearchQuery('');
+    setFilterRole('');
+  };
+  const q = debouncedSearch.trim();
 
   const onSearchSubmit = (e) => {
     e.preventDefault();
@@ -271,19 +305,41 @@ export default function AdminManagement() {
 
     if (!result.isConfirmed) return;
 
+    setBusyId(id);
     try {
       await api.delete(`/admins/${id}`);
       fetchAdmins();
       toast.success('Admin removed');
     } catch (error) {
       toast.error(typeof error === 'string' ? error : 'Failed to remove admin');
+    } finally {
+      setBusyId(null);
     }
   };
+
+  // The state that stands in for the list (or null when there are rows to show).
+  const listState = admins.length > 0 ? null : loadError ? (
+    <ErrorState what="the staff accounts" onRetry={retry} retrying={isLoading} tries={tries} />
+  ) : filtersActive ? (
+    <StatePanel
+      art="results"
+      title="No staff account matches"
+      text={q ? `Nothing matches “${q}”. Try another word or clear the filters.` : 'Nothing in this filter. Try another one.'}
+      secondary={{ label: 'Clear filters', onClick: resetAllFilters }}
+    />
+  ) : (
+    <StatePanel
+      art="people"
+      title="No staff accounts yet"
+      text="Add staff to give them a console account with the role they need."
+      action={canManage ? { label: 'Add staff', icon: Plus, onClick: openAddModal } : undefined}
+    />
+  );
 
   const inputClass = ' mt-1';
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-3 pb-6 pt-1">
+    <div className="w-full space-y-3 pb-6 pt-1">
       <PageHeader title="Staff and roles" icon={ShieldCheck} description="Staff accounts, the role each holds, and what that role may do.">
         {canManage ? (
           <Button onClick={openAddModal} className="flex h-10 items-center gap-2 rounded-xl bg-[var(--ff-primary)] px-4 text-white shadow-sm hover:bg-[var(--ff-primary-pressed)]">
@@ -291,6 +347,8 @@ export default function AdminManagement() {
           </Button>
         ) : null}
       </PageHeader>
+
+      {loadError && admins.length > 0 && <StaleNote onRetry={retry} />}
 
       <Card className="ff-card overflow-hidden rounded-2xl pb-2">
         <CardContent className="p-0">
@@ -315,7 +373,7 @@ export default function AdminManagement() {
                   setSortBy(by);
                   setSortOrder(order);
                 }}
-                className="h-10 px-3 rounded-lg border border-[var(--ff-border)] bg-[var(--ff-surface)] text-sm text-[var(--ff-text-1)]"
+                className="h-9 px-3 rounded-lg border border-[var(--ff-border)] bg-[var(--ff-surface)] text-sm text-[var(--ff-text-1)]"
               >
                 {SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -332,8 +390,8 @@ export default function AdminManagement() {
                   <div key={i} className="h-20 bg-[var(--ff-sunken)] rounded-xl animate-pulse" />
                 ))}
               </div>
-            ) : admins.length === 0 ? (
-              <p className="p-6 text-center text-[var(--ff-text-3)] text-sm">No admins match your filter</p>
+            ) : listState ? (
+              listState
             ) : admins.map((person) => {
               const badgeClass = person.isActive
                 ? 'bg-[var(--ff-profit-soft)] text-[var(--ff-on-profit-soft)]'
@@ -356,7 +414,7 @@ export default function AdminManagement() {
                       </button>
                     )}
                     {canManage && canTouch(person) && (
-                      <button onClick={() => handleDelete(person.id)} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center" aria-label="Delete">
+                      <button onClick={() => handleDelete(person.id)} disabled={busyId === person.id} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] flex items-center justify-center disabled:opacity-50" aria-label="Delete">
                         <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                       </button>
                     )}
@@ -381,10 +439,8 @@ export default function AdminManagement() {
               <tbody className={`divide-y divide-[var(--ff-divider)] text-[var(--ff-text-2)] font-medium transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
                 {showSkeleton ? (
                   <TableSkeleton rows={5} cols={6} />
-                ) : admins.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="p-10 text-center text-[var(--ff-text-3)]">No admins match your filter</td>
-                  </tr>
+                ) : listState ? (
+                  <TableState colSpan={6}>{listState}</TableState>
                 ) : admins.map((person) => {
                   const statusText = person.isActive ? 'Active' : 'Inactive';
                   const badgeClass = person.isActive
@@ -410,21 +466,21 @@ export default function AdminManagement() {
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <button onClick={() => openViewModal(person)} className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
+                          <button aria-label="View" title="View" onClick={() => openViewModal(person)} className="w-8 h-8 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
                             <Eye className="w-3.5 h-3.5" />
                           </button>
                           {canTouch(person) && (
-                            <button onClick={() => openEditModal(person)} className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
+                            <button aria-label="Edit" title="Edit" onClick={() => openEditModal(person)} className="w-8 h-8 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
                               <Edit className="w-3.5 h-3.5" />
                             </button>
                           )}
                           {canManage && canTouch(person) && (
-                            <button onClick={() => handlePasswordReset(person)} className="w-7 h-7 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
+                            <button aria-label="Reset password" title="Reset password" onClick={() => handlePasswordReset(person)} className="w-8 h-8 rounded-lg bg-[var(--ff-sunken)] hover:bg-[var(--ff-hover)] text-[var(--ff-text-2)] hover:text-[var(--ff-text-1)] transition-colors flex items-center justify-center">
                               <KeyRound className="w-3.5 h-3.5" />
                             </button>
                           )}
                           {canManage && canTouch(person) && (
-                            <button onClick={() => handleDelete(person.id)} className="w-7 h-7 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center">
+                            <button aria-label="Delete" title="Delete" onClick={() => handleDelete(person.id)} disabled={busyId === person.id} className="w-8 h-8 rounded-lg bg-[var(--ff-loss-soft)] hover:bg-[var(--ff-loss-soft)] transition-colors flex items-center justify-center disabled:opacity-50">
                               <Trash className="w-3.5 h-3.5 text-[var(--ff-loss)]" />
                             </button>
                           )}
@@ -446,7 +502,7 @@ export default function AdminManagement() {
                   type="button"
                   disabled={skip <= 0 || isLoading}
                   onClick={() => fetchAdmins(Math.max(0, skip - PAGE_SIZE))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                  className="inline-flex h-8 items-center gap-1 px-2.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
@@ -455,7 +511,7 @@ export default function AdminManagement() {
                   type="button"
                   disabled={skip + PAGE_SIZE >= total || isLoading}
                   onClick={() => fetchAdmins(skip + PAGE_SIZE)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
+                  className="inline-flex h-8 items-center gap-1 px-2.5 rounded-md border border-[var(--ff-border)] text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -465,10 +521,10 @@ export default function AdminManagement() {
         </CardContent>
       </Card>
 
-      <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add New Admin">
+      <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="Add new admin">
         <form onSubmit={addForm.handleSubmit(submitAdd)} noValidate className="space-y-4">
           <div>
-            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full Name</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full name</label>
             <Input {...addForm.register('fullName')} className={inputClass} />
             <FieldError error={addForm.formState.errors.fullName} />
           </div>
@@ -478,7 +534,7 @@ export default function AdminManagement() {
             <FieldError error={addForm.formState.errors.email} />
           </div>
           <div>
-            <label className="text-sm font-medium text-[var(--ff-text-1)]">Temporary Password</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Temporary password</label>
             <Input type="password" {...addForm.register('password')} className={inputClass} />
             <FieldError error={addForm.formState.errors.password} />
           </div>
@@ -501,7 +557,7 @@ export default function AdminManagement() {
               className="accent-[var(--ff-primary)]"
               {...addForm.register('isActive')}
             />
-            <label htmlFor="isActiveAdd" className="text-sm">Account Active</label>
+            <label htmlFor="isActiveAdd" className="text-sm">Account active</label>
           </div>
           <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={() => setIsAddModalOpen(false)}>Cancel</Button>
@@ -512,9 +568,9 @@ export default function AdminManagement() {
         </form>
       </Modal>
 
-      <Modal isOpen={isViewModalOpen} onClose={() => setIsViewModalOpen(false)} title="Admin Details">
+      <Modal isOpen={isViewModalOpen} onClose={() => setIsViewModalOpen(false)} title="Admin details">
         <div className="space-y-3 text-sm">
-          <p><span className="font-semibold">Full Name:</span> {currentRow?.fullName || '-'}</p>
+          <p><span className="font-semibold">Full name:</span> {currentRow?.fullName || '-'}</p>
           <p><span className="font-semibold">Email:</span> {currentRow?.email || '-'}</p>
           <p><span className="font-semibold">Role:</span> {currentRow?.role || '-'}</p>
           <p><span className="font-semibold">Status:</span> {currentRow?.isActive ? 'Active' : 'Inactive'}</p>
@@ -523,10 +579,10 @@ export default function AdminManagement() {
         </div>
       </Modal>
 
-      <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit Admin">
+      <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit admin">
         <form onSubmit={editForm.handleSubmit(submitEdit)} noValidate className="space-y-4">
           <div>
-            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full Name</label>
+            <label className="text-sm font-medium text-[var(--ff-text-1)]">Full name</label>
             <Input {...editForm.register('fullName')} className={inputClass} />
             <FieldError error={editForm.formState.errors.fullName} />
           </div>
@@ -551,7 +607,7 @@ export default function AdminManagement() {
           )}
           {canManage && (
             <div>
-              <label className="text-sm font-medium text-[var(--ff-text-1)]">Set New Password (Optional)</label>
+              <label className="text-sm font-medium text-[var(--ff-text-1)]">Set new password (optional)</label>
               <Input
                 type="password"
                 placeholder="Leave blank to keep current"
@@ -567,7 +623,7 @@ export default function AdminManagement() {
               className="accent-[var(--ff-primary)]"
               {...editForm.register('isActive')}
             />
-            <label htmlFor="isActiveEdit" className="text-sm">Account Active</label>
+            <label htmlFor="isActiveEdit" className="text-sm">Account active</label>
           </div>
           <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)}>Cancel</Button>

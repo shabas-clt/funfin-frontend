@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { Modal } from '@/components/ui/modal';
 import ActionDialog from '@/components/admin/payments/ActionDialog';
 import { errorText } from '@/api/paymentsApi';
 import { formatServerDateTime } from '@/lib/format';
+import { ErrorState } from '@/components/console/StatePanel';
 import {
   moderationApi,
   REASON_LABELS,
@@ -43,7 +43,7 @@ const ACTIONS = {
 function Party({ label, party }) {
   return (
     <div className="rounded-lg border border-[var(--ff-border)] p-3">
-      <p className="text-[11px] uppercase tracking-wide text-[var(--ff-text-2)]">{label}</p>
+      <p className="text-xs font-medium text-[var(--ff-text-2)]">{label}</p>
       {party ? (
         <>
           <p className="text-sm font-medium text-[var(--ff-text-1)]">{party.fullName || '—'}</p>
@@ -105,6 +105,15 @@ export default function ReportDetailModal({ reportId, onClose, onChanged }) {
   const [loading, setLoading] = useState(false);
   const [action, setAction] = useState(null);
   const [busy, setBusy] = useState(false);
+  // A failed load shows an error with Try again inside the modal instead of
+  // closing it. `tries` reruns the load and replays the error picture.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
+
+  useEffect(() => {
+    setLoadError(false);
+    setTries(0);
+  }, [reportId]);
 
   useEffect(() => {
     if (!reportId) {
@@ -115,17 +124,19 @@ export default function ReportDetailModal({ reportId, onClose, onChanged }) {
     setLoading(true);
     moderationApi
       .report(reportId)
-      .then((r) => live && setReport(r))
-      .catch((err) => {
-        toast.error(errorText(err, 'Failed to load report'));
-        onClose();
+      .then((r) => {
+        if (!live) return;
+        setReport(r);
+        setLoadError(false);
+      })
+      .catch(() => {
+        if (live) setLoadError(true);
       })
       .finally(() => live && setLoading(false));
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reportId]);
+  }, [reportId, tries]);
 
   const open = report && ['pending', 'reviewing'].includes(report.status);
 
@@ -168,10 +179,27 @@ export default function ReportDetailModal({ reportId, onClose, onChanged }) {
   return (
     <>
       <Modal isOpen={!!reportId} onClose={onClose} title="Report" className="max-w-2xl">
-        {loading || !report ? (
-          <div className="py-10 text-center text-[var(--ff-text-2)]">
-            <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-            Loading…
+        {loadError ? (
+          <ErrorState
+            compact
+            what="this report"
+            onRetry={() => setTries((t) => t + 1)}
+            retrying={loading}
+            tries={tries}
+          />
+        ) : loading || !report || report.id !== reportId ? (
+          <div aria-hidden="true" className="space-y-4">
+            <div className="flex gap-2">
+              <div className="h-5 w-16 animate-pulse rounded-full bg-[var(--ff-sunken)]" />
+              <div className="h-5 w-20 animate-pulse rounded-full bg-[var(--ff-sunken)]" />
+              <div className="h-5 w-28 animate-pulse rounded bg-[var(--ff-sunken)]" />
+            </div>
+            <div className="h-3.5 w-2/3 animate-pulse rounded bg-[var(--ff-sunken)]" />
+            <div className="h-24 w-full animate-pulse rounded-lg bg-[var(--ff-sunken)]" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="h-16 animate-pulse rounded-lg bg-[var(--ff-sunken)]" />
+              <div className="h-16 animate-pulse rounded-lg bg-[var(--ff-sunken)]" />
+            </div>
           </div>
         ) : (
           <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">

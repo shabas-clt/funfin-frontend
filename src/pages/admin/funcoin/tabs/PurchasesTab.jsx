@@ -1,11 +1,13 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { Loader2, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { api } from '@/api/axios';
 import { toast } from 'react-toastify';
 import { formatInr, formatUsd, formatNumber, formatShortDateTime } from '@/lib/format';
 import PaymentInstrument from '@/components/shared/PaymentInstrument';
 import { useCachedState, hasCached, useLatestRequest } from '@/lib/pageCache';
+import { StatePanel, ErrorState, TableState, StaleNote } from '@/components/console/StatePanel';
+import { Pager, SkeletonRows } from '@/components/admin/payments/PurchaseTable';
 
 const PAGE_SIZE = 20;
 
@@ -48,6 +50,9 @@ export default function PurchasesTab() {
   const [total, setTotal] = useCachedState('funcoin-purchases:total', 0);
   const [skip, setSkip] = useCachedState('funcoin-purchases:skip', 0);
   const [loading, setLoading] = useState(true);
+  // Set when the last load failed; cleared when one succeeds.
+  const [loadError, setLoadError] = useState(false);
+  const [tries, setTries] = useState(0);
 
   const [statusFilter, setStatusFilter] = useCachedState('funcoin-purchases:status', '');
   const [usernameInput, setUsernameInput] = useCachedState('funcoin-purchases:usernameInput', '');
@@ -77,12 +82,22 @@ export default function PurchasesTab() {
         if (toDate) params.toDate = toDate;
         const res = await api.get('/funcoin/purchases', { params });
         if (!isLatest(id)) return;
-        setRows(res.purchases || []);
-        setTotal(res.total || 0);
+        const list = res.purchases || [];
+        const count = res.total || 0;
+        // A page past the end: go to the last real page.
+        if (!list.length && nextSkip > 0 && count > 0) {
+          load(Math.floor((count - 1) / PAGE_SIZE) * PAGE_SIZE);
+          return;
+        }
+        setRows(list);
+        setTotal(count);
         setSkip(nextSkip);
+        setLoadError(false);
       } catch (err) {
         if (!isLatest(id)) return;
-        toast.error(typeof err === 'string' ? err : 'Failed to load purchases');
+        setLoadError(true);
+        setTries((n) => n + 1);
+        toast.error(typeof err === 'string' ? err : 'Couldn’t load the coin purchases');
       } finally {
         if (isLatest(id)) setLoading(false);
       }
@@ -97,6 +112,17 @@ export default function PurchasesTab() {
     pageFilterKey.current = filterKey;
     load(keepPage ? restoredSkip.current : 0);
   }, [load, filterKey]);
+
+  // Sort order is not a filter: it never hides a purchase.
+  const filtered = !!(statusFilter || usernameFilter || fromDate || toDate);
+  const resetAllFilters = () => {
+    setStatusFilter('');
+    setUsernameInput('');
+    setUsernameFilter('');
+    setFromDate('');
+    setToDate('');
+  };
+  const retry = () => load(skip);
 
   return (
     <div className="space-y-3">
@@ -130,12 +156,14 @@ export default function PurchasesTab() {
             </select>
             <input
               type="date"
+              aria-label="From date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
               className="px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
             />
             <input
               type="date"
+              aria-label="To date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
               className="px-3 py-2 rounded-lg border border-[var(--ff-border-control)] bg-[var(--ff-surface)] text-sm"
@@ -156,6 +184,7 @@ export default function PurchasesTab() {
             </select>
           </div>
 
+          {loadError && rows.length > 0 && <StaleNote onRetry={retry} />}
           <div className="overflow-x-auto -mx-4">
             <table className="min-w-full text-sm">
               <thead className="bg-[var(--ff-panel-head)] text-left text-xs text-[var(--ff-text-2)] font-medium">
@@ -170,20 +199,27 @@ export default function PurchasesTab() {
                 </tr>
               </thead>
               <tbody className={`divide-y divide-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-                {showSkeleton && (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                      <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                      Loading…
-                    </td>
-                  </tr>
-                )}
-                {!showSkeleton && rows.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-[var(--ff-text-2)] text-sm">
-                      No purchases match those filters.
-                    </td>
-                  </tr>
+                {showSkeleton && !loadError && <SkeletonRows cols={7} />}
+                {(!showSkeleton || loadError) && rows.length === 0 && (
+                  <TableState colSpan={7}>
+                    {loadError ? (
+                      <ErrorState compact what="the coin purchases" onRetry={retry} retrying={loading} tries={tries} />
+                    ) : filtered ? (
+                      <StatePanel
+                        compact
+                        art="results"
+                        title="No purchase matches"
+                        text={
+                          usernameFilter
+                            ? `Nothing matches “${usernameFilter}”. Try another word or clear the filters.`
+                            : 'Nothing in this filter. Try another one.'
+                        }
+                        secondary={{ label: 'Clear filters', onClick: resetAllFilters }}
+                      />
+                    ) : (
+                      <StatePanel compact art="payments" title="No coin purchases yet" text="Coin packs bought in the app show up here." />
+                    )}
+                  </TableState>
                 )}
                 {!showSkeleton &&
                   rows.map((row) => {
@@ -230,29 +266,7 @@ export default function PurchasesTab() {
             </table>
           </div>
 
-          {total > PAGE_SIZE && (
-            <div className="flex items-center justify-between pt-2">
-              <button
-                type="button"
-                disabled={skip === 0 || loading}
-                onClick={() => load(Math.max(0, skip - PAGE_SIZE))}
-                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
-              >
-                Previous
-              </button>
-              <div className="text-xs text-[var(--ff-text-2)]">
-                {skip + 1}–{Math.min(skip + PAGE_SIZE, total)} of {total}
-              </div>
-              <button
-                type="button"
-                disabled={skip + PAGE_SIZE >= total || loading}
-                onClick={() => load(skip + PAGE_SIZE)}
-                className="text-xs text-[var(--ff-text-2)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)]"
-              >
-                Next
-              </button>
-            </div>
-          )}
+          <Pager skip={skip} total={total} pageSize={PAGE_SIZE} loading={loading} onPage={load} />
         </CardContent>
       </Card>
     </div>

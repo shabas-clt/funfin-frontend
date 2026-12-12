@@ -4,6 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { api } from '@/api/axios';
 import { toast } from 'react-toastify';
 import { useCachedState, hasCached } from '@/lib/pageCache';
+import { StatePanel, ErrorState, StaleNote } from '@/components/console/StatePanel';
 
 const OPERATORS = [
   { value: '==', label: 'Equal to (==)' },
@@ -466,8 +467,14 @@ export default function AchievementRulesTab() {
   const [metrics, setMetrics] = useCachedState('gamification-rules:metrics', []);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
-  const showSkeleton = loading && !hasCached('gamification-rules:rows');
-  const isRefreshing = loading && !showSkeleton;
+  // Set when the last load failed; cleared once a load succeeds. While a
+  // retry runs the error panel stays up with its own "Trying again" state.
+  const [loadError, setLoadError] = useState(false);
+  // The four lists load together, so either all of them are cached or none.
+  const neverLoaded = !hasCached('gamification-rules:rows');
+  const showSkeleton = loading && !loadError && neverLoaded;
+  // Not while the error panel is up: it shows its own retry progress.
+  const isRefreshing = loading && !showSkeleton && !(loadError && rules.length === 0);
 
   const load = useCallback(async () => {
     try {
@@ -482,8 +489,9 @@ export default function AchievementRulesTab() {
       setBadges(badgesRes.badges || []);
       setTitles(titlesRes.titles || []);
       setMetrics(metricsRes.metrics || []);
-    } catch (err) {
-      toast.error('Failed to load achievement rules');
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -493,21 +501,13 @@ export default function AchievementRulesTab() {
     load();
   }, [load]);
 
-  if (showSkeleton) {
-    return (
-      <div className="p-8 text-center text-sm text-[var(--ff-text-2)]">
-        <Loader2 className="w-5 h-5 animate-spin inline mr-2" /> Loading achievement rules…
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-3">
       <div className="bg-[var(--ff-primary-soft)] border border-[var(--ff-border)] rounded-lg p-4">
         <div className="flex items-start gap-3">
           <Zap className="w-5 h-5 text-[var(--ff-link)] flex-shrink-0 mt-0.5" />
           <div className="text-sm text-[var(--ff-link)]">
-            <p className="font-semibold mb-1">Achievement Rules</p>
+            <p className="font-semibold mb-1">Achievement rules</p>
             <p className="text-[var(--ff-link)]">
               Define conditions for automatically awarding badges and titles to users. Rules are
               evaluated in real-time when users perform actions like check-ins, completing missions,
@@ -517,46 +517,78 @@ export default function AchievementRulesTab() {
         </div>
       </div>
 
-      <CreateForm
-        badges={badges}
-        titles={titles}
-        metrics={metrics}
-        onCreated={(newRule) => setRules((prev) => [newRule, ...prev])}
-      />
+      {loadError && rules.length > 0 && <StaleNote onRetry={load} />}
 
-      {rules.length === 0 ? (
-        <Card className={`bg-[var(--ff-surface)] border border-[var(--ff-border)] transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-          <CardContent className="p-8 text-center text-sm text-[var(--ff-text-2)]">
-            <Zap className="w-8 h-8 inline mb-2 opacity-50" />
-            <p>No achievement rules yet. Create one above to get started.</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
-          {rules.map((rule) =>
-            editingId === rule.id ? (
-              <EditCard
-                key={rule.id}
-                rule={rule}
-                badges={badges}
-                titles={titles}
-                metrics={metrics}
-                onSaved={(updated) => {
-                  setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-                  setEditingId(null);
-                }}
-                onCancel={() => setEditingId(null)}
-              />
-            ) : (
-              <RuleCard
-                key={rule.id}
-                rule={rule}
-                onEdit={() => setEditingId(rule.id)}
-                onDelete={(id) => setRules((prev) => prev.filter((r) => r.id !== id))}
-              />
-            ),
-          )}
+      {showSkeleton ? (
+        <div aria-hidden="true" className="space-y-3">
+          <div className="p-4 space-y-3 rounded-xl border border-[var(--ff-border)] bg-[var(--ff-surface)]">
+            <div className="h-3.5 w-24 animate-pulse rounded bg-[var(--ff-sunken)]" />
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-9 animate-pulse rounded-lg bg-[var(--ff-sunken)]" />
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="p-4 space-y-2 rounded-xl border border-[var(--ff-border)] bg-[var(--ff-surface)]">
+                <div className="h-3.5 w-2/3 animate-pulse rounded bg-[var(--ff-sunken)]" />
+                <div className="h-3 w-full animate-pulse rounded bg-[var(--ff-sunken)]" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-[var(--ff-sunken)]" />
+              </div>
+            ))}
+          </div>
         </div>
+      ) : loadError && neverLoaded ? (
+        // The create form needs the badges, titles and metrics, so it waits too.
+        <ErrorState card what="the achievement rules" onRetry={load} retrying={loading} />
+      ) : (
+        <>
+          <CreateForm
+            badges={badges}
+            titles={titles}
+            metrics={metrics}
+            onCreated={(newRule) => setRules((prev) => [newRule, ...prev])}
+          />
+
+          {loadError && rules.length === 0 ? (
+            <ErrorState card what="the achievement rules" onRetry={load} retrying={loading} />
+          ) : rules.length === 0 ? (
+            <StatePanel
+              card
+              art="box"
+              title="No achievement rules yet"
+              text="Create the first rule above to award badges and titles automatically."
+              className={`transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}
+            />
+          ) : (
+            <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 transition-opacity ${isRefreshing ? 'opacity-60' : ''}`}>
+              {rules.map((rule) =>
+                editingId === rule.id ? (
+                  <EditCard
+                    key={rule.id}
+                    rule={rule}
+                    badges={badges}
+                    titles={titles}
+                    metrics={metrics}
+                    onSaved={(updated) => {
+                      setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+                      setEditingId(null);
+                    }}
+                    onCancel={() => setEditingId(null)}
+                  />
+                ) : (
+                  <RuleCard
+                    key={rule.id}
+                    rule={rule}
+                    onEdit={() => setEditingId(rule.id)}
+                    onDelete={(id) => setRules((prev) => prev.filter((r) => r.id !== id))}
+                  />
+                ),
+              )}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

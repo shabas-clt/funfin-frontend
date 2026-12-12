@@ -9,7 +9,7 @@ import { formatUsd, formatShortDateTime } from '@/lib/format';
 function NumberField({ label, name, register, error, hint, suffix, ...inputProps }) {
   return (
     <div>
-      <label className="block text-xs font-medium text-[var(--ff-text-2)] mb-1.5 uppercase tracking-wide">
+      <label className="block text-sm font-medium text-[var(--ff-text-1)] mb-1.5">
         {label} <span className="text-[var(--ff-loss)]">*</span>
       </label>
       <div className="relative">
@@ -29,6 +29,11 @@ function NumberField({ label, name, register, error, hint, suffix, ...inputProps
       {hint && <p className="mt-1 text-xs text-[var(--ff-text-2)]">{hint}</p>}
     </div>
   );
+}
+
+// A stored figure with its unit, or "—" when the server sent none (never "undefined%").
+function show(value, unit = '') {
+  return value != null && value !== '' && Number.isFinite(Number(value)) ? `${value}${unit}` : '—';
 }
 
 function SummaryItem({ label, value }) {
@@ -65,7 +70,7 @@ export default function ConfigForm({ config, onSave }) {
     setSaving(true);
     try {
       await onSave(data);
-    } catch (error) {
+    } catch {
       // Error surfaced by parent via toast
     } finally {
       setSaving(false);
@@ -75,10 +80,10 @@ export default function ConfigForm({ config, onSave }) {
   return (
     <div className="space-y-3">
       <div className="ff-card rounded-2xl p-6">
-        <h2 className="text-lg font-semibold text-[var(--ff-text-1)] mb-4">Current Configuration</h2>
+        <h2 className="text-[16px] font-semibold text-[var(--ff-text-1)] mb-4">Current configuration</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
           <SummaryItem
-            label="System Status"
+            label="System status"
             value={
               config.isEnabled ? (
                 <span className="text-[var(--ff-profit)]">Enabled</span>
@@ -87,13 +92,13 @@ export default function ConfigForm({ config, onSave }) {
               )
             }
           />
-          <SummaryItem label="Tier 1 Commission" value={`${config.tier1Percent}%`} />
-          <SummaryItem label="Tier 2 Commission" value={`${config.tier2Percent}%`} />
-          <SummaryItem label="Min Payout" value={formatUsd(config.minPayoutUsd)} />
-          <SummaryItem label="Caps (T1 / T2 / Network)" value={`${config.tier1Cap} / ${config.tier2Cap} / ${config.networkCap}`} />
-          <SummaryItem label="Referral reward" value={`${config.rewardAmount} FUN Coins`} />
+          <SummaryItem label="Tier 1 Commission" value={show(config.tier1Percent, '%')} />
+          <SummaryItem label="Tier 2 Commission" value={show(config.tier2Percent, '%')} />
+          <SummaryItem label="Min payout" value={formatUsd(config.minPayoutUsd)} />
+          <SummaryItem label="Caps (T1 / T2 / Network)" value={`${show(config.tier1Cap)} / ${show(config.tier2Cap)} / ${show(config.networkCap)}`} />
+          <SummaryItem label="Referral reward" value={show(config.rewardAmount, ' FUN Coins')} />
           <div className="col-span-2 sm:col-span-3">
-            <p className="text-[var(--ff-text-2)]">Last Updated</p>
+            <p className="text-[var(--ff-text-2)]">Last updated</p>
             <p className="font-medium text-[var(--ff-text-1)] mt-1">{formatShortDateTime(config.updatedAt)}</p>
           </div>
         </div>
@@ -103,7 +108,7 @@ export default function ConfigForm({ config, onSave }) {
         onSubmit={handleSubmit(onSubmit)}
         className="ff-card rounded-2xl p-6"
       >
-        <h2 className="text-lg font-semibold text-[var(--ff-text-1)] mb-4">Update Configuration</h2>
+        <h2 className="text-[16px] font-semibold text-[var(--ff-text-1)] mb-4">Update configuration</h2>
 
         <div className="space-y-6">
           <div>
@@ -113,7 +118,7 @@ export default function ConfigForm({ config, onSave }) {
                 {...register('isEnabled')}
                 className="w-4 h-4 text-[var(--ff-link)] rounded focus:ring-2 focus:ring-[var(--ff-focus)] border-[var(--ff-border-control)]"
               />
-              <span className="text-sm font-medium text-[var(--ff-text-1)]">Enable Referral System</span>
+              <span className="text-sm font-medium text-[var(--ff-text-1)]">Enable referral system</span>
             </label>
             {errors.isEnabled && (
               <p className="mt-1 text-xs text-[var(--ff-loss)]">{errors.isEnabled.message}</p>
@@ -124,7 +129,7 @@ export default function ConfigForm({ config, onSave }) {
           <div>
             <h3 className="text-sm font-semibold text-[var(--ff-text-1)] mb-3">Referral reward</h3>
             <NumberField
-              label="FUN Coins per referral"
+              label="FunCoins per referral"
               name="rewardAmount"
               register={register}
               error={errors.rewardAmount}
@@ -214,7 +219,7 @@ export default function ConfigForm({ config, onSave }) {
             className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-[var(--ff-primary)] text-white rounded-lg hover:bg-[var(--ff-primary-pressed)] disabled:border-transparent disabled:bg-[var(--ff-disabled-fill)] disabled:text-[var(--ff-on-disabled)] transition-colors font-medium"
           >
             <Save className="w-4 h-4" />
-            {saving ? 'Saving...' : 'Save Configuration'}
+            {saving ? 'Saving…' : 'Save configuration'}
           </button>
         </div>
       </form>

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { UploadCloud, Loader2, Film } from 'lucide-react';
 import { uploadVideo, deleteObject } from '@/api/media';
-import { toast } from 'react-toastify';
 
 // Reads the duration of a local (pre-upload) video file by loading it
 // into a transient HTMLVideoElement. Used to give the admin a preview
@@ -37,6 +36,8 @@ export default function VideoUploader({
   const inputRef = useRef(null);
   const [progress, setProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  // The last upload that failed: { name, message, file } (file is kept so Try again can resend it).
+  const [failed, setFailed] = useState(null);
   // Pre-upload preview URL (blob: ...) so the admin can watch the clip
   // before we push it to R2.
   const [previewUrl, setPreviewUrl] = useState('');
@@ -49,15 +50,8 @@ export default function VideoUploader({
 
   const handlePick = () => inputRef.current?.click();
 
-  const handleFile = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    if (file.size > maxMb * 1024 * 1024) {
-      toast.error(`File too large (max ${formatLimit(maxMb)})`);
-      return;
-    }
-
+  const upload = async (file) => {
+    setFailed(null);
     const meta = await probeVideoMetadata(file);
     setPreviewUrl(meta.objectUrl);
 
@@ -69,12 +63,23 @@ export default function VideoUploader({
       onChange({ url, durationSec: meta.durationSec });
       if (previousKey) deleteObject(previousKey);
     } catch (err) {
-      toast.error(typeof err === 'string' ? err : 'Video upload failed');
+      setFailed({ name: file.name, message: typeof err === 'string' ? err : 'Check your connection and try again.', file });
       setPreviewUrl('');
     } finally {
       setIsUploading(false);
       setProgress(0);
     }
+  };
+
+  const handleFile = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > maxMb * 1024 * 1024) {
+      setFailed({ name: file.name, message: `It is larger than ${formatLimit(maxMb)}.` });
+      return;
+    }
+    upload(file);
   };
 
   const handleClear = async () => {
@@ -92,7 +97,7 @@ export default function VideoUploader({
       <div className="flex items-center justify-between mb-1.5">
         <label className="text-sm font-medium text-[var(--ff-text-1)]">{label}</label>
         {playableSrc ? (
-          <button type="button" onClick={handleClear} className="text-xs text-[var(--ff-loss)] hover:text-[var(--ff-loss)]">Remove</button>
+          <button type="button" onClick={handleClear} className="-my-2 inline-flex h-8 items-center rounded-lg px-2 text-xs font-medium text-[var(--ff-loss)] hover:bg-[var(--ff-loss-soft)]">Remove</button>
         ) : null}
       </div>
       <input ref={inputRef} type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" onChange={handleFile} />
@@ -130,6 +135,13 @@ export default function VideoUploader({
             </>
           )}
         </button>
+      )}
+      {failed && !isUploading && (
+        <div role="alert" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--ff-loss)]/30 bg-[var(--ff-loss-soft)] px-3 py-2 text-[13px] text-[var(--ff-text-1)]">
+          <span className="min-w-0 flex-1">Couldn’t upload <b className="font-semibold">{failed.name}</b>. {failed.message}</span>
+          {failed.file && <button type="button" onClick={() => upload(failed.file)} className="inline-flex h-8 items-center rounded-lg px-2.5 text-[13px] font-semibold text-[var(--ff-link)] hover:bg-[var(--ff-hover)]">Try again</button>}
+          <button type="button" onClick={handlePick} className="inline-flex h-8 items-center rounded-lg px-2.5 text-[13px] font-semibold text-[var(--ff-text-1)] hover:bg-[var(--ff-hover)]">Choose another file</button>
+        </div>
       )}
     </div>
   );

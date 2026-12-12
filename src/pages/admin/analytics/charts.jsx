@@ -104,7 +104,7 @@ export function PairedBars({ data, nameA, nameB, colorA = C.sapphire, colorB = C
           </div>
         ))}
       </div>
-      <div className="mt-2 flex justify-between text-[10.5px] font-medium text-[var(--ff-text-3)]">
+      <div className="mt-2 flex justify-between text-[11px] font-medium text-[var(--ff-text-3)]">
         {data.filter((_, i) => i % step === 0).map((d) => <span key={d.date}>{fmtDay(d.date)}</span>)}
       </div>
     </div>
@@ -264,7 +264,7 @@ export function HeatStrip({ data, color = C.sapphire, unit = '' }) {
           );
         })}
       </div>
-      <div className="mt-3 flex items-center justify-end gap-1.5 text-[10.5px] font-medium text-[var(--ff-text-3)]">
+      <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] font-medium text-[var(--ff-text-3)]">
         Less {[0.2, 0.45, 0.7, 1].map((o) => <span key={o} className="h-2.5 w-2.5 rounded-sm" style={{ background: `${color}${Math.round(o * 255).toString(16).padStart(2, '0')}` }} />)} More
       </div>
     </div>
@@ -280,8 +280,8 @@ export function MiniBars({ data, color = C.sapphire }) {
     <div className="flex h-20 w-full items-end gap-1.5">
       {rows.map((r, i) => (
         <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${r.label}: ${r.v}`}>
-          <i className="an-bar w-full rounded-[4px]" style={{ height: `${Math.max(6, ((r.v || 0) / max) * 100)}%`, background: (r.v || 0) === max ? color : `${color}55`, animationDelay: `${i * 70}ms, ${1300 + i * 220}ms` }} />
-          <span className="text-[9.5px] font-semibold text-[var(--ff-text-3)]">{String(r.label).slice(0, 2)}</span>
+          <i className="an-bar w-full rounded-[4px]" style={{ height: `${Math.max(6, ((r.v || 0) / max) * 100)}%`, background: (r.v || 0) === max ? color : `${color}55`, animationDelay: `${i * 70}ms` }} />
+          <span className="text-[11px] font-medium text-[var(--ff-text-3)]">{String(r.label).slice(0, 2)}</span>
         </div>
       ))}
     </div>
@@ -369,7 +369,7 @@ export function StackedBars({ data, keys, height = 240, format = num }) {
           </div>
         ))}
       </div>
-      <div className="mt-2 flex justify-between text-[10.5px] font-medium text-[var(--ff-text-3)]">
+      <div className="mt-2 flex justify-between text-[11px] font-medium text-[var(--ff-text-3)]">
         {data.filter((_, i) => i % step === 0).map((d) => <span key={d.date}>{fmtDay(d.date)}</span>)}
       </div>
     </div>
