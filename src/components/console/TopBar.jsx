@@ -68,8 +68,8 @@ export default function TopBar({ department, page, showLauncher, onMenu }) {
         )}
         {!department && (
           <Link to={showLauncher ? LAUNCHER_PATH : '/'} className="flex shrink-0 items-center">
-            <img src="/branding/wordmark-light.png" alt="FunFin" className="ff-logo-light block h-8 w-auto dark:hidden" />
-            <img src="/branding/wordmark-dark.png" alt="FunFin" className="ff-logo-dark hidden h-8 w-auto dark:block" />
+            {/* The original logo in both themes. */}
+            <img src="/branding/wordmark-light.png" alt="FunFin" className="block h-8 w-auto" />
           </Link>
         )}
         {department && (

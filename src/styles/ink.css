@@ -496,20 +496,25 @@ html[data-design=ink]:not(#_) .ff-console.fixed .login-box {border-radius:calc(v
     background:#0b1017;color:var(--ff-text-1);border-right-color:#0b1017;
     & :is(a,button,p,span,label) {color:inherit}
     & .ff-page:not(.ff-page-on) {color:#c3c9d2}
-    & .ff-logo-light {display:none}
-    & .ff-logo-dark {display:block}
     & input {color:#fff}
   }
 }
 
 /* ── bar: the top bar ─────────────────────────────────────────────────────────────────────────────── */
 html[data-design=ink]:not(#_) .ff-console header.sticky {padding:0}
-/* The bar is near-black in both themes: the logo for dark surfaces (white letters, coloured accents). */
-html[data-design=ink]:not(#_) .ff-console header.sticky .ff-logo-light {display:none}
-html[data-design=ink]:not(#_) .ff-console header.sticky .ff-logo-dark {display:block}
 html[data-design=ink]:not(#_) .ff-console header.sticky > div {
   max-width:none;height:60px;border:0;border-radius:0;padding:0 24px;box-shadow:none;background:#0b1017;
   --ff-text-1:#f1f4f8;--ff-text-2:#b6bdc7;--ff-text-3:#8d95a0;--ff-border:#2a333f;--ff-hover:#18202b;color:#f1f4f8;
+}
+/* The profile menu opens out of the dark bar onto the page: it takes the theme's own colours back,
+   saved on <html> before the bar overrides them. */
+html[data-design=ink] {
+  --theme-text-1:var(--ff-text-1);--theme-text-2:var(--ff-text-2);--theme-text-3:var(--ff-text-3);
+  --theme-border:var(--ff-border);--theme-hover:var(--ff-hover);
+}
+html[data-design=ink]:not(#_) .ff-console header.sticky [role=menu] {
+  --ff-text-1:var(--theme-text-1);--ff-text-2:var(--theme-text-2);--ff-text-3:var(--theme-text-3);
+  --ff-border:var(--theme-border);--ff-hover:var(--theme-hover);color:var(--ff-text-1);
 }
 
 /* ── home: the teams screen ──────────────────────────────────────────────────────────────────────── */
@@ -530,9 +535,11 @@ html[data-design=ink]:not(#_) .ff-console.fixed {
   background:linear-gradient(160deg,#0f4c8f,#06305e 70%) 0 0/100% 46vh no-repeat,var(--ff-canvas);
 }
 html[data-design=ink]:not(#_) .ff-console.fixed > canvas {opacity:0}
-html[data-design=ink]:not(#_) .ff-console.fixed header .ff-logo-light {display:none}
-html[data-design=ink]:not(#_) .ff-console.fixed header .ff-logo-dark {display:block}
 html[data-design=ink]:not(#_) .ff-console.fixed header {color:#fff;--ff-text-1:#fff;--ff-text-2:rgb(255 255 255 / .8)}
+/* The original logo (blue letters) on a white badge, so it stays clear on the blue band. */
+html[data-design=ink]:not(#_) .ff-console.fixed header img {
+  box-sizing:content-box;padding:6px 12px;border-radius:12px;background:#fff;box-shadow:0 4px 14px -6px rgb(0 20 50 / .45);
+}
 @media (min-width:1024px) {
   html[data-design=ink]:not(#_) .ff-console.fixed main {grid-template-columns:minmax(0,460px);justify-content:center}
   html[data-design=ink]:not(#_) .ff-console.fixed main aside {display:none}
