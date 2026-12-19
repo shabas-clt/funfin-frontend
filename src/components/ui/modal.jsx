@@ -3,22 +3,30 @@ import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export function Modal({ isOpen, onClose, title, children, className }) {
+  const dialog = React.useRef(null);
+  const titleId = React.useId();
+  React.useEffect(() => {
+    const el = dialog.current;
+    if (!isOpen || !el) return;
+    el.showModal();
+    return () => el.close();
+  }, [isOpen]);
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-      />
-      <div className={cn(
-        "relative z-50 w-full max-w-lg rounded-2xl bg-[var(--ff-surface)] p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200 mx-4",
-        className
-      )}>
+    <dialog ref={dialog} aria-labelledby={titleId} className={cn(
+      "staff-dialog m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl p-6 shadow-2xl", className
+    )}
+      onCancel={event => { event.preventDefault(); onClose(); }}
+      onClick={event => {
+        if (event.target !== event.currentTarget) return;
+        const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) onClose();
+      }}>
         <div className="flex items-center justify-between pb-4 border-b border-[var(--ff-border)] mb-4">
-          <h2 className="text-[18px] font-semibold tracking-tight text-[var(--ff-text-1)]">{title}</h2>
+          <h2 id={titleId} className="text-[18px] font-semibold tracking-tight text-[var(--ff-text-1)]">{title}</h2>
           <button
-            onClick={onClose}
+            type="button" onClick={onClose}
             aria-label="Close"
             className="rounded-full p-1.5 text-[var(--ff-text-3)] hover:bg-[var(--ff-hover)] hover:text-[var(--ff-text-1)] transition-colors"
           >
@@ -26,7 +34,6 @@ export function Modal({ isOpen, onClose, title, children, className }) {
           </button>
         </div>
         <div>{children}</div>
-      </div>
-    </div>
+    </dialog>
   );
 }

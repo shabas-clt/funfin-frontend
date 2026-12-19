@@ -274,11 +274,12 @@ export default function StudentManagement() {
             Student accounts are created through client-side signup. Admins can review, inspect, and erase them here. Deleted accounts can be restored for 30 days.
           </p>
         </div>
-        <div className="inline-flex rounded-lg border border-[var(--ff-border)] p-0.5 bg-[var(--ff-sunken)] self-start">
+        <div role="group" aria-label="Accounts" className="inline-flex rounded-lg border border-[var(--ff-border)] p-0.5 bg-[var(--ff-sunken)] self-start">
           {['active', 'archived'].map((v) => (
             <button
               key={v}
               type="button"
+              aria-pressed={view === v}
               onClick={() => setView(v)}
               className={`px-3.5 py-1.5 rounded-md text-sm font-medium capitalize transition-colors ${
                 view === v

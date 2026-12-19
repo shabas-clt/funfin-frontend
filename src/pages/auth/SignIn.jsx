@@ -99,8 +99,8 @@ export default function SignIn() {
 
       <header className="absolute inset-x-5 top-6 z-20 flex items-center justify-between lg:inset-x-[10vw]">
         <span className="flex items-center gap-3">
-          <img src="/branding/wordmark-light.png" alt="FunFin" className="block h-9 w-auto select-none dark:hidden" draggable={false} />
-          <img src="/branding/wordmark-light.png" alt="FunFin" className="hidden h-9 w-auto select-none dark:block" draggable={false} />
+          <img src="/branding/wordmark-light.png" alt="FunFin" className="ff-logo-light block h-9 w-auto select-none dark:hidden" draggable={false} />
+          <img src="/branding/wordmark-dark.png" alt="FunFin" className="ff-logo-dark hidden h-9 w-auto select-none dark:block" draggable={false} />
           <span className="hidden border-l border-[var(--ff-border-strong)] pl-3 text-[13px] font-semibold text-[var(--ff-text-2)] sm:block">Staff console</span>
         </span>
         <button
@@ -117,7 +117,7 @@ export default function SignIn() {
         <div
           ref={card}
           className={cn(
-            'relative mx-auto w-full max-w-[460px] rounded-[24px] border border-[var(--ff-border)] px-6 py-10 sm:px-9 sm:py-12 lg:order-2',
+            'login-box relative mx-auto w-full max-w-[460px] rounded-[24px] border border-[var(--ff-border)] px-6 py-10 sm:px-9 sm:py-12 lg:order-2',
             'bg-[rgba(255,255,255,0.86)] shadow-[0_24px_60px_-24px_rgba(0,84,148,0.35)] backdrop-blur-xl dark:bg-[rgba(15,26,40,0.82)] dark:shadow-none',
             succeeded ? 'scale-[0.99] transition-transform duration-1000' : 'ff-card-in',
           )}

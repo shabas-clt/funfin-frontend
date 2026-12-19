@@ -53,6 +53,8 @@ const LAYERS = [
 ];
 
 const FPS = 30;
+// The Ink design (styles/ink.css) hides this canvas, so there it is drawn once, without glyphs.
+const STILL = typeof document !== 'undefined' && document.documentElement.dataset.design === 'ink';
 const SCALE = 0.6; // render below CSS resolution; the shapes are soft, so it stretches cleanly
 
 const isDark = () => document.documentElement.classList.contains('dark');
@@ -335,7 +337,7 @@ export default function MarketBackdrop({ showGlyphs = true }) {
     const coinImg = new Image();
     coinImg.src = '/branding/funcoin.webp';
     // Glyphs only where there is room for them (the home screen); working pages keep the quiet terrain.
-    const paint = (now) => draw(ctx, canvas.width, canvas.height, (now - t0) / 1000, pal, glyphsOn.current ? glyphs : [], unit, coinImg);
+    const paint = (now) => draw(ctx, canvas.width, canvas.height, (now - t0) / 1000, pal, !STILL && glyphsOn.current ? glyphs : [], unit, coinImg);
 
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
@@ -345,7 +347,7 @@ export default function MarketBackdrop({ showGlyphs = true }) {
     };
     const start = () => {
       cancelAnimationFrame(raf);
-      if (reduce.matches || document.hidden) {
+      if (STILL || reduce.matches || document.hidden) {
         paint(performance.now());
         return;
       }

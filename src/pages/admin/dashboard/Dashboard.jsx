@@ -95,7 +95,11 @@ export default function Dashboard() {
         description={tab === 'users' ? `Who uses FunFin, on which app, and who comes back. ${span}` : `How FunFin is doing: money, users and each app. ${span}`}
       >
         <PillToggle label="View" options={TABS} value={tab} onChange={setTab} />
-        {tab !== 'users' && <PillToggle label="Currency" options={CURRENCIES} value={currency} onChange={setCurrency} />}
+        {/* Users has no money figures, so the currency switch is hidden there, but it keeps its
+            place: otherwise the View switch beside it jumps sideways on every change of tab. */}
+        <div className={tab === 'users' ? 'invisible' : 'contents'} aria-hidden={tab === 'users' || undefined} inert={tab === 'users'}>
+          <PillToggle label="Currency" options={CURRENCIES} value={currency} onChange={setCurrency} />
+        </div>
         <PillToggle label="Period" options={PERIODS} value={period} onChange={setPeriod} />
       </PageHeader>
       {tab === 'users' ? <UserStats period={period} currency={currency} /> : <Pulse period={period} currency={currency} />}
@@ -177,7 +181,7 @@ function Pulse({ period, currency }) {
 
       {/* ── How are your KPIs? ── */}
       <SectionHead title="How are your KPIs?" note={g.text.chart} />
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
+      <div className="performance-grid grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
         <Rise className="flex"><CompareCard label={g.label} vs={g.text.vs} names={g.text.names} title="Revenue" help="Paid purchases across courses, FunCoin packs and Pro signals. Bar: share by app." value={g.now.revenue.total} was={g.previous?.revenue.total} format={g.fm} cur={line((r) => r.revenue.total)} prev={prevLine((r) => r.revenue.total)} split={platformSplit(g.now.revenue)} explore={{ to: exploreTo('revenue') }} /></Rise>
         <Rise className="flex"><CompareCard label={g.label} vs={g.text.vs} names={g.text.names} title="New users" help="App accounts created. Bar: share by the app they signed up on." value={g.now.signups.total} was={g.previous?.signups.total} cur={line((r) => r.signups.total)} prev={prevLine((r) => r.signups.total)} split={platformSplit(g.now.signups)} explore={{ to: exploreTo('signups') }} /></Rise>
         <Rise className="flex"><CompareCard label={g.label} vs={g.text.vs} names={g.text.names} title="Active users" help={`Different people who used the app in the period. The chart is active users per ${g.unit}.`} value={g.now.active.total} was={g.previous?.active.total} valueNote={`${num(g.now.avgDailyActive)} a day on average`} cur={line((r) => r.active.total)} prev={prevLine((r) => r.active.total)} split={platformSplit(g.now.active)} explore={{ to: exploreTo('active') }} /></Rise>

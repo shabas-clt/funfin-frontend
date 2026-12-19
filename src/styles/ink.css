@@ -1,0 +1,542 @@
+/*
+ * The Ink design for the staff console (design 19 of the console design preview, chosen
+ * 2026-12-19): a near-black page list and top bar, 12px corners, outlined cards, tables divided
+ * by lines, the home page's teams as wide tiles, and the sign-in form over a blue band.
+ *
+ * Rules that restyle shared pages are scoped to html[data-design=ink], set in index.html.
+ * `:not(#_)` raises a rule above the shared rules it refines. Imported after index.css (main.jsx).
+ */
+
+html[data-design=ink] {
+  --wash: color-mix(in srgb, var(--ff-link) 8%, var(--ff-canvas));
+  --rim: color-mix(in srgb,var(--ff-link) 12%, var(--ff-border));
+  --shadow:0 4px 14px -6px #012f5c17,0 12px 40px -24px #01305926;
+  --pane:color-mix(in srgb,var(--ff-surface) 94%,transparent);
+  --round:18px; --space:18px; --row:13px; --terrain:.46;
+}
+html.dark[data-design=ink] {--shadow:inset 0 1px #ffffff08,0 10px 30px -18px #0009}
+html[data-design=ink] .ff-console {
+  background:var(--ff-canvas);
+  & > canvas {opacity:var(--terrain)}
+  & .ff-backdrop {
+    background:radial-gradient(ellipse at 12% 6%,var(--wash),transparent 58%),var(--ff-canvas);
+  }
+  & :is(.login-box,aside.sticky .ff-pages,header.sticky>div,main .ff-card) {
+    border:1px solid var(--rim);
+    background:var(--pane);
+    box-shadow:var(--shadow);
+    border-radius:var(--round);
+    backdrop-filter:none;
+  }
+  & .ff-card .ff-card {box-shadow:none; border-color:var(--ff-border)}
+  &.ff-glass header.sticky>div {border-radius:min(var(--round),16px)}
+  &.ff-glass main {padding-bottom:90px}
+  &.ff-glass main :is(td,th) {padding-block:var(--row)}
+  &.ff-glass main thead {background:color-mix(in srgb,var(--ff-link) 5%,transparent)}
+  &.fixed main {padding-block:108px; max-width:1720px;margin:auto}
+  &.fixed .login-box {
+    border-radius:calc(var(--round) + 4px);
+    box-shadow:0 22px 65px -28px #00244d44,inset 0 1px #ffffff0c;
+  }
+  &.fixed .login-box details {border-top:1px solid var(--ff-divider);padding-top:14px}
+  &.fixed .login-box summary {color:var(--ff-link);font-weight:500}
+  &.fixed .login-box details button {border-color:var(--rim);border-radius:9px}
+  &.fixed .login-box details button:hover {background:var(--ff-primary-soft)}
+  &.fixed main aside li span {background:var(--ff-primary-soft); color:var(--ff-link)}
+}
+.desk {max-width:1440px;margin:auto;display:grid;gap:30px;padding:clamp(22px,5vh,64px) 0 100px}
+.greeting,.team-foot,.period {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.greeting {flex-wrap:wrap}
+.period {gap:3px;padding:4px;background:var(--pane);border:1px solid var(--rim);border-radius:13px}
+.period button[aria-pressed=true] {background:var(--ff-primary);color:white}
+.figures,.teams {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space)}
+.teams:has(>a:last-child:nth-child(3)) {grid-template-columns:repeat(3,minmax(0,1fr))}
+.desk a {
+  min-width:0; padding:var(--space); border:1px solid var(--rim); background:var(--pane);
+  border-radius:var(--round); box-shadow:var(--shadow); transition:border-color .16s,box-shadow .16s;
+  --accent:var(--ff-link);
+}
+.figures a:nth-child(2) {--accent:#8a84d8}
+.figures a:nth-child(3) {--accent:#1aab98}
+.figures a:nth-child(4) {--accent:#538edb}
+.figures a:nth-child(5) {--accent:#d89a32}
+.desk a:is(:hover,:focus-visible) {border-color:var(--ff-link);box-shadow:0 8px 28px -12px #00549442}
+.symbol {width:32px;height:32px;display:grid;place-items:center;border-radius:10px;color:color-mix(in srgb,var(--accent) 78%,var(--ff-text-1));background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.spark {color:var(--accent);max-width:38%}
+.teams a {display:flex;flex-direction:column;gap:18px;overflow:hidden}
+.art {
+  display:grid;place-items:center;padding:16px;margin:calc(-1 * var(--space)) calc(-1 * var(--space)) 0;
+  background:var(--ff-surface);
+}
+.art .a {animation:none!important}
+.team-foot {margin-top:auto;padding-top:14px;color:var(--ff-link);border-top:1px solid var(--ff-divider)}
+.team-foot svg {box-sizing:content-box;background:var(--ff-primary-soft);padding:6px;border-radius:9px}
+@media(max-width:1199px) {
+  .desk {--space:12px}
+  .teams {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:1023px) {
+  .figures {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .teams,.teams:has(>a:last-child:nth-child(3)) {grid-template-columns:1fr 1fr}
+  html[data-design=ink] .ff-console.fixed main {padding-block:94px}
+}
+@media(max-width:640px) {
+  .figures {grid-template-columns:1fr 1fr}
+  .figures a:last-child {grid-column:1/-1}
+  .teams,.teams:has(>a:last-child:nth-child(3)) {grid-template-columns:1fr}
+  .teams a {display:grid;grid-template-columns:64px 1fr;gap:12px}
+  .art {margin:0;align-self:start;border-radius:10px;padding:4px}
+  .team-foot {grid-column:1/-1;padding-top:8px}
+  .teams a .team-copy {text-align:left}
+  .desk {gap:20px}
+}
+html[data-design=ink] .ff-console:not(.ff-glass) header.sticky {padding-top:12px}
+html[data-design=ink] .ff-console:not(.ff-glass) header.sticky>div {padding-inline:16px}
+@media(max-width:640px){
+  .desk {padding-top:12px}
+  .teams .art .ffa {width:100%}
+}
+
+/* Desktop home: the team picker fits under the top bar; larger text and narrow windows scroll. */
+@media (min-width:1024px) {
+  html[data-design=ink] main:has(.desk) {padding-block:0}
+  .desk {
+    --space:clamp(12px,1.8vh,20px);
+    padding-block:clamp(14px,3vh,36px);
+    gap:clamp(14px,2.5vh,28px);
+  }
+  .desk .teams {grid-template-columns:repeat(5,minmax(0,1fr))}
+  .desk .teams a {gap:clamp(10px,1.8vh,18px)}
+  .desk .art .ffa {width:clamp(72px,11vh,104px)}
+  .desk .art {padding-block:clamp(6px,1.2vh,14px)}
+  .desk .team-foot {padding-top:10px}
+  .desk .team-section h2 {margin-bottom:12px}
+}
+@media (min-width:1024px) and (max-height:895px) {
+  .desk {padding-block:16px;gap:16px}
+  .desk .greeting {padding-block:10px;flex-direction:row;text-align:left}
+  .desk .team-copy p {margin-top:4px}
+  .desk .teams a {gap:10px}
+  .desk .team-foot {padding-top:8px}
+  .desk .figures .my-2 {margin-block:4px}
+}
+@media (min-width:1024px) and (max-height:790px) {
+  .desk {padding-block:clamp(12px,calc(12vh - 65px),30px);gap:clamp(12px,calc(6vh - 27px),20px);--space:12px}
+  .desk .greeting {padding-block:5px}
+  .desk .greeting p {margin-top:2px}
+  .desk .team-section h2 {margin-bottom:6px}
+  .desk .art .ffa {width:68px}
+  .desk .art {padding-block:4px}
+  .desk .figures a {padding-block:8px}
+  .desk .symbol {width:24px;height:24px}
+  .desk .figures .my-2 {margin-block:1px}
+  .desk .teams a {gap:7px}
+}
+
+/* Staff screens share typography with Connect. Launch and sign-in have their own scales. */
+.staff-dialog, .ff-console [role=dialog], .ff-glass main .fixed.inset-0.items-center > .w-full {
+  color:var(--ff-text-1);
+  background:var(--ff-surface);
+  max-height:calc(100dvh - 2rem);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  border:1px solid var(--ff-border);
+  border-radius:16px;
+  box-shadow:0 18px 54px -16px #04152e50;
+}
+.staff-dialog::backdrop, .ff-glass main .fixed.inset-0.items-center:not(:has([role=dialog])) {
+  background:rgb(20 18 22 / .34);
+  backdrop-filter:blur(3px);
+}
+.dark .staff-dialog::backdrop,.dark .ff-glass main .fixed.inset-0.items-center:not(:has([role=dialog])) {
+  background:rgb(4 3 5 / .58);
+}
+html:has(.staff-dialog[open]) {overflow:hidden}
+
+html[data-design=ink] .ff-glass main[data-team] {
+  --gutter:clamp(12px,1.2vw,20px);
+  --field-radius:8px;
+  --inner-limit:1540px;
+  --header-fill:color-mix(in srgb,var(--ff-primary-soft) 42%,var(--ff-surface));
+  container:staff / inline-size;
+  & > div {max-width:var(--inner-limit)}
+  & h1 {
+    font-size:24px; line-height:32px; letter-spacing:-.025em;
+    font-weight:700; overflow-wrap:anywhere;
+  }
+  &:is([data-page=dashboard],[data-page=course-insights],[data-page=analytics],
+    [data-page^="management/"],[data-page^="dashboard/explore/"],[data-page="live-engine/dashboard"]) h1 {
+    font-weight:600;
+  }
+  & :is(.ff-panel-head h2,.ff-card>h2) {font-size:16px;font-weight:600;line-height:1.5}
+  & .ff-panel-head {min-height:48px; flex-wrap:wrap; gap:8px; padding:10px 16px}
+  & .ff-card:not(button,[role=group]) {min-width:0}
+  & .ff-card .ff-card {box-shadow:none}
+  & :is(.space-y-3,.space-y-4):has(h1) > :not([hidden]) ~ :not([hidden],dialog,.fixed) {margin-top:var(--gutter)}
+  & :is(.performance-grid,.course-levels,.catalogue-summary,.engine-grid) {gap:var(--gutter)}
+  & :is(.performance-grid,.course-levels,.catalogue-summary,.engine-grid)>* {min-width:0}
+  & :is(.performance-grid,.engine-grid) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  & table {font-size:14px;line-height:20px;font-variant-numeric:tabular-nums}
+  & table thead tr {background:var(--header-fill);border-bottom:1px solid var(--ff-border)}
+  & table thead th {
+    color:var(--ff-text-2);font-size:14px;font-weight:500;letter-spacing:normal;
+    padding-block:12px;text-transform:none;
+  }
+  & table tbody td {padding-block:var(--row);vertical-align:middle}
+  & table tbody tr:hover > :first-child {box-shadow:none}
+  & table tr > :first-child {padding-inline-start:16px}
+  & table tr > :last-child {padding-inline-end:16px}
+  & :is(table,form) button:where([aria-label]):not(.rounded-full) {min-height:32px;min-width:32px}
+  & :is(button,a)[class*="bg-[var(--ff-primary)]"]:not([role=switch],:disabled) {
+    box-shadow:0 1px 2px #071a3214;
+    transform:none;
+    font-size:14px;
+    font-weight:500;
+    border-radius:var(--field-radius);
+  }
+  & :is([role=group],[role=tablist]) button {font-size:13px;min-height:32px;white-space:nowrap}
+  & button[aria-expanded]:has(svg) {border-radius:var(--field-radius)}
+  & :is(button,a):focus-visible {outline:2px solid var(--ff-link);outline-offset:2px}
+  & :is(.staff-dialog,[role=dialog],.fixed.inset-0.items-center) h2 {
+    font-size:18px;font-weight:600;line-height:24px;letter-spacing:-.025em;
+  }
+  & form label {font-size:14px;font-weight:500;line-height:20px}
+  & dialog.staff-dialog[open] {padding:24px;margin:auto}
+  & :is(.ff-panel-head,header):has(h1) {flex-wrap:wrap}
+  & :is([role=tablist],nav.overflow-x-auto) {max-width:100%;overflow-x:auto}
+  & .course-levels>section>header {padding:16px}
+  & :is(.course-levels,.catalogue-summary) h2 {font-size:16px;font-weight:600}
+  &[data-page^="courses/"] form.space-y-5 > .ff-card {overflow:visible}
+  &[data-page^="courses/"] form.space-y-5 > .ff-card > div {padding:clamp(16px,2vw,24px)}
+  &[data-page="notifications"] > div {max-width:1120px}
+  &[data-page="referrals/config"] > div {max-width:1120px}
+}
+
+/* Keep the space used by search icons, password controls and validation messages. */
+html[data-design=ink] .ff-console :is(main[data-team],[role=dialog]) {
+  & :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden]),textarea,select) {
+    font-family:inherit;
+    font-size:14px;
+    font-weight:500;
+    line-height:20px;
+    border-radius:var(--field-radius,8px);
+    background-image:none;
+    box-shadow:0 1px 2px rgb(0 0 0 / .04);
+    transition:border-color .15s,box-shadow .15s;
+    min-width:0;
+    max-width:100%;
+  }
+  & :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden]),select:not([multiple])) {
+    min-height:36px;padding-block:6px;
+  }
+  & :is(input,textarea)::placeholder {font-weight:400;color:var(--ff-text-3)}
+  & :is(input:not([type=checkbox],[type=radio]),textarea,select):focus-visible {
+    outline:none;
+    border-color:var(--ff-link);
+    box-shadow:0 0 0 3px color-mix(in srgb,var(--ff-link) 23%,transparent);
+  }
+  & :is(input,textarea,select)[aria-invalid=true] {border-color:var(--ff-loss)}
+  & :is(input,textarea,select):disabled {cursor:not-allowed;opacity:.65}
+  & textarea {min-height:90px}
+}
+
+@container staff (min-width:1180px) {
+  html[data-design=ink] .ff-glass main[data-team] :is(.performance-grid,.engine-grid) {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container staff (max-width:1030px) {
+  html[data-design=ink] .ff-glass main[data-team] {
+    & .catalogue-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+    & .catalogue-summary > * {grid-column:auto}
+    & .catalogue-summary > :first-child {grid-column:1/-1}
+    & .course-levels {grid-template-columns:minmax(0,1fr)}
+    & .ff-card > div > div.flex:has(input[placeholder]) {flex-wrap:wrap}
+    & .ff-card .flex:has(>select) {flex-wrap:wrap}
+  }
+}
+@container staff (max-width:660px) {
+  html[data-design=ink] .ff-glass main[data-team] {
+    & :is(.performance-grid,.catalogue-summary,.engine-grid) {grid-template-columns:minmax(0,1fr)}
+    & .catalogue-summary > * {padding:16px}
+    & :is(.flex,header):has(>div>h1) {align-items:flex-start;flex-wrap:wrap}
+    & dialog.staff-dialog[open] {padding:16px}
+    & form .grid:not(.grid-cols-2,.grid-cols-3) {grid-template-columns:minmax(0,1fr)}
+    & form .grid:not(.grid-cols-2,.grid-cols-3)>* {grid-column:auto}
+    & table :is(td,th) {padding-block:10px}
+  }
+}
+
+/* Room under the last table row and form buttons. */
+html[data-design=ink] .ff-glass main[data-team] {padding-bottom:32px}
+html[data-design=ink] .ff-glass main[data-team] input[placeholder][class*="pl-"]:not([type=checkbox]) {
+  background-color:var(--ff-surface);
+  border:1px solid var(--ff-border-strong);
+}
+@media(max-width:640px){
+  .meme-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .meme-tabs button {padding:8px 3px;min-width:0;overflow-wrap:anywhere}
+  .meme-tabs button svg {display:none}
+}
+
+/* Give long course names and enrolment labels their own line. */
+html[data-design=ink] .ff-glass main[data-team] {
+  & .course-levels li:has(>button) {flex-wrap:wrap}
+  & .course-levels li > button {flex-basis:225px}
+  & .course-levels li > button .truncate {white-space:normal;overflow-wrap:anywhere}
+  & .course-levels li > button + span {margin-left:auto}
+  & .course-levels li > button span.flex {flex-wrap:wrap}
+  & .catalogue-summary + .grid > div {flex-wrap:wrap;border-radius:16px!important}
+  & .catalogue-summary + .grid .truncate {white-space:normal}
+}
+@container staff (max-width:1150px) {
+  html[data-design=ink] .ff-glass main[data-team] .catalogue-summary + .grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+/*
+ * One type scale and one set of controls for every staff page.
+ * Found by a style audit of all 55 role and page views (2026-12-18): stat figures came in nine
+ * sizes (20 to 44px), card titles in six, labels in three, and half-pixel sizes (11.5, 12.5,
+ * 13.5px) that are on no scale. The scale follows CLT Connect:
+ *
+ *   page title 24 bold (semibold on dashboards)
+ *   section title, outside a card   18 semibold
+ *   card title                      16 semibold
+ *   sub-card title                  14 semibold
+ *   body                            14 medium
+ *   secondary                       12 medium
+ *   micro (axis ticks, dates)       11 medium
+ *   key figure                      28 bold
+ *   small figure                    20 semibold
+ *
+ * The home screen (no team) and the sign-in page keep their own scales.
+ */
+html[data-design=ink] .ff-glass main[data-team] {
+  /* Section and card titles. Dialog titles keep the dialog scale above. */
+  & h2 {font-size:18px;line-height:26px;font-weight:600;letter-spacing:-.01em}
+  & :is(.ff-card,.ff-panel-head,section,article) h2 {font-size:16px;line-height:24px;letter-spacing:normal}
+  & :is(h3,h4):not([class*="text-[2"],[class*="text-[3"],[class*="text-[4"],.text-2xl,.text-3xl,.text-4xl) {
+    font-size:14px;line-height:20px;font-weight:600;letter-spacing:normal;
+  }
+
+  /* Card titles: the first title in a card is 16 semibold, whether written as h2, h3 or a div. */
+  & :is(
+    .ff-card > :is(h2,h3,h4,div,p):is(.font-semibold,.font-bold):is(.text-sm,.text-\[13px\],.text-\[14px\],.text-\[16px\],.text-base):not(:has(.text-\[28px\],.text-2xl)):first-child,
+    .ff-card > :first-child > :is(h2,h3,h4,div,p):is(.font-semibold,.font-bold):is(.text-sm,.text-\[13px\],.text-\[14px\],.text-\[16px\],.text-base):not(:has(.text-\[28px\],.text-2xl)):first-child,
+    .ff-card > :first-child > :first-child > :is(h2,h3,h4,div,p):is(.font-semibold,.font-bold):is(.text-sm,.text-\[13px\],.text-\[14px\],.text-\[16px\],.text-base):not(:has(.text-\[28px\],.text-2xl)):first-child,
+    .ff-card > :first-child > :first-child > :first-child > :is(h2,h3,h4,div,p):is(.font-semibold,.font-bold):is(.text-sm,.text-\[13px\],.text-\[14px\],.text-\[16px\],.text-base):not(:has(.text-\[28px\],.text-2xl)):first-child) {
+    font-size:16px;line-height:24px;font-weight:600;letter-spacing:normal;
+  }
+
+  /* Half-pixel and off-scale sizes snap to the scale. */
+  & :is(.text-\[10\.5px\]) {font-size:11px}
+  & :is(.text-\[11\.5px\],.text-\[12\.5px\]) {font-size:12px}
+  & :is(.text-\[13\.5px\],.text-\[15px\]) {font-size:14px}
+
+  /* Labels above figures: sentence case, as Connect writes them. */
+  & :is(p,span,div,dt,dd,h3,h4,small).uppercase:not(th *, [class*="rounded-full"]) {
+    text-transform:none;letter-spacing:normal;font-size:12px;font-weight:500;
+    color:var(--ff-text-2);
+  }
+
+  /* Key figures: one size and weight wherever a number leads a card. */
+  & :is(p,span,div,dd,strong,h3,h4):is(
+      .text-\[24px\],.text-\[26px\],.text-\[28px\],.text-\[30px\],.text-\[32px\],.text-\[34px\],
+      .text-\[36px\],.text-\[40px\],.text-\[44px\],.text-\[48px\],.text-\[52px\],
+      .text-2xl,.text-3xl,.text-4xl,.text-5xl):not(h1 *,h2 *) {
+    font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+  }
+  & :is(p,span,div,dd,strong,h3,h4):is(.text-\[20px\],.text-\[21px\],.text-\[22px\],.text-xl):not(h1 *,h2 *) {
+    font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;
+  }
+
+  /* Field labels, form or filter bar: one style. Checkbox and radio labels read as body text. */
+  & label:not(:has(input[type=checkbox],input[type=radio],[role=switch])) {
+    font-size:14px;line-height:20px;font-weight:500;color:var(--ff-text-1);letter-spacing:normal;text-transform:none;
+  }
+  & label:has(input[type=checkbox],input[type=radio]) {font-size:14px;font-weight:500;color:var(--ff-text-1)}
+
+  /* Status pills. */
+  & span[class*="rounded-full"][class*="px-"][class*="py-"]:not(:has(> svg:only-child)) {
+    font-size:11px;line-height:16px;font-weight:600;letter-spacing:normal;text-transform:none;
+  }
+  /* Buttons with no size of their own (Back, icon buttons) use body size, not the browser's 16px. */
+  & button:not([class*="text-"]) {font-size:14px}
+  /* Icon buttons: same corner as fields, unless round by design. */
+  & :is(button,a)[aria-label]:not(.rounded-full,.ff-card,[role=tab],[role=switch]) {border-radius:var(--field-radius)}
+  /* Segmented controls and tab strips. Round chips stay round. */
+  & :is([role=tablist],[role=group]) :is(button,a):not(.rounded-full) {font-size:13px;font-weight:500;border-radius:calc(var(--field-radius) - 2px)}
+  & :is([role=tablist],[role=group]) :is(button,a).rounded-full {font-size:13px;font-weight:500}
+
+  /* Text actions in table rows (Edit, Deactivate). */
+  & td :is(button,a):not([aria-label]) {font-size:13px;font-weight:500}
+
+  /* Panels: one inner spacing for tiles and one for full cards. */
+  & .ff-card:is(.p-3,.p-3\.5) {padding:16px}
+  & .ff-card:is(.p-6,.p-7,.p-8) {padding:20px}
+}
+
+/* Dialog titles keep the dialog scale, whatever wraps them. */
+html[data-design=ink] .ff-glass main[data-team] :is(.staff-dialog,[role=dialog],.fixed.inset-0.items-center) :is(section,article,.ff-card,div) h2,
+html[data-design=ink] .ff-glass main[data-team] :is(.staff-dialog,[role=dialog],.fixed.inset-0.items-center) h2 {
+  font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.025em;
+}
+
+/* Inputs and selects: one border, fill and corner on every page and in dialogs. */
+html[data-design=ink] .ff-glass :is(main[data-team],[role=dialog],.staff-dialog) :is(
+    input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden]),select,textarea):not(#_) {
+  border:1px solid var(--ff-border-strong);
+  background-color:var(--ff-surface);
+  border-radius:var(--field-radius,8px);
+  color:var(--ff-text-1);
+}
+html[data-design=ink] .ff-glass main[data-team] select:not([multiple]) {min-height:36px;height:36px;padding-block:0}
+/* A field inside its own bordered box (search with icon) takes the box's border, not a second one. */
+html[data-design=ink] .ff-glass main[data-team] :is(div,label)[class*="border"]:has(> input) > input:not([type=checkbox],[type=radio]):not(#_):not(#_) {
+  border:0;background-color:transparent;box-shadow:none;
+}
+
+/* Sidebar group headings (Overview, Management…): Connect's 12px semibold, in sentence case. */
+html[data-design=ink] .ff-console .ff-side-scroll li > p.uppercase {
+  font-size:12px;line-height:16px;font-weight:600;letter-spacing:normal;text-transform:none;
+}
+
+/* Dialogs, wherever they render: the same title, labels, fields and buttons as the pages. */
+html[data-design=ink] .ff-glass :is([role=dialog],[role=alertdialog],.staff-dialog):not(#_) {
+  & h2 {font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.025em}
+  & label:not(:has(input[type=checkbox],input[type=radio])) {font-size:14px;line-height:20px;font-weight:500;color:var(--ff-text-1)}
+  & label:not(:has(input[type=checkbox],input[type=radio])) > span:first-child:not(:has(*)) {font-size:14px;font-weight:500;color:var(--ff-text-1)}
+  & p:not([class*="text-xs"],[class*="text-[11"],[class*="text-[12"]) {font-size:14px;line-height:20px}
+  & :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden]),select:not([multiple])) {height:36px;min-height:36px;padding-block:0}
+  & button:not([aria-label],[role=switch],[role=tab],.rounded-full):not(:has(div,p,img)) {
+    height:36px;padding-block:0;font-size:14px;font-weight:500;border-radius:var(--field-radius,8px);
+  }
+  & .ff-card {box-shadow:none}
+}
+/* A dialog with no dimmed backdrop of its own (Staff access) gets the same one as the rest. */
+html[data-design=ink] .ff-glass .fixed.inset-0.items-center:has(> [role=dialog]):not([class*="bg-"]) {
+  background:rgb(20 18 22 / .34);backdrop-filter:blur(3px);
+}
+html.dark[data-design=ink] .ff-glass .fixed.inset-0.items-center:has(> [role=dialog]):not([class*="bg-"]) {
+  background:rgb(4 3 5 / .58);
+}
+
+/* Confirm popups (SweetAlert): the dialog box, type and buttons of the console's own dialogs. */
+html[data-design=ink]:has(.ff-glass) .swal2-container:not(#_) {
+  & .swal2-popup {
+    width:min(448px,calc(100vw - 32px));padding:24px;border-radius:16px;
+    background:var(--ff-surface);color:var(--ff-text-1);border:1px solid var(--ff-border);
+    box-shadow:0 18px 54px -16px #04152e50;font-family:inherit;
+  }
+  & .swal2-icon {transform:scale(.6);margin:-12px auto -14px}
+  & .swal2-title {padding:0;font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.025em;color:var(--ff-text-1)}
+  & .swal2-html-container {margin:8px 0 0;padding:0;font-size:14px;line-height:20px;font-weight:500;color:var(--ff-text-2)}
+  & :is(.swal2-input,.swal2-textarea,.swal2-select) {
+    margin:16px 0 0;width:100%;height:36px;padding:0 12px;font-size:14px;font-weight:500;
+    border:1px solid var(--ff-border-strong);border-radius:8px;background:var(--ff-surface);color:var(--ff-text-1);box-shadow:none;
+  }
+  & .swal2-validation-message {font-size:12px;background:none;color:var(--ff-loss)}
+  & .swal2-actions {margin-top:20px;gap:8px}
+  & .swal2-styled {
+    margin:0;height:36px;padding:0 16px;font-size:14px;font-weight:500;border-radius:8px;box-shadow:none;
+  }
+  & .swal2-styled.swal2-cancel {background:transparent;color:var(--ff-text-1);border:1px solid var(--ff-border-strong)}
+  & .swal2-styled:focus-visible {outline:2px solid var(--ff-link);outline-offset:2px;box-shadow:none}
+}
+
+/* ── shape: corners for cards, fields and buttons ─────────────────────────────────────────── */
+html[data-design=ink]:not(#_)  {--round:12px;--field-radius:8px;--btn-radius:8px;--chip-radius:8px}
+html[data-design=ink]:not(#_) .ff-glass main[data-team] {--field-radius:inherit}
+html[data-design=ink]:not(#_) .ff-console {
+  & main .ff-card, & main .ff-card.rounded-2xl, & .login-box {border-radius:var(--round)}
+  & main .ff-card .ff-card {border-radius:calc(var(--round) * .66)}
+  & :is(main,[role=dialog],.staff-dialog) :is(button,a[class*="bg-"],a[class*="border"])[class*="px-"]:not(.ff-card,.rounded-full,[role=tab],[role=switch],[role=tablist] *,[role=group] *) {border-radius:var(--btn-radius)}
+  & :is(main,[role=dialog]) :is(button,a)[aria-label]:not(.rounded-full,.ff-card,[role=tab],[role=switch]) {border-radius:var(--btn-radius)}
+  & :is([role=tablist],[role=group]) {border-radius:calc(var(--chip-radius) + 2px)}
+  & :is([role=tablist],[role=group]) :is(button,a):not(.rounded-full) {border-radius:var(--chip-radius)}
+  & .staff-dialog, & [role=dialog] {border-radius:calc(var(--round) * .9)}
+}
+
+/* ── surface: what a card is made of ──────────────────────────────────────────────────────── */
+html[data-design=ink]:not(#_) {--pane:var(--ff-surface);--rim:var(--ff-border);--shadow:none}
+html[data-design=ink]:not(#_) .ff-glass main .ff-card .ff-card {
+  background:color-mix(in srgb,var(--ff-link) 3%,var(--ff-surface));border-color:var(--ff-border);
+}
+
+/* ── head: the page title block ───────────────────────────────────────────────────────────── */
+html[data-design=ink]:not(#_) .ff-glass main[data-team] :is(div,header):has(.ff-card,table,form) > :is(div,header):has(h1):not(:has(.ff-card,table,form,[role=tablist])) {
+  border:0;background:none;border-radius:0;padding:0;
+}
+
+/* ── table ────────────────────────────────────────────────────────────────────────────────── */
+html[data-design=ink]:not(#_) .ff-glass main[data-team] {
+  & table thead tr {background:transparent;border-bottom:1px solid var(--ff-border-strong)}
+  & table tbody tr {border-bottom:1px solid var(--ff-divider)}
+}
+
+/* ── bg: behind everything ────────────────────────────────────────────────────────────────── */
+html[data-design=ink]:not(#_) .ff-console .ff-backdrop {background:var(--ff-canvas)}
+html[data-design=ink]:not(#_) .ff-console > canvas {opacity:0}
+
+/* ── login: the sign-in page ──────────────────────────────────────────────────────────────── */
+html[data-design=ink]:not(#_) .ff-console.fixed .login-box {border-radius:calc(var(--round) + 4px)}
+
+/* ── nav: the page list ────────────────────────────────────────────────────────────────────────────── */
+@media (min-width:1024px) {
+  /* Edge to edge, as CLT Connect does it. */
+  html[data-design=ink]:not(#_) .ff-glass aside.sticky {padding:0}
+  html[data-design=ink]:not(#_) .ff-glass aside.sticky .ff-pages {
+    border:0;border-right:1px solid var(--ff-border);border-radius:0;box-shadow:none;background:var(--ff-surface);
+  }
+
+  /* A near-black panel in both themes. */
+  html[data-design=ink]:not(#_) .ff-glass aside.sticky .ff-pages {
+    --ff-text-1:#f1f4f8;--ff-text-2:#b6bdc7;--ff-text-3:#8d95a0;--ff-border:#232b36;--ff-hover:#18202b;
+    --ff-link:#97c8fc;--ff-primary-soft:#1a2f47;--ff-canvas:#141b25;
+    background:#0b1017;color:var(--ff-text-1);border-right-color:#0b1017;
+    & :is(a,button,p,span,label) {color:inherit}
+    & .ff-page:not(.ff-page-on) {color:#c3c9d2}
+    & .ff-logo-light {display:none}
+    & .ff-logo-dark {display:block}
+    & input {color:#fff}
+  }
+}
+
+/* ── bar: the top bar ─────────────────────────────────────────────────────────────────────────────── */
+html[data-design=ink]:not(#_) .ff-console header.sticky {padding:0}
+/* The bar is near-black in both themes: the logo for dark surfaces (white letters, coloured accents). */
+html[data-design=ink]:not(#_) .ff-console header.sticky .ff-logo-light {display:none}
+html[data-design=ink]:not(#_) .ff-console header.sticky .ff-logo-dark {display:block}
+html[data-design=ink]:not(#_) .ff-console header.sticky > div {
+  max-width:none;height:60px;border:0;border-radius:0;padding:0 24px;box-shadow:none;background:#0b1017;
+  --ff-text-1:#f1f4f8;--ff-text-2:#b6bdc7;--ff-text-3:#8d95a0;--ff-border:#2a333f;--ff-hover:#18202b;color:#f1f4f8;
+}
+
+/* ── home: the teams screen ──────────────────────────────────────────────────────────────────────── */
+@media (min-width:1024px) {
+
+  /* Teams as wide cards, picture left, three then two. */
+  html[data-design=ink]:not(#_) .desk .teams {grid-template-columns:repeat(6,minmax(0,1fr))}
+  html[data-design=ink]:not(#_) .desk .teams a {grid-column:span 2;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px}
+  html[data-design=ink]:not(#_) .desk .teams a:nth-child(n+4) {grid-column:span 3}
+  html[data-design=ink]:not(#_) .desk .teams .art {margin:0;padding:10px;border-radius:calc(var(--round) * .7);background:color-mix(in srgb,var(--ff-link) 7%,var(--ff-surface))}
+  html[data-design=ink]:not(#_) .desk .teams .art .ffa {width:clamp(64px,9vh,88px)}
+  html[data-design=ink]:not(#_) .desk .teams .team-foot {grid-column:1/-1}
+  html[data-design=ink]:not(#_) .desk .teams .team-copy h3 {font-size:20px}
+}
+
+/* ── login, the blue band ───────────────────────────────────────────────────────────────────────── */
+html[data-design=ink]:not(#_) .ff-console.fixed {
+  background:linear-gradient(160deg,#0f4c8f,#06305e 70%) 0 0/100% 46vh no-repeat,var(--ff-canvas);
+}
+html[data-design=ink]:not(#_) .ff-console.fixed > canvas {opacity:0}
+html[data-design=ink]:not(#_) .ff-console.fixed header .ff-logo-light {display:none}
+html[data-design=ink]:not(#_) .ff-console.fixed header .ff-logo-dark {display:block}
+html[data-design=ink]:not(#_) .ff-console.fixed header {color:#fff;--ff-text-1:#fff;--ff-text-2:rgb(255 255 255 / .8)}
+@media (min-width:1024px) {
+  html[data-design=ink]:not(#_) .ff-console.fixed main {grid-template-columns:minmax(0,460px);justify-content:center}
+  html[data-design=ink]:not(#_) .ff-console.fixed main aside {display:none}
+}
+
+/* On the blue band (light theme), controls keep their own white fill, so they keep dark text. */
+html[data-design=ink]:not(#_) .ff-console.fixed .ff-backdrop {background:transparent!important}
