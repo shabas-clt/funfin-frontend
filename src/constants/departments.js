@@ -66,6 +66,8 @@ const FULL_CONSOLE = [
   { group: 'Simulation trading', name: 'Statistics', path: '/admin/simulation/stats', icon: PieChart },
   { group: 'Live engine', name: 'Engine dashboard', path: '/admin/live-engine/dashboard', icon: Cpu },
   { group: 'Live engine', name: 'Token management', path: '/admin/live-engine/tokens', icon: Key },
+  // Super admins only (item `roles`): the Admin team shares this list but can't open the blog.
+  { group: 'Website', name: 'Blog', path: '/admin/blog', icon: Newspaper, roles: ['superadmin'] },
 ];
 
 export const DEPARTMENTS = [
