@@ -187,6 +187,112 @@ export const courseUpdateSchema = yup.object({
   tags: tagsField,
 });
 
+// ----- admin + marketing: blog posts -----
+// Backend: BlogPostCreate / BlogPostUpdate (app/schemas/blog.py; shared
+// contract in the blog feature notes). Body is HTML from the rich-text
+// editor (Quill); the server sanitizes it on every save.
+//
+// - `slug` is optional: blank lets the server derive one from the title.
+// - `status` is not part of create/update; it flips through the dedicated
+//   publish/unpublish endpoints.
+// - `readMinutes` blank means "work it out from the body" (sent as null).
+// - The form keeps tags as one comma-separated string; the schema turns it
+//   into the deduped list the backend expects.
+
+// True when editor HTML holds something a reader would see: text, or an image
+// (a post can be image-only). Quill's empty document is `<p><br></p>`.
+export const blogBodyHasContent = (html) => {
+  if (!html) return false;
+  if (/<img\b/i.test(html)) return true;
+  const text = html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ');
+  return text.trim().length > 0;
+};
+
+export const BLOG_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const blankToUndefined = (v) => (v === '' || v === null || v === undefined ? undefined : v);
+const blankToNull = (v, o) => (o === '' || o === null || o === undefined ? null : v);
+
+const blogTagsField = yup
+  .array()
+  .transform((value, original) => {
+    const list = typeof original === 'string' ? original.split(',') : Array.isArray(original) ? original : [];
+    return [...new Set(list.map((s) => String(s).trim().toLowerCase()).filter(Boolean))];
+  })
+  .of(yup.string().max(30, 'Each tag must be 30 characters or fewer'))
+  .max(10, 'Up to 10 tags allowed');
+
+const blogSeoField = yup.object({
+  metaTitle: yup.string().trim().max(70, 'Keep the meta title to 70 characters or fewer').default(''),
+  metaDescription: yup.string().trim().max(160, 'Keep the meta description to 160 characters or fewer').default(''),
+  ogImage: yup
+    .string()
+    .trim()
+    .matches(/^https:\/\/\S+$/, { message: 'Use an https:// image address', excludeEmptyString: true })
+    .default(''),
+  noindex: yup.boolean().default(false),
+  focusKeyword: yup.string().trim().max(60, 'Keep the focus keyword to 60 characters or fewer').default(''),
+});
+
+const blogFields = {
+  title: yup.string().trim().min(3, 'Title must be at least 3 characters').max(160, 'Title must be 160 characters or fewer'),
+  slug: yup
+    .string()
+    .trim()
+    .lowercase()
+    .transform(blankToUndefined)
+    .min(3, 'Slug must be at least 3 characters')
+    .max(100, 'Slug must be 100 characters or fewer')
+    .matches(BLOG_SLUG_PATTERN, 'Use lowercase letters, numbers and single dashes (e.g. what-is-a-stop-loss)')
+    .optional(),
+  excerpt: yup.string().trim().min(10, 'Excerpt must be at least 10 characters').max(300, 'Excerpt must be 300 characters or fewer'),
+  category: yup.string().oneOf(['Basics', 'Charts', 'Risk', 'Markets', 'Psychology'], 'Pick a category'),
+  coverImage: yup.string().trim().default(''),
+  body: yup
+    .string()
+    .max(500000, 'The post is too long (500,000 characters of HTML at most)')
+    .test('no-inline-images', 'Images must be uploaded, not pasted inline', (v) => !v || !v.includes('data:image/')),
+  tags: blogTagsField,
+  seo: blogSeoField,
+  readMinutes: yup
+    .number()
+    .typeError('Read time must be a number of minutes')
+    .transform(blankToNull)
+    .integer('Read time must be whole minutes')
+    .min(1, 'Read time must be at least 1 minute')
+    .max(120, 'Read time must be 120 minutes or fewer')
+    .nullable(),
+  authorName: yup
+    .string()
+    .trim()
+    .transform(blankToUndefined)
+    .min(2, 'Author name must be at least 2 characters')
+    .max(80, 'Author name must be 80 characters or fewer')
+    .optional(),
+};
+
+export const blogPostCreateSchema = yup.object({
+  ...blogFields,
+  title: blogFields.title.required('Title is required'),
+  excerpt: blogFields.excerpt.required('Excerpt is required'),
+  category: blogFields.category.required('Pick a category'),
+  body: blogFields.body
+    .required('Write the post before saving')
+    .test('has-content', 'Write the post before saving', blogBodyHasContent),
+});
+
+// PATCH takes any subset, but the editor always holds the whole post, so a
+// field that is present still has to be valid (an emptied title fails min()).
+export const blogPostUpdateSchema = yup.object({
+  ...blogFields,
+  title: blogFields.title.optional(),
+  excerpt: blogFields.excerpt.optional(),
+  category: blogFields.category.optional(),
+  body: blogFields.body
+    .optional()
+    .test('has-content', 'Write the post before saving', (v) => v === undefined || blogBodyHasContent(v)),
+});
+
 // Note: syllabus (module) and topic (video) create/update payloads are
 // validated inline in SyllabusEditor since those rows are added through
 // several small, context-dependent forms rather than one monolithic form.

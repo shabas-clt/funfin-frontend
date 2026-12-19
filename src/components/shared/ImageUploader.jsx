@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import { UploadCloud, X, Loader2 } from 'lucide-react';
 import { uploadImage, deleteObject } from '@/api/media';
 
-export default function ImageUploader({ value, onChange, label = 'Cover Image', accept = 'image/*', maxMb = 10 }) {
+// `deleteOnRemove` (default true) deletes the stored file when the image is removed or replaced.
+// Pass false for a field whose value may point at a file another field still uses.
+export default function ImageUploader({ value, onChange, label = 'Cover Image', accept = 'image/*', maxMb = 10, deleteOnRemove = true }) {
   const inputRef = useRef(null);
   const [progress, setProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
@@ -20,7 +22,7 @@ export default function ImageUploader({ value, onChange, label = 'Cover Image', 
       const { url } = await uploadImage(file, { onProgress: setProgress });
       onChange(url);
       // If the admin was replacing an existing image, drop the old one.
-      if (previousKey) deleteObject(previousKey);
+      if (previousKey && deleteOnRemove) deleteObject(previousKey);
     } catch (err) {
       setFailed({ name: file.name, message: typeof err === 'string' ? err : 'Check your connection and try again.', file });
     } finally {
@@ -44,7 +46,7 @@ export default function ImageUploader({ value, onChange, label = 'Cover Image', 
     if (!value) return;
     const removed = value;
     onChange('');
-    deleteObject(removed);
+    if (deleteOnRemove) deleteObject(removed);
   };
 
   return (

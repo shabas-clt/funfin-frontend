@@ -1,0 +1,82 @@
+/* The Quill snow theme (and quill-table-better's menus) in the console's colour roles, light and
+   dark. Loaded after the vendor CSS, with RichTextEditorInner only. Every rule is scoped to .ff-rte
+   so it wins over the vendor rules without !important. Typography inside the editor comes from
+   blog-prose.css, so what you write looks like the preview and the website. */
+
+/* Frame: the wrapper draws the border; toolbar and page sit inside it. */
+.ff-rte .ql-toolbar.ql-snow,
+.ff-rte .ql-container.ql-snow { border: 0; font-family: inherit; }
+.ff-rte .ql-toolbar.ql-snow {
+  position: sticky; top: 76px; z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ff-border);
+  border-radius: 11px 11px 0 0;
+  background: var(--ff-surface);
+}
+.ff-rte .ql-toolbar.ql-snow .ql-formats { margin-right: 10px; }
+.ff-rte .ql-toolbar.ql-snow button { width: 30px; height: 30px; padding: 5px; border-radius: 8px; }
+.ff-rte .ql-toolbar.ql-snow button:hover,
+.ff-rte .ql-toolbar.ql-snow button.ql-active { background: var(--ff-hover); }
+.ff-rte .ql-toolbar.ql-snow .ql-picker { height: 30px; color: var(--ff-text-2); }
+.ff-rte .ql-toolbar.ql-snow .ql-picker-label { border-radius: 8px; display: flex; align-items: center; }
+.ff-rte .ql-container.ql-snow { font-size: 15px; }
+.ff-rte .ql-editor { min-height: 420px; padding: 16px 20px; }
+.ff-rte .ql-editor.ql-blank::before { color: var(--ff-text-3); font-style: normal; left: 20px; right: 20px; }
+
+/* Icons and labels. */
+.ff-rte .ql-snow .ql-stroke,
+.ff-rte .ql-snow .ql-stroke-miter { stroke: var(--ff-text-2); }
+.ff-rte .ql-snow .ql-fill,
+.ff-rte .ql-snow .ql-stroke.ql-fill { fill: var(--ff-text-2); }
+.ff-rte .ql-toolbar :is(button:hover, button:focus-visible, button.ql-active, .ql-picker-label:hover, .ql-picker-label.ql-active, .ql-picker-item:hover, .ql-picker-item.ql-selected) :is(.ql-stroke, .ql-stroke-miter) { stroke: var(--ff-link); }
+.ff-rte .ql-toolbar :is(button:hover, button:focus-visible, button.ql-active, .ql-picker-label:hover, .ql-picker-label.ql-active, .ql-picker-item:hover, .ql-picker-item.ql-selected) :is(.ql-fill, .ql-stroke.ql-fill) { fill: var(--ff-link); }
+.ff-rte .ql-toolbar :is(.ql-picker-label:hover, .ql-picker-label.ql-active, .ql-picker-item:hover, .ql-picker-item.ql-selected) { color: var(--ff-link); }
+
+/* Drop-downs (heading, align, colours) and the link tooltip. */
+.ff-rte .ql-snow .ql-picker-options,
+.ff-rte .ql-snow .ql-tooltip {
+  background: var(--ff-raised);
+  color: var(--ff-text-1);
+  border: 1px solid var(--ff-border);
+  border-radius: 10px;
+  box-shadow: var(--ff-card-shadow);
+}
+.ff-rte .ql-snow .ql-picker.ql-expanded .ql-picker-label { border-color: transparent; }
+.ff-rte .ql-snow .ql-picker.ql-expanded .ql-picker-options { border-color: var(--ff-border); margin-top: 2px; }
+.ff-rte .ql-snow .ql-tooltip { z-index: 6; padding: 6px 12px; }
+.ff-rte .ql-snow .ql-tooltip input[type='text'] {
+  height: 32px; border: 1px solid var(--ff-border-control); border-radius: 8px;
+  background: var(--ff-surface); color: var(--ff-text-1); padding: 0 8px;
+}
+.ff-rte .ql-snow .ql-tooltip a { color: var(--ff-link); }
+.ff-rte .ql-snow .ql-tooltip a.ql-action::after,
+.ff-rte .ql-snow .ql-tooltip a.ql-remove::before { font-weight: 600; }
+
+/* Code blocks while editing. */
+.ff-rte .ql-snow .ql-editor .ql-code-block-container {
+  background: var(--ff-sunken); color: var(--ff-text-1);
+  border: 1px solid var(--ff-border); border-radius: 10px; padding: 10px 14px;
+}
+
+/* Tables while editing: drop the console's table-row hover and left bar. */
+.ff-console main .ff-rte .ql-editor table tbody tr:hover { background: transparent; }
+.ff-console main .ff-rte .ql-editor table tbody tr:hover > :first-child { box-shadow: none; }
+.ff-rte .ql-editor :is(td, th) { border: 1px solid var(--ff-border-strong); }
+.ff-rte .ql-editor th { background: var(--ff-panel-head); }
+
+/* quill-table-better's menus, pickers and property forms. */
+.ff-rte :is(.ql-table-menus-container, .ql-table-select-container, .ql-table-dropdown-list, .ql-table-dropdown-properties-list, .ql-table-properties-form, .ql-table-color-container .color-picker .color-picker-select, .ql-table-color-container .color-picker .color-picker-palette) {
+  background: var(--ff-raised);
+  color: var(--ff-text-1);
+  border-color: var(--ff-border);
+  border-radius: 8px;
+}
+.ff-rte .ql-table-properties-form .properties-form-header { color: var(--ff-text-1); border-color: var(--ff-border); }
+.ff-rte :is(.ql-table-dropdown, .ql-table-dropdown-properties, .ql-table-dropdown-list li, .ql-table-dropdown-properties-list li, .ql-table-properties-form .properties-form-action-row > button):hover { background: var(--ff-hover); }
+.ff-rte .ql-table-properties-form .properties-form-action-row > button { background: transparent; color: var(--ff-text-1); }
+.ff-rte .ql-table-select-container .ql-table-select-label { color: var(--ff-text-2); }
+.ff-rte .ql-table-select-container span { border-color: var(--ff-border-strong); }
+.ff-rte .ql-table-menus-container svg :is(path, line, polyline, rect) { stroke: currentColor; }
+.ff-rte .label-field-view-input-wrapper > label { background: var(--ff-raised); }
+.ff-rte :is(.ql-table-input, .ql-table-properties-form .property-input) { color: var(--ff-text-1); }
