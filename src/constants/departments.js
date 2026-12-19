@@ -2,7 +2,7 @@ import {
   BarChart3, BookOpen, GraduationCap, Award, UserRound, ShieldCheck, CreditCard, Coins, Tag, Banknote,
   Gamepad2, Bell, Share2, PieChart, ListChecks, ShieldAlert, MessageSquare, FolderTree, Layers,
   CandlestickChart, LineChart, Activity, Trophy, Cpu, Key, LayoutDashboard, Megaphone, Presentation,
-  Users, Server, Crown, Briefcase, Star, KeyRound, FlaskConical,
+  Users, Server, Crown, Briefcase, Star, KeyRound, FlaskConical, Newspaper,
 } from 'lucide-react';
 
 /**
@@ -155,6 +155,8 @@ export const DEPARTMENTS = [
     items: [
       { group: 'Catalogue', name: 'Marketing dashboard', path: '/admin/course-insights', icon: PieChart },
       { group: 'Catalogue', name: 'Courses', path: '/admin/courses', icon: BookOpen },
+      // Super admins only (item `roles`): posts on the FunFin website. Plain admins can't open it.
+      { group: 'Website', name: 'Blog', path: '/admin/blog', icon: Newspaper, roles: ['superadmin'] },
       { group: 'Campaigns', name: 'Notifications', path: '/admin/notifications', icon: Bell },
       { group: 'Campaigns', name: 'Coupons', path: '/admin/coupons', icon: Tag },
       { group: 'Campaigns', name: 'Missions and rewards', path: '/admin/gamification', icon: Gamepad2 },
@@ -167,12 +169,13 @@ export const DEPARTMENTS = [
   {
     id: 'marketing-team',
     name: 'Marketing',
-    blurb: 'The course catalogue: what is live, what to fix and how learners respond.',
+    blurb: 'The course catalogue and the website blog: what is live, what to fix and how learners respond.',
     icon: Megaphone,
     roles: ['marketing'],
     items: [
       { name: 'Dashboard', path: '/marketing/dashboard', icon: LayoutDashboard },
       { name: 'Courses', path: '/marketing/courses', icon: BookOpen },
+      { name: 'Blog', path: '/marketing/blog', icon: Newspaper },
     ],
   },
   {

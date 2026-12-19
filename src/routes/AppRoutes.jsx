@@ -39,6 +39,8 @@ const LiveEngineDashboard = lazyPage(() => import('../pages/admin/live-engine/Da
 const TokenManagement = lazyPage(() => import('../pages/admin/live-engine/TokenManagement'));
 const StaffAccess = lazyPage(() => import('../pages/admin/staff-access/StaffAccess'));
 const CourseTesters = lazyPage(() => import('../pages/admin/course-testers/CourseTesters'));
+const BlogList = lazyPage(() => import('../pages/admin/blog/BlogList'));
+const BlogEditor = lazyPage(() => import('../pages/admin/blog/BlogEditor'));
 
 
 // New admin panel features
@@ -99,6 +101,10 @@ const AppRoutes = () => {
             <Route path="course-testers" element={<PageTransition><CourseTesters /></PageTransition>} />
             <Route element={<ProtectedRoute allowedRoles={['superadmin']} />}>
               <Route path="staff-access" element={<PageTransition><StaffAccess /></PageTransition>} />
+              {/* Website blog: super admins here, the marketing role in /marketing. */}
+              <Route path="blog" element={<PageTransition><BlogList /></PageTransition>} />
+              <Route path="blog/new" element={<PageTransition><BlogEditor /></PageTransition>} />
+              <Route path="blog/:id/edit" element={<PageTransition><BlogEditor /></PageTransition>} />
             </Route>
             
             {/* New admin panel features */}
@@ -134,8 +140,8 @@ const AppRoutes = () => {
           </Route>
         </Route>
 
-        {/* Marketing routes: upload, edit and publish courses. No learner
-            progress and no course deletion. */}
+        {/* Marketing routes: upload, edit and publish courses, and write the
+            website blog. No learner progress and no course deletion. */}
         <Route element={<ProtectedRoute allowedRoles={['marketing']} />}>
           <Route path="/marketing" element={<ConsoleLayout />}>
             <Route index element={<Navigate to="/marketing/dashboard" replace />} />
@@ -143,6 +149,9 @@ const AppRoutes = () => {
             <Route path="courses" element={<PageTransition><CourseList /></PageTransition>} />
             <Route path="courses/new" element={<PageTransition><CourseEditor /></PageTransition>} />
             <Route path="courses/:id/edit" element={<PageTransition><CourseEditor /></PageTransition>} />
+            <Route path="blog" element={<PageTransition><BlogList /></PageTransition>} />
+            <Route path="blog/new" element={<PageTransition><BlogEditor /></PageTransition>} />
+            <Route path="blog/:id/edit" element={<PageTransition><BlogEditor /></PageTransition>} />
           </Route>
           {StatesGallery && <Route path="/marketing-states" element={<StatesGallery />} />}
         </Route>
