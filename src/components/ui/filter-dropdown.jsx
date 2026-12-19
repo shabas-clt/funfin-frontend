@@ -18,8 +18,15 @@ export function FilterDropdown({ options = STATUS_OPTIONS, value, onChange }) {
   const selected = value || 'All';
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative" ref={ref} onKeyDown={event => {
+      if (event.key === 'Escape' && open) {
+        event.stopPropagation();
+        setOpen(false);
+        ref.current.querySelector('button').focus();
+      }
+    }}>
       <button
+        type="button" aria-expanded={open}
         onClick={() => setOpen(v => !v)}
         className="flex items-center gap-2 px-3 py-2 text-[13px] font-medium text-[var(--ff-text-1)] bg-[var(--ff-surface)] border border-[var(--ff-border)] rounded-lg hover:bg-[var(--ff-hover)] transition-colors"
       >
@@ -29,7 +36,7 @@ export function FilterDropdown({ options = STATUS_OPTIONS, value, onChange }) {
       </button>
 
       {open && (
-        <div className="absolute left-0 z-50 mt-2 w-44 ff-card rounded-2xl-xl py-1.5 overflow-hidden">
+        <div className="absolute left-0 z-50 mt-2 w-44 ff-card rounded-xl py-1.5 overflow-hidden">
           {options.map(opt => (
             <button
               key={opt}

@@ -34,8 +34,11 @@ export const money = (v, usd) => {
 /** A page's top: icon and title, one line of description, and the page's controls on the right. */
 export function PageHeader({ title, description, icon: Icon, children }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* The text takes the room that is left and wraps there, so a longer description (as on a
+          page's other tab) does not push the switches onto a line of their own; the switches sit
+          level with the title, so they stay put however many lines the description takes. */}
+      <div className="min-w-0 flex-[1_1_22rem]">
         <h1 className="flex items-center gap-2 text-[24px] font-semibold leading-8 tracking-tight text-[var(--ff-text-1)]">
           {Icon && <Icon className="h-5 w-5 text-[var(--ff-link)]" strokeWidth={1.9} aria-hidden="true" />} {title}
         </h1>

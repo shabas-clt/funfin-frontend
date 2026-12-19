@@ -118,7 +118,7 @@ export default function PostingCategories() {
     <div className="space-y-3">
       {/* Navigation Tabs */}
       <div className="ff-card rounded-2xl p-1">
-        <div className="flex gap-1">
+        <div className="meme-tabs flex gap-1">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = location.pathname === tab.path;

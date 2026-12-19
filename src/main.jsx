@@ -6,6 +6,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import './index.css';
+import './styles/ink.css';
 import App from './App.jsx';
 import { initSentry, Sentry } from './lib/sentry';
 import CrashFallback from './components/shared/CrashFallback';

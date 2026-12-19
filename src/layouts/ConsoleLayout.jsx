@@ -70,7 +70,12 @@ export default function ConsoleLayout() {
           {/* One page width for every page, shared with the top bar: 16/24/32 px gutters, and on wide
               screens the content stops at 1600 px and centres, so no page sits flush left while
               another floats in the middle. */}
-          <main className="w-full min-w-0 px-4 pb-8 pt-2 sm:px-6 lg:px-8 lg:pt-4">
+          {/* data-team and data-page let the design's stylesheet (styles/ink.css) tune a team or a page. */}
+          <main
+            data-team={department?.id}
+            data-page={location.pathname.replace(/^\/(admin|mentor|marketing)\//, '').replace(/^courses\/[^/]+\//, 'courses/')}
+            className="w-full min-w-0 px-4 pb-8 pt-2 sm:px-6 lg:px-8 lg:pt-4"
+          >
             <div className={`mx-auto w-full min-w-0 max-w-[1600px] ${department ? '' : 'ff-home-page'}`}>
               {/* Keyed by theme: charts read DESIGN.md's per-theme chart colours when they draw. */}
               <Suspense key={theme} fallback={<PageFallback />}>

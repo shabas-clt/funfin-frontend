@@ -116,7 +116,7 @@ export function Glass({ x, m, top, act, library, state = 'ready', onRetry }) {
               <button type="button" onClick={act.onDrafts} className={cx(primaryBtn, '!rounded-full !px-5 !py-2.5')}>Review drafts<ArrowRight className="h-4 w-4" /></button>
             </Card>
           )}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <div className="catalogue-summary grid grid-cols-1 gap-4 xl:grid-cols-12">
             <Card className="flex flex-col justify-between gap-6 p-7 xl:col-span-5">
               <div>
                 <h2 className={cx('text-[16px] font-semibold', ink1)}>Courses</h2>
@@ -222,7 +222,7 @@ function GlassSkeleton({ act }) {
   const num = (w = 'w-14', h = 'h-12') => <span className={cx('block animate-pulse rounded-xl bg-[var(--ff-sunken)]', w, h)} />;
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading the dashboard">
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <div className="catalogue-summary grid grid-cols-1 gap-4 xl:grid-cols-12">
         <Card className="flex flex-col justify-between gap-6 p-7 xl:col-span-5">
           <div>
             <h2 className={cx('text-[16px] font-semibold', ink1)}>Courses</h2>

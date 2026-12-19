@@ -41,7 +41,7 @@ const bone = 'animate-pulse rounded-full bg-[var(--ff-sunken)]';
 /** Loading: the three columns with their headings, and placeholder rows. */
 export function ListSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3" aria-busy="true" aria-label="Loading courses">
+    <div className="course-levels grid grid-cols-1 gap-4 lg:grid-cols-3" aria-busy="true" aria-label="Loading courses">
       {LEVELS.map((l, i) => (
         <section key={l.key} className={cx(card, 'overflow-hidden')}>
           <header className="border-b border-[var(--ff-divider)] p-5" style={{ boxShadow: `inset 0 3px 0 ${l.color}` }}>
@@ -71,7 +71,7 @@ export function ListView({ k }) {
   return (
     <div className="space-y-4">
       {empty && <Empty k={k} />}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="course-levels grid grid-cols-1 gap-4 lg:grid-cols-3">
       {LEVELS.map((l) => {
         const list = tier(k, l.key);
         return (
