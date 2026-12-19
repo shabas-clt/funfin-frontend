@@ -76,9 +76,19 @@ function PagePanel({ department, showLauncher, onPick, drawer, onClose, onToggle
       {/* Brand, and the way to fold the panel */}
       <div className={cn('flex h-16 shrink-0 items-center', slim ? 'justify-center' : 'justify-between pl-5 pr-3')}>
         <Link to={showLauncher ? LAUNCHER_PATH : department.items[0].path} onClick={onPick} aria-label="FunFin, all teams" className="flex items-center">
-          {slim
-            ? <img src="/branding/mark-light.png" alt="" className="h-9 w-9" draggable={false} />
-            : <img src="/branding/wordmark-light.png" alt="FunFin" className="h-8 w-auto" draggable={false} />}
+          {/* ff-logo-light for light surfaces, ff-logo-dark for dark ones (styles/ink.css picks the
+              dark one wherever its panel is dark, whatever the theme). */}
+          {slim ? (
+            <>
+              <img src="/branding/mark-light.png" alt="" className="ff-logo-light h-9 w-9 dark:hidden" draggable={false} />
+              <img src="/branding/mark-dark.png" alt="" className="ff-logo-dark hidden h-9 w-9 dark:block" draggable={false} />
+            </>
+          ) : (
+            <>
+              <img src="/branding/wordmark-light.png" alt="FunFin" className="ff-logo-light h-8 w-auto dark:hidden" draggable={false} />
+              <img src="/branding/wordmark-dark.png" alt="FunFin" className="ff-logo-dark hidden h-8 w-auto dark:block" draggable={false} />
+            </>
+          )}
         </Link>
         {!slim && (drawer ? (
           <button type="button" onClick={onClose} aria-label="Close menu" className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ff-text-2)] hover:bg-[var(--ff-hover)]"><X className="h-4 w-4" /></button>
