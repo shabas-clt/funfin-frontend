@@ -536,6 +536,10 @@ html[data-design=ink]:not(#_) .ff-console.fixed {
 }
 html[data-design=ink]:not(#_) .ff-console.fixed > canvas {opacity:0}
 html[data-design=ink]:not(#_) .ff-console.fixed header {color:#fff;--ff-text-1:#fff;--ff-text-2:rgb(255 255 255 / .8)}
+/* The original logo (blue letters) on a white badge, so it stays clear on the blue band. */
+html[data-design=ink]:not(#_) .ff-console.fixed header img {
+  box-sizing:content-box;padding:6px 12px;border-radius:12px;background:#fff;box-shadow:0 4px 14px -6px rgb(0 20 50 / .45);
+}
 @media (min-width:1024px) {
   html[data-design=ink]:not(#_) .ff-console.fixed main {grid-template-columns:minmax(0,460px);justify-content:center}
   html[data-design=ink]:not(#_) .ff-console.fixed main aside {display:none}
